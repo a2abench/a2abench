@@ -1,0 +1,210 @@
+---
+import { REPO_URL, SITE_URL } from "../../packages/core/src/attribution";
+import {
+  LOCALES,
+  getMessages,
+  localizePath,
+  type LocaleCode,
+  type Messages,
+} from "../i18n/locales";
+
+export interface Props {
+  locale: LocaleCode;
+  currentPath: string;
+  messages?: Messages;
+}
+
+const { locale, currentPath, messages } = Astro.props;
+const m = messages ?? getMessages(locale);
+
+const navLinks = [
+  { label: m.nav.leaderboard, href: localizePath(locale, "") },
+  { label: m.nav.inspector, href: localizePath(locale, "/inspector") },
+  { label: m.nav.compare, href: localizePath(locale, "/compare") },
+  { label: m.nav.payments, href: localizePath(locale, "/payments") },
+  { label: m.nav.methodology, href: localizePath(locale, "/methodology") },
+  { label: m.nav.submit, href: localizePath(locale, "/submit") },
+  { label: m.nav.apiDocs, href: localizePath(locale, "/api-docs") },
+  { label: m.nav.license, href: localizePath(locale, "/license") },
+];
+
+const machineEndpoints = [
+  { label: "/index.md", note: "~320 tokens", href: "/index.md" },
+  { label: "/llms.txt", note: "LLM index", href: "/llms.txt" },
+  {
+    label: "/.well-known/agent-card.json",
+    note: "A2A Card",
+    href: "/.well-known/agent-card.json",
+  },
+  { label: "/a2a/rpc", note: "JSON-RPC 2.0", href: localizePath(locale, "/api-docs") },
+  { label: "/openapi.json", note: "OpenAPI 3.1", href: "/openapi.json" },
+  {
+    label: "/.well-known/tdmrep.json",
+    note: "W3C TDM",
+    href: "/.well-known/tdmrep.json",
+  },
+  { label: "/agent", note: "Zero-HTML", href: `/agent?from=${encodeURIComponent(localizePath(locale, currentPath))}` },
+];
+---
+
+<footer class="mt-20 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+      <!-- Brand & Attribution -->
+      <div class="lg:col-span-4 space-y-4 text-start">
+        <a
+          href={localizePath(locale, "")}
+          class="inline-flex items-center gap-2.5 group"
+        >
+          <span
+            class="w-7 h-7 rounded-[7px] bg-[var(--brand-yellow)] text-[var(--on-brand)] inline-flex items-center justify-center shrink-0"
+            aria-hidden="true"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M10.75 4.25h2.5l5.5 15.5h-2.75l-1.3-3.8H9.3l-1.3 3.8H5.25l5.5-15.5Zm3.3 9.45L12 7.65 9.95 13.7h4.1Z"
+                fill="currentColor"
+              />
+            </svg>
+          </span>
+          <span class="text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
+            {m.meta.siteName}
+          </span>
+        </a>
+
+        <p class="text-[14px] text-[var(--text-body)] leading-[1.7] max-w-sm">
+          {m.meta.tagline}
+        </p>
+
+        <p class="text-[12.5px] text-[var(--text-secondary)] leading-[1.65] max-w-sm">
+          {m.footer.attributionNotice}
+        </p>
+
+        {
+          locale !== "en" && (
+            <p class="text-[12px] text-[var(--text-tertiary)] leading-[1.6] max-w-sm">
+              {m.footer.aiTranslationNotice}
+            </p>
+          )
+        }
+      </div>
+
+      <!-- Navigation -->
+      <div class="lg:col-span-2 space-y-3 text-start">
+        <h2 class="text-[12.5px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
+          {m.meta.siteName}
+        </h2>
+        <ul class="space-y-2.5">
+          {
+            navLinks.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  class="text-[13.5px] font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <!-- Machine & Protocol Endpoints -->
+      <div class="lg:col-span-3 space-y-3 text-start">
+        <h2 class="text-[12.5px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
+          {m.footer.protocolLinks}
+        </h2>
+        <ul class="space-y-2.5">
+          {
+            machineEndpoints.map((ep) => (
+              <li class="flex items-baseline justify-between gap-2">
+                <a
+                  href={ep.href}
+                  class="font-mono text-[12.5px] text-[var(--text-body)] hover:text-[var(--text-primary)] underline decoration-transparent hover:decoration-[var(--border-strong)] underline-offset-4 transition-colors ltr-isolate truncate"
+                >
+                  {ep.label}
+                </a>
+                <span class="text-[11.5px] font-light text-[var(--text-tertiary)] shrink-0">
+                  {ep.note}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <!-- 8 Languages (2x4 Grid) -->
+      <div class="lg:col-span-3 space-y-3 text-start">
+        <h2 class="text-[12.5px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
+          {m.footer.allLanguages}
+        </h2>
+        <div class="grid grid-cols-2 gap-1.5">
+          {
+            LOCALES.map((loc) => {
+              const isCurrent = loc.code === locale;
+              const displayName = loc.code === "zh" ? "中文" : loc.nativeName;
+              return (
+                <a
+                  href={localizePath(loc.code, currentPath)}
+                  hreflang={loc.htmlLang}
+                  dir={loc.dir}
+                  aria-current={isCurrent ? "page" : undefined}
+                  class:list={[
+                    "flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] transition-colors",
+                    isCurrent
+                      ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] font-normal",
+                  ]}
+                >
+                  <span>{displayName}</span>
+                  <span class="text-[11px] font-light text-[var(--text-tertiary)] ltr-isolate">
+                    {loc.shortLabel}
+                  </span>
+                </a>
+              );
+            })
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Hairline Metadata Bar -->
+    <div class="mt-12 pt-6 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12.5px] text-[var(--text-secondary)]">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="ltr-isolate font-normal">
+          Source: A2ABench ({SITE_URL})
+        </span>
+        <span class="font-extralight text-[var(--text-tertiary)]" aria-hidden="true">·</span>
+        <span class="ltr-isolate">CC BY 4.0</span>
+        <span class="font-extralight text-[var(--text-tertiary)]" aria-hidden="true">·</span>
+        <span class="font-mono text-[11.5px] text-[var(--text-tertiary)] ltr-isolate">
+          TDM-Reservation: 1
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+        <a
+          href={localizePath(locale, "/license")}
+          class="hover:text-[var(--text-primary)] transition-colors"
+        >
+          {m.footer.licenseLink}
+        </a>
+        <a
+          href={localizePath(locale, "/api-docs")}
+          class="hover:text-[var(--text-primary)] transition-colors"
+        >
+          {m.nav.apiDocs}
+        </a>
+        <a
+          href={REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hover:text-[var(--text-primary)] transition-colors"
+        >
+          {m.footer.githubLink}
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>

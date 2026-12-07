@@ -1,0 +1,75 @@
+---
+import {
+  getMessages,
+  localizePath,
+  type LocaleCode,
+  type Messages,
+} from "../i18n/locales";
+
+export interface Props {
+  locale: LocaleCode;
+  currentPath: string;
+  messages?: Messages;
+}
+
+const { locale, currentPath, messages } = Astro.props;
+const m = messages ?? getMessages(locale);
+const canonicalEnHref = localizePath("en", currentPath);
+const suggestEditHref =
+  "https://github.com/a2abench/a2abench/tree/main/src/i18n/messages";
+---
+
+{
+  locale !== "en" && (
+    <aside
+      aria-label={m.aiBanner.viewOriginal}
+      class="bg-[var(--bg-subtle)] border-b border-[var(--border-hairline)] text-[13px] text-[var(--text-secondary)]"
+    >
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 leading-[1.6] font-normal">
+          <p class="flex items-start sm:items-center gap-2 text-start">
+            <svg
+              class="w-3.5 h-3.5 mt-1 sm:mt-0 shrink-0 text-[var(--text-tertiary)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <span>{m.aiBanner.notice}</span>
+          </p>
+
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 shrink-0 text-[12.5px]">
+            <a
+              href={canonicalEnHref}
+              hreflang="en"
+              class="font-medium text-[var(--text-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:decoration-[var(--text-primary)] transition-colors"
+            >
+              {m.aiBanner.viewOriginal}
+            </a>
+            <span
+              class="font-extralight text-[var(--text-tertiary)] select-none"
+              aria-hidden="true"
+            >
+              /
+            </span>
+            <a
+              href={suggestEditHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              {m.aiBanner.suggestEdit}
+            </a>
+          </div>
+        </div>
+      </div>
+    </aside>
+  )
+}

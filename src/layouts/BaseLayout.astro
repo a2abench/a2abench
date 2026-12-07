@@ -1,0 +1,160 @@
+---
+import "../styles/global.css";
+import { SITE_URL } from "../../packages/core/src/attribution";
+import {
+  LOCALES,
+  getLocaleMeta,
+  getMessages,
+  localizePath,
+  type LocaleCode,
+} from "../i18n/locales";
+import AgentApiDrawer from "../components/AgentApiDrawer";
+import AiTranslationBanner from "../components/AiTranslationBanner.astro";
+import Footer from "../components/Footer.astro";
+import Navbar from "../components/Navbar";
+
+export interface Props {
+  locale: LocaleCode;
+  title: string;
+  description: string;
+  currentPath: string;
+  activeNav?: string;
+  canonicalPath?: string;
+  hideAiBanner?: boolean;
+  apiSlug?: string;
+}
+
+const {
+  locale,
+  title,
+  description,
+  currentPath,
+  activeNav,
+  canonicalPath,
+  hideAiBanner = false,
+  apiSlug,
+} = Astro.props;
+
+const meta = getLocaleMeta(locale);
+const messages = getMessages(locale);
+
+const localizedSelfPath = localizePath(locale, currentPath);
+const canonicalUrl = canonicalPath
+  ? canonicalPath.startsWith("http")
+    ? canonicalPath
+    : `${SITE_URL}${canonicalPath.startsWith("/") ? canonicalPath : `/${canonicalPath}`}`
+  : `${SITE_URL}${localizedSelfPath}`;
+
+const markdownAlternateUrl = apiSlug
+  ? `${SITE_URL}/agents/${apiSlug}.md`
+  : currentPath.startsWith("/compare")
+    ? `${SITE_URL}/compare.md`
+    : `${SITE_URL}/index.md`;
+
+const translationMeta =
+  locale === "en"
+    ? "canonical-en"
+    : `ai-assisted-from-en; locale=${locale}; terminology-checked=a2a-v0.3`;
+---
+
+<!doctype html>
+<html lang={meta.htmlLang} dir={meta.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#FBFBFD" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+
+    <link rel="canonical" href={canonicalUrl} />
+    {
+      LOCALES.map((loc) => (
+        <link
+          rel="alternate"
+          hreflang={loc.htmlLang}
+          href={`${SITE_URL}${localizePath(loc.code, currentPath)}`}
+        />
+      ))
+    }
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={`${SITE_URL}${localizePath("en", currentPath)}`}
+    />
+
+    <!-- Machine-First Discovery & Attribution Governance -->
+    <link
+      rel="alternate"
+      type="text/markdown"
+      title="A2ABench Compact Agent Markdown"
+      href={markdownAlternateUrl}
+    />
+    <link
+      rel="describedby"
+      type="application/json"
+      href={`${SITE_URL}/.well-known/agent-card.json`}
+    />
+    <link rel="license" href={`${SITE_URL}/en/license`} />
+    <meta name="a2abench:translation" content={translationMeta} />
+    <meta name="tdm-reservation" content="1" />
+    <meta name="tdm-policy" content={`${SITE_URL}/tdm-policy.json`} />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:site_name" content={messages.meta.siteName} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- FOUC-Free Theme Initialization (Light Default per Apple HIG Spec) -->
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("a2abench-theme");
+          if (saved === "dark") {
+            document.documentElement.classList.add("dark");
+          } else {
+            document.documentElement.classList.remove("dark");
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+
+  <body class="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-[var(--brand-yellow-soft)] selection:text-[var(--text-primary)]">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[var(--brand-yellow)] focus:text-[var(--on-brand)] focus:font-semibold"
+    >
+      Skip to content
+    </a>
+
+    <Navbar
+      client:load
+      locale={locale}
+      currentPath={currentPath}
+      activeNav={activeNav}
+      apiSlug={apiSlug}
+    />
+
+    {!hideAiBanner && <AiTranslationBanner locale={locale} currentPath={currentPath} />}
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <Footer locale={locale} currentPath={currentPath} />
+
+    <AgentApiDrawer
+      client:load
+      locale={locale}
+      defaultSlug={apiSlug}
+      currentPath={currentPath}
+    />
+  </body>
+</html>

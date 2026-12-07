@@ -1,0 +1,203 @@
+---
+import reportsSeed from "../../../data/reports.seed.json";
+import type { BenchmarkReportRecord } from "../../../packages/core/src/types";
+import { REPO_URL, SITE_URL } from "../../../packages/core/src/attribution";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CiteAttributionBox from "../../components/CiteAttributionBox";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+const reports = reportsSeed as unknown as BenchmarkReportRecord[];
+
+const pillars = [
+  {
+    key: "protocol",
+    weight: "20%",
+    name: messages.report.kpiProtocol,
+    criteria:
+      "/.well-known/agent-card.json JSON Schema validity, JSON-RPC 2.0 / SSE / gRPC conformance, stateful task lifecycle (SUBMITTED → WORKING → COMPLETED/FAILED), error code hygiene.",
+  },
+  {
+    key: "utility",
+    weight: "20%",
+    name: messages.report.kpiUtility,
+    criteria:
+      "Domain task execution accuracy, structured output schema conformance, multi-turn delegation fidelity, and opaque black-box execution hygiene.",
+  },
+  {
+    key: "latency",
+    weight: "15%",
+    name: messages.report.kpiLatency,
+    criteria:
+      "Agent Card TTFB, P50 / P95 / P99 task latency from global Cloudflare edge PoPs, SSE streaming smoothness, and cold-start variance.",
+  },
+  {
+    key: "reliability",
+    weight: "15%",
+    name: messages.report.kpiUptime,
+    criteria:
+      "Continuous 7d / 30d Cloudflare Cron synthetic probes, HTTP availability ratio, retry idempotency, and graceful degradation.",
+  },
+  {
+    key: "security",
+    weight: "15%",
+    name: messages.report.kpiSecurity,
+    criteria:
+      "Strict HTTPS/TLS transport, explicit OAuth 2.0 / OIDC / mTLS securitySchemes, supportsAuthenticatedExtendedCard isolation, and A2ASecBench prompt/protocol resilience.",
+  },
+  {
+    key: "payment",
+    weight: "15%",
+    name: messages.report.kpiPayment,
+    criteria:
+      "x402 (HTTP 402 Payment Required) autonomous settlement, Google AP2 cryptographic spend mandates, transparent per-task pricing, and idempotent refund receipts.",
+  },
+];
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${messages.methodology.title} · ${messages.meta.siteName}`}
+  description={messages.methodology.subtitle}
+  currentPath="/methodology"
+  activeNav="methodology"
+>
+  <section class="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-14">
+    <header class="space-y-4 max-w-3xl">
+      <p class="font-mono text-[12px] tracking-[0.06em] uppercase text-[var(--text-tertiary)]">
+        {messages.methodology.eyebrow}
+      </p>
+      <h1 class="text-[36px] sm:text-[42px] font-semibold leading-[1.22] tracking-[-0.028em]">
+        {messages.methodology.title}
+      </h1>
+      <p class="text-[17px] font-light leading-[1.65] text-[var(--text-secondary)]">
+        {messages.methodology.subtitle}
+      </p>
+    </header>
+
+    <!-- 6-Pillar Rubric Matrix -->
+    <div class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+      <div class="px-7 py-5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-[20px] font-semibold tracking-[-0.02em]">
+          {messages.methodology.rubricTitle}
+        </h2>
+        <span class="font-mono text-[12px] text-[var(--text-tertiary)] ltr-isolate">
+          Rubric v1.1 · 100 pts total
+        </span>
+      </div>
+
+      <div class="divide-y divide-[var(--border-hairline)]">
+        {pillars.map((pillar, i) => (
+          <div class="px-7 py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-start">
+            <div class="md:col-span-4 flex items-baseline gap-3">
+              <span class="font-mono text-[14px] font-light text-[var(--text-tertiary)] num-tabular">
+                0{i + 1}
+              </span>
+              <span class="text-[15px] font-semibold text-[var(--text-primary)]">
+                {pillar.name}
+              </span>
+            </div>
+            <div class="md:col-span-2">
+              <span class="font-mono text-[18px] font-light text-[var(--text-primary)] num-tabular">
+                {pillar.weight}
+              </span>
+            </div>
+            <p class="md:col-span-6 text-[14.5px] leading-[1.72] text-[var(--text-body)]">
+              {pillar.criteria}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Verification Tiers -->
+    <div class="space-y-5">
+      <h2 class="text-[22px] font-semibold tracking-[-0.02em]">
+        {messages.methodology.tiersTitle}
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <article class="p-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[var(--pass-dot)]" aria-hidden="true"></span>
+            <h3 class="text-[15px] font-semibold">{messages.tiers.L2}</h3>
+          </div>
+          <p class="text-[14px] leading-[1.7] text-[var(--text-secondary)]">
+            {messages.tiers.L2Desc}
+          </p>
+        </article>
+        <article class="p-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
+          <h3 class="text-[15px] font-semibold text-[var(--text-primary)]">{messages.tiers.L1}</h3>
+          <p class="text-[14px] leading-[1.7] text-[var(--text-secondary)]">
+            {messages.tiers.L1Desc}
+          </p>
+        </article>
+        <article class="p-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
+          <h3 class="text-[15px] font-medium text-[var(--text-secondary)]">{messages.tiers.L0}</h3>
+          <p class="text-[14px] leading-[1.7] text-[var(--text-secondary)]">
+            {messages.tiers.L0Desc}
+          </p>
+        </article>
+      </div>
+    </div>
+
+    <!-- Inaugural Empirical Reports -->
+    <div class="space-y-5">
+      <h2 class="text-[22px] font-semibold tracking-[-0.02em]">
+        {messages.methodology.reportsTitle}
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {reports.map((report) => (
+          <a
+            href={localizePath(locale, `/reports/${report.slug}`)}
+            class="group p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between gap-5"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between text-[12px] font-mono text-[var(--text-tertiary)]">
+                <span>{report.category}</span>
+                <span class="num-tabular">{report.publishedAt.slice(0, 10)}</span>
+              </div>
+              <h3 class="text-[19px] font-semibold leading-[1.35] group-hover:underline underline-offset-4 decoration-[var(--brand-yellow)] decoration-2">
+                {report.title[locale]}
+              </h3>
+              <p class="text-[14.5px] leading-[1.7] text-[var(--text-secondary)]">
+                {report.subtitle[locale]}
+              </p>
+            </div>
+            <span class="text-[13.5px] font-medium text-[var(--text-primary)]">
+              {messages.methodology.readReport} →
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div class="p-6 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <p class="text-[14px] leading-[1.7] text-[var(--text-secondary)]">
+        {messages.methodology.openSourceNote}
+      </p>
+      <a
+        href={REPO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-subtle px-4 py-2 rounded-xl text-[13.5px] shrink-0 text-center"
+      >
+        github.com/a2abench/a2abench ↗
+      </a>
+    </div>
+
+    <CiteAttributionBox
+      client:visible
+      locale={locale}
+      messages={messages}
+      title={messages.methodology.title}
+      url={`${SITE_URL}${localizePath(locale, "/methodology")}`}
+      date="2026-12-07"
+      slug="rubric-v1-1"
+    />
+  </section>
+</BaseLayout>

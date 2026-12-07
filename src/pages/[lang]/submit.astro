@@ -1,0 +1,39 @@
+---
+import agentsSeed from "../../../data/agents.seed.json";
+import type { A2AAgentRecord } from "../../../packages/core/src/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SubmitAgentForm from "../../components/SubmitAgentForm";
+import { LOCALES, getMessages, type LocaleCode } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+const agents = agentsSeed as unknown as A2AAgentRecord[];
+
+const sampleAgents = agents.slice(0, 6).map((a) => ({
+  slug: a.slug,
+  name: a.name,
+  cardUrl: a.cardUrl,
+  sampleCard: a.sampleCard,
+}));
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${messages.submit.title} · ${messages.meta.siteName}`}
+  description={messages.submit.subtitle}
+  currentPath="/submit"
+  activeNav="submit"
+>
+  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
+    <SubmitAgentForm
+      client:load
+      locale={locale}
+      messages={messages}
+      sampleAgents={sampleAgents}
+    />
+  </section>
+</BaseLayout>

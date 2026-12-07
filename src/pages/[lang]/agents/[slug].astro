@@ -1,0 +1,71 @@
+---
+import agentsSeed from "../../../../data/agents.seed.json";
+import type { A2AAgentRecord } from "../../../../packages/core/src/types";
+import { SITE_URL } from "../../../../packages/core/src/attribution";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import AgentReportView from "../../../components/AgentReportView";
+import CiteAttributionBox from "../../../components/CiteAttributionBox";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../../i18n/locales";
+
+export function getStaticPaths() {
+  const agents = agentsSeed as unknown as A2AAgentRecord[];
+  const paths: Array<{
+    params: { lang: string; slug: string };
+    props: { agent: A2AAgentRecord; peerSlugs: string[] };
+  }> = [];
+
+  for (const loc of LOCALES) {
+    for (const agent of agents) {
+      const peers = agents
+        .filter((a) => a.slug !== agent.slug)
+        .sort((a, b) => {
+          const sameCatA = a.category === agent.category ? 1 : 0;
+          const sameCatB = b.category === agent.category ? 1 : 0;
+          if (sameCatA !== sameCatB) return sameCatB - sameCatA;
+          return b.compositeScore - a.compositeScore;
+        })
+        .slice(0, 3)
+        .map((a) => a.slug);
+
+      paths.push({
+        params: { lang: loc.code, slug: agent.slug },
+        props: { agent, peerSlugs: peers },
+      });
+    }
+  }
+  return paths;
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const { agent, peerSlugs } = Astro.props as { agent: A2AAgentRecord; peerSlugs: string[] };
+const messages = getMessages(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${agent.name} (${agent.grade} ${agent.compositeScore}) · ${messages.meta.siteName}`}
+  description={agent.summary}
+  currentPath={`/agents/${agent.slug}`}
+  activeNav="leaderboard"
+  apiSlug={agent.slug}
+>
+  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 space-y-14">
+    <AgentReportView
+      client:load
+      locale={locale}
+      messages={messages}
+      agent={agent}
+      peerSlugs={peerSlugs}
+    />
+
+    <CiteAttributionBox
+      client:visible
+      locale={locale}
+      messages={messages}
+      title={`${agent.name} (${agent.grade} ${agent.compositeScore}/100)`}
+      url={`${SITE_URL}${localizePath(locale, `/agents/${agent.slug}`)}`}
+      date={agent.lastProbedAt.slice(0, 10)}
+      slug={agent.slug}
+    />
+  </section>
+</BaseLayout>

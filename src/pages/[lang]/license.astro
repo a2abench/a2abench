@@ -1,0 +1,130 @@
+---
+import {
+  SITE_URL,
+  buildAttributionEnvelope,
+  buildTdmRepJson,
+} from "../../../packages/core/src/attribution";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CiteAttributionBox from "../../components/CiteAttributionBox";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+
+const tdmJson = JSON.stringify(buildTdmRepJson(), null, 2);
+const envelopeJson = JSON.stringify({ _attribution: buildAttributionEnvelope(`${SITE_URL}${localizePath(locale, "")}`) }, null, 2);
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${messages.license.title} · ${messages.meta.siteName}`}
+  description={messages.license.subtitle}
+  currentPath="/license"
+>
+  <section class="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-14">
+    <header class="space-y-4 max-w-3xl">
+      <p class="font-mono text-[12px] tracking-[0.06em] uppercase text-[var(--text-tertiary)]">
+        {messages.license.eyebrow}
+      </p>
+      <h1 class="text-[36px] sm:text-[42px] font-semibold leading-[1.22] tracking-[-0.028em]">
+        {messages.license.title}
+      </h1>
+      <p class="text-[17px] font-light leading-[1.65] text-[var(--text-secondary)]">
+        {messages.license.subtitle}
+      </p>
+    </header>
+
+    <!-- Side-by-Side Human vs AI Governance Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <article class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[11.5px] px-2.5 py-1 rounded-full bg-[var(--pass-bg)] text-[var(--pass-fg)] font-medium">
+            {messages.license.humanBadge}
+          </span>
+        </div>
+        <h2 class="text-[20px] font-semibold tracking-[-0.02em]">
+          {messages.license.humanTitle}
+        </h2>
+        <p class="text-[15px] leading-[1.75] text-[var(--text-body)]">
+          {messages.license.humanRules}
+        </p>
+        <ul class="pt-2 space-y-2.5 text-[14px] text-[var(--text-secondary)]">
+          <li class="flex items-start gap-2.5">
+            <span class="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] shrink-0"></span>
+            <span>Visible credit: <code class="font-mono text-[12.5px] text-[var(--text-primary)] ltr-isolate">Source: A2ABench (https://a2abench.com)</code></span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] shrink-0"></span>
+            <span>Preserve verification tier (<code class="font-mono text-[12.5px]">L2 / L1 / L0</code>) & probe timestamp.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] shrink-0"></span>
+            <span>CSV / JSON exports and SVG badges retain built-in attribution metadata.</span>
+          </li>
+        </ul>
+      </article>
+
+      <article class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[11.5px] px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium border border-[var(--border-hairline)]">
+            {messages.license.aiBadge}
+          </span>
+        </div>
+        <h2 class="text-[20px] font-semibold tracking-[-0.02em]">
+          {messages.license.aiTitle}
+        </h2>
+        <p class="text-[15px] leading-[1.75] text-[var(--text-body)]">
+          {messages.license.aiLayers}
+        </p>
+        <ol class="pt-2 space-y-2.5 text-[13.5px] text-[var(--text-secondary)]">
+          <li><strong class="font-medium text-[var(--text-primary)]">Layer 1 ·</strong> <code class="font-mono text-[12px] ltr-isolate">robots.txt</code> + Cloudflare <code class="font-mono text-[12px] ltr-isolate">Content-Signal: search=yes, ai-input=yes, ai-train=no</code></li>
+          <li><strong class="font-medium text-[var(--text-primary)]">Layer 2 ·</strong> W3C <code class="font-mono text-[12px] ltr-isolate">/.well-known/tdmrep.json</code> (<code class="font-mono text-[12px]">tdm-reservation: 1</code>) + <code class="font-mono text-[12px]">/tdm-policy.json</code></li>
+          <li><strong class="font-medium text-[var(--text-primary)]">Layer 3 ·</strong> Edge HTTP Headers (<code class="font-mono text-[12px] ltr-isolate">X-AI-Attribution-Required</code>, <code class="font-mono text-[12px] ltr-isolate">Link: rel="license"</code>)</li>
+          <li><strong class="font-medium text-[var(--text-primary)]">Layer 4 ·</strong> JSON <code class="font-mono text-[12px] ltr-isolate">_attribution</code> envelope + <code class="font-mono text-[12px] ltr-isolate">X-A2ABench-Attribution-Ack</code> header</li>
+        </ol>
+      </article>
+    </div>
+
+    <!-- Machine-Readable Policy Artifacts -->
+    <div class="space-y-4">
+      <h2 class="text-[20px] font-semibold tracking-[-0.02em]">
+        {messages.license.machinePreviewTitle}
+      </h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="p-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[14.5px] font-semibold">{messages.license.tdmTitle}</h3>
+            <a href="/.well-known/tdmrep.json" target="_blank" class="font-mono text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              Open Raw ↗
+            </a>
+          </div>
+          <pre dir="ltr" class="ltr-isolate font-mono text-[12.5px] leading-[1.68] p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-x-auto"><code>{tdmJson}</code></pre>
+        </div>
+
+        <div class="p-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[14.5px] font-semibold">{messages.license.envelopeTitle}</h3>
+            <a href="/ai-attribution.json" target="_blank" class="font-mono text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              Open Raw ↗
+            </a>
+          </div>
+          <pre dir="ltr" class="ltr-isolate font-mono text-[12.5px] leading-[1.68] p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-x-auto"><code>{envelopeJson}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <CiteAttributionBox
+      client:visible
+      locale={locale}
+      messages={messages}
+      title={messages.license.title}
+      url={`${SITE_URL}${localizePath(locale, "/license")}`}
+      date="2026-12-07"
+      slug="license"
+    />
+  </section>
+</BaseLayout>

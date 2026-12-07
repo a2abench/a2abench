@@ -1,0 +1,64 @@
+---
+import agentsSeed from "../../../data/agents.seed.json";
+import type { A2AAgentRecord } from "../../../packages/core/src/types";
+import { SITE_URL } from "../../../packages/core/src/attribution";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import HeroInspector from "../../components/HeroInspector";
+import LeaderboardWorkbench from "../../components/LeaderboardWorkbench";
+import CiteAttributionBox from "../../components/CiteAttributionBox";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+const agents = agentsSeed as unknown as A2AAgentRecord[];
+
+const stats = {
+  totalAgents: agents.length,
+  l2Count: agents.filter((a) => a.verificationTier === "L2").length,
+  x402Count: agents.filter((a) => a.payment.supportsX402).length,
+};
+
+const sampleUrls = agents.slice(0, 3).map((a) => ({
+  label: a.name.split(" ").slice(0, 2).join(" "),
+  url: a.cardUrl,
+}));
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${messages.meta.siteName} — ${messages.meta.tagline}`}
+  description={messages.meta.description}
+  currentPath=""
+  activeNav="leaderboard"
+>
+  <HeroInspector
+    client:load
+    locale={locale}
+    messages={messages}
+    stats={stats}
+    sampleUrls={sampleUrls}
+  />
+
+  <section class="max-w-7xl mx-auto px-5 sm:px-8 pb-20 space-y-14">
+    <LeaderboardWorkbench
+      client:load
+      locale={locale}
+      messages={messages}
+      agents={agents}
+    />
+
+    <CiteAttributionBox
+      client:visible
+      locale={locale}
+      messages={messages}
+      title={`${messages.meta.siteName} — ${messages.meta.tagline}`}
+      url={`${SITE_URL}${localizePath(locale, "")}`}
+      date="2026-12-07"
+      slug="stripe-treasury-a2a"
+    />
+  </section>
+</BaseLayout>

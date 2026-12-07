@@ -1,0 +1,44 @@
+---
+import agentsSeed from "../../../data/agents.seed.json";
+import type { A2AAgentRecord } from "../../../packages/core/src/types";
+import { SITE_URL } from "../../../packages/core/src/attribution";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PaymentsSandbox from "../../components/PaymentsSandbox";
+import CiteAttributionBox from "../../components/CiteAttributionBox";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+const agents = agentsSeed as unknown as A2AAgentRecord[];
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${messages.payments.title} · ${messages.meta.siteName}`}
+  description={messages.payments.subtitle}
+  currentPath="/payments"
+  activeNav="payments"
+>
+  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-14">
+    <PaymentsSandbox
+      client:load
+      locale={locale}
+      messages={messages}
+      agents={agents}
+    />
+
+    <CiteAttributionBox
+      client:visible
+      locale={locale}
+      messages={messages}
+      title={messages.payments.title}
+      url={`${SITE_URL}${localizePath(locale, "/payments")}`}
+      date="2026-12-07"
+      slug="x402-payments"
+    />
+  </section>
+</BaseLayout>

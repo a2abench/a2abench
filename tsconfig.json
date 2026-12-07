@@ -1,0 +1,17 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@core/*": ["packages/core/src/*"],
+      "@data/*": ["data/*"]
+    }
+  },
+  "include": ["src/**/*", "packages/**/*", "data/**/*", "tests/**/*"],
+  "exclude": ["dist", "node_modules", "workers"]
+}

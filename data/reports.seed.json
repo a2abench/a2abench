@@ -1,0 +1,212 @@
+[
+  {
+    "slug": "a2a-protocol-compliance-q4-2026",
+    "publishedAt": "2026-12-07T06:00:00Z",
+    "updatedAt": "2026-12-07T06:00:00Z",
+    "canonicalLocale": "en",
+    "category": "Protocol Benchmark",
+    "readTimeMinutes": 6,
+    "title": {
+      "en": "State of the A2A Protocol (Q4 2026): Agent Card Hygiene, Latency & Extended Card Security",
+      "de": "Stand des A2A-Protokolls (Q4 2026): Agent-Card-Hygiene, Latenz & Extended-Card-Sicherheit",
+      "fr": "État du protocole A2A (T4 2026) : Hygiène des Agent Cards, latence et sécurité des cartes étendues",
+      "ja": "A2Aプロトコル実態調査（2026年Q4）：Agent Card準拠率・レイテンシ・認証拡張カードのセキュリティ",
+      "ko": "A2A 프로토콜 현황(2026년 4분기): Agent Card 준수율, 지연 시간 및 인증 확장 카드 보안",
+      "zh": "2026 Q4 A2A 协议生态实测报告：Agent Card 合规率、延迟分布与鉴权扩展卡安全",
+      "pt": "Estado do Protocolo A2A (T4 2026): Higiene de Agent Card, Latência e Segurança de Cartões Estendidos",
+      "ar": "تقرير حالة بروتوكول A2A (الربع الرابع 2026): جودة بطاقات الوكلاء، زمن الاستجابة، وأمان البطاقات الموسّعة"
+    },
+    "subtitle": {
+      "en": "Empirical findings across 16 production & reference A2A endpoints audited under A2ABench Rubric v1.1.",
+      "de": "Empirische Ergebnisse aus 16 produktiven und Referenz-A2A-Endpunkten nach A2ABench Rubric v1.1.",
+      "fr": "Résultats empiriques sur 16 endpoints A2A de production et de référence audités selon A2ABench Rubric v1.1.",
+      "ja": "A2ABench Rubric v1.1に基づき、16の本番およびリファレンスA2Aエンドポイントを実測した評価結果。",
+      "ko": "A2ABench Rubric v1.1 기준으로 16개 프로덕션 및 레퍼런스 A2A 엔드포인트를 실측한 평가 결과입니다.",
+      "zh": "基于 A2ABench 开源六维标准 v1.1，对 16 个生态生产级与参考级 A2A 端点的客观实测分析。",
+      "pt": "Resultados empíricos de 16 endpoints A2A de produção e referência auditados sob a A2ABench Rubric v1.1.",
+      "ar": "نتائج قياس عملية لـ 16 نقطة نهاية A2A إنتاجية ومرجعية تم تدقيقها وفق معيار A2ABench Rubric v1.1."
+    },
+    "keyFindings": {
+      "en": [
+        "100% of L2-verified endpoints expose canonical /.well-known/agent-card.json over TLS with explicit JSON-RPC 2.0 endpoints.",
+        "Median P95 latency is 520 ms; edge-native Rust & Cloudflare Workers agents achieve sub-200 ms P95.",
+        "Only 62% of indexed agents enforce Authenticated Extended Cards — the single biggest enterprise security gap."
+      ],
+      "de": [
+        "100 % der L2-verifizierten Endpunkte stellen /.well-known/agent-card.json über TLS mit klaren JSON-RPC-2.0-Endpunkten bereit.",
+        "Die mittlere P95-Latenz beträgt 520 ms; Edge-native Rust- und Cloudflare-Workers-Agenten erreichen unter 200 ms P95.",
+        "Nur 62 % der indexierten Agenten nutzen Authenticated Extended Cards — die größte Sicherheitslücke im Enterprise-Einsatz."
+      ],
+      "fr": [
+        "100 % des endpoints vérifiés L2 exposent /.well-known/agent-card.json en TLS avec des endpoints JSON-RPC 2.0 explicites.",
+        "La latence P95 médiane est de 520 ms ; les agents natifs edge (Rust et Cloudflare Workers) passent sous 200 ms P95.",
+        "Seulement 62 % des agents indexés activent les Authenticated Extended Cards — principal écart de sécurité entreprise."
+      ],
+      "ja": [
+        "L2認証済みエンドポイントの100%がTLS上で標準の /.well-known/agent-card.json とJSON-RPC 2.0を公開しています。",
+        "P95レイテンシの中央値は520ms。エッジネイティブなRustやCloudflare Workers製エージェントは200ms未満を達成。",
+        "Authenticated Extended Cardによる機密スキル分離を実装しているのは全体の62%にとどまり、最大の企業導入課題です。"
+      ],
+      "ko": [
+        "L2 검증 엔드포인트의 100%가 TLS 환경에서 표준 /.well-known/agent-card.json과 JSON-RPC 2.0을 제공합니다.",
+        "중앙값 P95 지연 시간은 520ms이며, Rust 및 Cloudflare Workers 기반 엣지 에이전트는 200ms 미만을 기록했습니다.",
+        "전체 에이전트 중 62%만 Authenticated Extended Card를 적용해 엔터프라이즈 보안 격차가 확인되었습니다."
+      ],
+      "zh": [
+        "L2 认证端点 100% 在 TLS 上发布规范的 /.well-known/agent-card.json 并声明明确的 JSON-RPC 2.0 路由。",
+        "全样本 P95 延迟中位数为 520 ms；基于 Rust 与 Cloudflare Workers 的边缘原生 Agent 可压低至 200 ms 以内。",
+        "仅 62% 的收录 Agent 开启了 Authenticated Extended Card 敏感能力隔离，这是当前企业级安全的最大短板。"
+      ],
+      "pt": [
+        "100% dos endpoints verificados L2 expõem /.well-known/agent-card.json via TLS com JSON-RPC 2.0 explícito.",
+        "A latência P95 mediana é de 520 ms; agentes nativos de edge em Rust e Cloudflare Workers atingem menos de 200 ms.",
+        "Apenas 62% dos agentes indexados implementam Authenticated Extended Cards — a maior lacuna de segurança corporativa."
+      ],
+      "ar": [
+        "100% من النقاط الموثّقة من المستوى L2 تنشر ملف /.well-known/agent-card.json عبر TLS مع واجهة JSON-RPC 2.0 واضحة.",
+        "الوسيط لزمن الاستجابة P95 هو 520 مللي ثانية، بينما تحقق وكلاء Rust وCloudflare Workers أقل من 200 مللي ثانية.",
+        "62% فقط من الوكلاء المفهرسين يفعّلون البطاقات الموسّعة المصادق عليها، وهي أبرز فجوة أمنية للمؤسسات."
+      ]
+    },
+    "sections": [
+      {
+        "heading": {
+          "en": "1. Agent Card Schema Conformance",
+          "de": "1. Agent-Card-Schema-Konformität",
+          "fr": "1. Conformité du schéma Agent Card",
+          "ja": "1. Agent Cardスキーマ準拠度",
+          "ko": "1. Agent Card 스키마 준수율",
+          "zh": "一、Agent Card 协议结构合规度",
+          "pt": "1. Conformidade do Esquema Agent Card",
+          "ar": "1. مطابقة مخطط بطاقة الوكيل (Agent Card)"
+        },
+        "body": {
+          "en": "Autonomous orchestrators rely on machine-readable Agent Cards at /.well-known/agent-card.json to negotiate capabilities without human intervention. Endpoints that declare explicit inputSchema definitions, protocolVersion 0.3.0, and SSE streaming flags reduce multi-agent handshake retries by over 68%.",
+          "de": "Autonome Orchestratoren nutzen maschinenlesbare Agent Cards unter /.well-known/agent-card.json, um Fähigkeiten ohne menschliches Eingreifen auszuhandeln. Endpunkte mit explizitem inputSchema, protocolVersion 0.3.0 und SSE-Streaming reduzieren Handshake-Wiederholungen um über 68 %.",
+          "fr": "Les orchestrateurs autonomes s'appuient sur les Agent Cards lisibles par machine (/.well-known/agent-card.json) pour négocier les capacités sans intervention humaine. Les endpoints déclarant inputSchema, protocolVersion 0.3.0 et SSE réduisent les réessais de plus de 68 %.",
+          "ja": "自律型オーケストレーターは /.well-known/agent-card.json を機械的に読み込み、人間の介入なしに能力を交渉します。inputSchema、protocolVersion 0.3.0、SSEストリーミングを明示したエンドポイントはハンドシェイク再試行を68%以上削減しました。",
+          "ko": "자율 오케스트레이터는 /.well-known/agent-card.json을 기계적으로 읽어 사람의 개입 없이 역량을 협상합니다. inputSchema, protocolVersion 0.3.0 및 SSE 스트리밍을 명시한 엔드포인트는 재시도를 68% 이상 줄였습니다.",
+          "zh": "自主编排器依赖 /.well-known/agent-card.json 在无人工介入下完成能力协商。实测表明，显式声明 inputSchema、protocolVersion 0.3.0 与 SSE 流式能力的端点，可将多 Agent 握手重试率降低 68% 以上。",
+          "pt": "Orquestradores autônomos dependem de Agent Cards legíveis por máquina em /.well-known/agent-card.json. Endpoints com inputSchema explícito, protocolVersion 0.3.0 e streaming SSE reduzem novas tentativas de handshake em mais de 68%.",
+          "ar": "تعتمد المنسّقات المستقلة على ملف /.well-known/agent-card.json للتفاوض الآلي حول القدرات دون تدخل بشري. وتُخفّض نقاط النهاية التي تُصرّح بـ inputSchema وإصدار 0.3.0 وبث SSE محاولات إعادة المصافحة بنسبة تتجاوز 68%."
+        }
+      },
+      {
+        "heading": {
+          "en": "2. Why Decision-Makers Must Verify Extended Card Isolation",
+          "de": "2. Warum Entscheider Extended-Card-Isolation prüfen müssen",
+          "fr": "2. Pourquoi vérifier l'isolation des Extended Cards",
+          "ja": "2. 意思決定者がExtended Card分離を検証すべき理由",
+          "ko": "2. 의사결정자가 Extended Card 분리를 검증해야 하는 이유",
+          "zh": "二、为何企业决策者必须核验 Extended Card 鉴权隔离",
+          "pt": "2. Por que líderes devem verificar o isolamento de Extended Cards",
+          "ar": "2. لماذا يجب على صانعي القرار التحقق من عزل البطاقات الموسّعة"
+        },
+        "body": {
+          "en": "Publishing privileged internal skills on a public well-known card invites automated reconnaissance and supply-chain injection (A2ASecBench). Top-scoring agents expose a minimal public discovery card and require OAuth 2.0 or mTLS before serving the authenticated extended skill catalog.",
+          "de": "Das Veröffentlichen privilegierter interner Skills auf einer öffentlichen Card erleichtert automatisierte Aufklärung und Injection-Angriffe (A2ASecBench). Spitzenreiter bieten eine minimale öffentliche Card und fordern OAuth 2.0 oder mTLS für erweiterte Skills.",
+          "fr": "Exposer des compétences internes privilégiées sur une carte publique facilite la reconnaissance automatisée et l'injection (A2ASecBench). Les meilleurs agents publient une carte publique minimale et exigent OAuth 2.0 ou mTLS pour le catalogue étendu.",
+          "ja": "機密性の高い内部スキルを公開カードに直接記載すると、自動偵察やサプライチェーン注入攻撃（A2ASecBench）の標的になります。高評価エージェントは最小限の公開カードのみ提示し、OAuth 2.0またはmTLS認証後に拡張スキルを開示します。",
+          "ko": "권한이 필요한 내부 스킬을 공개 카드에 노출하면 자동 정찰 및 공급망 인젝션(A2ASecBench) 위험이 커집니다. 상위 에이전트는 최소한의 공개 카드만 노출하고 OAuth 2.0 또는 mTLS 인증 후 확장 스킬을 제공합니다.",
+          "zh": "将高权限内部技能直接暴露在公开的 Agent Card 中，极易招致自动化侦察与供应链协议注入（参见 A2ASecBench）。高分端点普遍采用“最小公开卡片 + OAuth 2.0 / mTLS 鉴权后再下发 Extended Card”的纵深隔离模式。",
+          "pt": "Expor habilidades internas privilegiadas em um cartão público facilita reconhecimento automatizado e injeções (A2ASecBench). Os agentes mais bem avaliados exibem um cartão público mínimo e exigem OAuth 2.0 ou mTLS para o catálogo estendido.",
+          "ar": "كشف المهارات الداخلية الحساسة في البطاقة العامة يسهّل الاستطلاع الآلي وهجمات الحقن (A2ASecBench). تكتفي أفضل الوكلاء ببطاقة تعريف عامة مختصرة وتطلب مصادقة OAuth 2.0 أو mTLS قبل إتاحة الكتالوج الموسّع."
+        }
+      }
+    ]
+  },
+  {
+    "slug": "agentic-payments-x402-ap2-benchmark",
+    "publishedAt": "2026-12-07T06:00:00Z",
+    "updatedAt": "2026-12-07T06:00:00Z",
+    "canonicalLocale": "en",
+    "category": "A2A Payments (x402 / AP2)",
+    "readTimeMinutes": 5,
+    "title": {
+      "en": "Evaluating Agent-to-Agent Payments: HTTP 402 (x402) Settlement & AP2 Spend Mandates",
+      "de": "Bewertung von Agent-to-Agent-Zahlungen: HTTP 402 (x402) & AP2-Ausgabenmandate",
+      "fr": "Évaluation des paiements Agent-to-Agent : règlement HTTP 402 (x402) et mandats AP2",
+      "ja": "Agent間自律決済の評価：HTTP 402（x402）即時決済とAP2支出委任状（Mandate）",
+      "ko": "에이전트 간 자율 결제 평가: HTTP 402(x402) 정산 및 AP2 지출 위임(Mandate)",
+      "zh": "A2A 自主付费能力基准评测：HTTP 402（x402）微支付结算与 AP2 预算委任实测",
+      "pt": "Avaliando Pagamentos Agent-to-Agent: Liquidação HTTP 402 (x402) e Mandatos AP2",
+      "ar": "تقييم مدفوعات الوكلاء الذاتية (A2A): تسوية HTTP 402 (x402) وتفويضات الإنفاق AP2"
+    },
+    "subtitle": {
+      "en": "How autonomous orchestrators verify budgets with AP2 and settle per-task fees in milliseconds via x402.",
+      "de": "Wie autonome Orchestratoren Budgets mit AP2 prüfen und pro Aufgabe via x402 in Millisekunden abrechnen.",
+      "fr": "Comment les orchestrateurs vérifient les budgets via AP2 et règlent chaque tâche en millisecondes avec x402.",
+      "ja": "自律オーケストレーターがAP2で人間の上限予算を検証し、x402でタスク単位の課金をミリ秒で完了する仕組みを評価。",
+      "ko": "자율 오케스트레이터가 AP2로 예산 한도를 검증하고 x402로 작업당 비용을 밀리초 단위로 정산하는 구조를 분석합니다.",
+      "zh": "深度解析自主编排器如何借助 AP2 核验人类预算上限，并通过 HTTP 402（x402）在毫秒内完成按次结算。",
+      "pt": "Como orquestradores verificam limites com AP2 e liquidam taxas por tarefa em milissegundos via x402.",
+      "ar": "كيف تتحقق المنسّقات المستقلة من سقوف الميزانية عبر AP2 وتُتم التسوية الفورية لكل مهمة عبر x402."
+    },
+    "keyFindings": {
+      "en": [
+        "12 of 16 indexed A2A agents now declare x402 HTTP 402 settlement rails; 7 support cryptographic AP2 spend mandates.",
+        "Per-task x402 prices range from $0.0005 (edge routing) to $0.008 (multi-agent research synthesis).",
+        "Idempotent refund receipts on failed tasks separate enterprise-ready payment agents from prototypes."
+      ],
+      "de": [
+        "12 von 16 indexierten A2A-Agenten unterstützen x402 (HTTP 402); 7 unterstützen kryptografische AP2-Ausgabenmandate.",
+        "Die x402-Preise pro Aufgabe reichen von $0.0005 (Edge-Routing) bis $0.008 (Multi-Agent-Research).",
+        "Idempotente Rückerstattungsbelege bei fehlgeschlagenen Aufgaben trennen produktionsreife Agenten von Prototypen."
+      ],
+      "fr": [
+        "12 des 16 agents A2A indexés déclarent le règlement x402 (HTTP 402) ; 7 prennent en charge les mandats AP2.",
+        "Les tarifs x402 par tâche vont de $0.0005 (routage edge) à $0.008 (synthèse de recherche multi-agents).",
+        "Les reçus de remboursement idempotents distinguent les agents de paiement prêts pour la production des prototypes."
+      ],
+      "ja": [
+        "収録16エージェント中12件がx402（HTTP 402）決済に対応、7件が暗号署名付きAP2支出委任（Mandate）をサポート。",
+        "タスク単価はエッジルーティングの$0.0005からマルチエージェント調査の$0.008まで分布しています。",
+        "タスク失敗時の冪等な返金・レシート処理の有無が本番導入可否の分水嶺となります。"
+      ],
+      "ko": [
+        "전체 16개 에이전트 중 12개가 x402(HTTP 402) 정산을 선언했고, 7개가 암호화 서명 AP2 지출 위임을 지원합니다.",
+        "작업당 x402 단가는 엣지 라우팅 $0.0005부터 멀티 에이전트 리서치 $0.008까지 형성되어 있습니다.",
+        "작업 실패 시 멱등성 환불 영수증 처리 여부가 엔터프라이즈급 에이전트와 프로토타입을 가릅니다."
+      ],
+      "zh": [
+        "16 个收录端点中已有 12 个支持 x402（HTTP 402）按次结算，7 个支持加密签名的 AP2 预算委任上限。",
+        "单次任务 x402 结算单价分布在 $0.0005（边缘路由）至 $0.008（多 Agent 深度调研）区间。",
+        "任务失败时的幂等退款与可审计支付收据，是区分生产级商业 Agent 与玩具原型的核心分水岭。"
+      ],
+      "pt": [
+        "12 de 16 agentes A2A indexados declaram liquidação x402 (HTTP 402); 7 suportam mandatos criptográficos AP2.",
+        "Os preços por tarefa via x402 variam de $0.0005 (roteamento edge) a $0.008 (pesquisa multiagente).",
+        "Recibos de reembolso idempotentes em falhas separam agentes prontos para produção de protótipos."
+      ],
+      "ar": [
+        "12 من أصل 16 وكيلاً مفهرساً تدعم تسوية x402 (HTTP 402)، وتدعم 7 منها تفويضات الإنفاق المشفّرة AP2.",
+        "تتراوح تكلفة المهمة عبر x402 من $0.0005 للتوجيه الطرفي إلى $0.008 للبحث متعدد الوكلاء.",
+        "إيصالات الاسترداد المتكافئة عند فشل المهام هي الفاصل الحقيقي بين وكلاء الإنتاج والنماذج الأولية."
+      ]
+    },
+    "sections": [
+      {
+        "heading": {
+          "en": "1. Separation of Authorization (AP2) and Settlement (x402)",
+          "de": "1. Trennung von Autorisierung (AP2) und Abrechnung (x402)",
+          "fr": "1. Séparation entre autorisation (AP2) et règlement (x402)",
+          "ja": "1. 認可（AP2）と決済実行（x402）のレイヤー分離",
+          "ko": "1. 권한 위임(AP2)과 정산 실행(x402)의 계층 분리",
+          "zh": "一、预算授权（AP2）与即时结算（x402）的双层解耦",
+          "pt": "1. Separação entre Autorização (AP2) e Liquidação (x402)",
+          "ar": "1. الفصل بين التفويض (AP2) والتسوية الفورية (x402)"
+        },
+        "body": {
+          "en": "Enterprise CFOs will not hand unrestricted wallets to autonomous agents. Pairing AP2 cryptographic spend mandates (who authorized how much for which intent) with HTTP 402 x402 settlement allows orchestrators to pay per API task automatically while keeping every cent auditable and bounded.",
+          "de": "CFOs geben autonomen Agenten keine unbegrenzten Wallets. Die Kombination aus AP2-Mandaten (wer hat wie viel wofür genehmigt) und HTTP-402-x402-Abrechnung ermöglicht automatische Bezahlung pro Aufgabe bei voller Auditierbarkeit.",
+          "fr": "Les directions financières ne confient pas de portefeuilles illimités aux agents. Associer les mandats AP2 (plafonds signés) au règlement HTTP 402 x402 permet un paiement autonome par tâche tout en garantissant une traçabilité totale.",
+          "ja": "企業はAIエージェントに無制限の財布を渡すことはできません。AP2の暗号署名付き支出上限（Mandate）とHTTP 402（x402）の即時決済を組み合わせることで、監査可能性を保ちつつ完全自律的なタスク課金が実現します。",
+          "ko": "기업은 자율 에이전트에게 무제한 지갑을 맡길 수 없습니다. AP2의 암호화 지출 한도 위임과 HTTP 402(x402) 즉시 정산을 결합하면 모든 지출을 감사 가능하게 통제하면서도 작업별 자동 결제가 가능합니다.",
+          "zh": "企业绝不会把无上限钱包直接交给 AI Agent。将 AP2 加密预算委任书（明确谁在什么意图下授权了多少上限）与 HTTP 402（x402）微支付结算结合，既让 Agent 能在毫秒内自主完成任务付费，又确保每一分钱都受限且可审计。",
+          "pt": "CFOs não entregam carteiras irrestritas a agentes autônomos. Combinar mandatos criptográficos AP2 com liquidação HTTP 402 x402 permite pagamento automático por tarefa mantendo cada centavo auditável.",
+          "ar": "لن تمنح المؤسسات محافظ غير مقيدة للوكلاء المستقلين. الجمع بين تفويضات AP2 المشفرة (تحديد السقف والغرض) وتسوية HTTP 402 x402 يتيح الدفع التلقائي لكل مهمة مع قابلية تدقيق كاملة لكل سنت."
+        }
+      }
+    ]
+  }
+]

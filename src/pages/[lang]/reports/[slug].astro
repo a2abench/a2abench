@@ -1,0 +1,102 @@
+---
+import reportsSeed from "../../../../data/reports.seed.json";
+import type { BenchmarkReportRecord } from "../../../../packages/core/src/types";
+import { SITE_URL } from "../../../../packages/core/src/attribution";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import CiteAttributionBox from "../../../components/CiteAttributionBox";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../../i18n/locales";
+
+export function getStaticPaths() {
+  const reports = reportsSeed as unknown as BenchmarkReportRecord[];
+  const paths: Array<{ params: { lang: string; slug: string }; props: { report: BenchmarkReportRecord } }> = [];
+  for (const loc of LOCALES) {
+    for (const report of reports) {
+      paths.push({
+        params: { lang: loc.code, slug: report.slug },
+        props: { report },
+      });
+    }
+  }
+  return paths;
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const { report } = Astro.props as { report: BenchmarkReportRecord };
+const messages = getMessages(locale);
+const title = report.title[locale];
+const subtitle = report.subtitle[locale];
+const findings = report.keyFindings[locale];
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${title} · ${messages.meta.siteName}`}
+  description={subtitle}
+  currentPath={`/reports/${report.slug}`}
+  activeNav="methodology"
+>
+  <article class="max-w-4xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-12">
+    <div class="space-y-5">
+      <a
+        href={localizePath(locale, "/methodology")}
+        class="inline-flex items-center gap-1.5 text-[13.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      >
+        ← {messages.nav.methodology}
+      </a>
+      <div class="flex flex-wrap items-center gap-3 font-mono text-[12px] text-[var(--text-tertiary)]">
+        <span>{report.category}</span>
+        <span class="font-extralight">/</span>
+        <span class="num-tabular">{report.publishedAt.slice(0, 10)}</span>
+        <span class="font-extralight">/</span>
+        <span>{report.readTimeMinutes} min read</span>
+      </div>
+      <h1 class="text-[32px] sm:text-[40px] font-semibold leading-[1.24] tracking-[-0.025em]">
+        {title}
+      </h1>
+      <p class="text-[17px] font-light leading-[1.68] text-[var(--text-secondary)]">
+        {subtitle}
+      </p>
+    </div>
+
+    <!-- Key Findings -->
+    <section class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-4">
+      <h2 class="text-[16px] font-semibold text-[var(--text-primary)]">
+        Key Empirical Findings
+      </h2>
+      <ul class="space-y-3">
+        {findings.map((finding, idx) => (
+          <li class="flex items-start gap-3 text-[15px] leading-[1.72] text-[var(--text-body)]">
+            <span class="font-mono text-[13px] font-light text-[var(--text-tertiary)] pt-1 num-tabular">
+              0{idx + 1}
+            </span>
+            <span>{finding}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Report Body Sections -->
+    <div class="space-y-10">
+      {report.sections.map((section) => (
+        <section class="space-y-3">
+          <h2 class="text-[22px] font-semibold leading-[1.32] tracking-[-0.02em]">
+            {section.heading[locale]}
+          </h2>
+          <p class="text-[15.5px] leading-[1.8] text-[var(--text-body)]">
+            {section.body[locale]}
+          </p>
+        </section>
+      ))}
+    </div>
+
+    <CiteAttributionBox
+      client:visible
+      locale={locale}
+      messages={messages}
+      title={title}
+      url={`${SITE_URL}${localizePath(locale, `/reports/${report.slug}`)}`}
+      date={report.publishedAt.slice(0, 10)}
+      slug={report.slug}
+    />
+  </article>
+</BaseLayout>

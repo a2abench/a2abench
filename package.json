@@ -1,0 +1,47 @@
+{
+  "name": "a2abench",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "The Independent Live Benchmark, Protocol Validator, and Agentic Payment (x402/AP2) Trust Index for A2A Agents",
+  "homepage": "https://a2abench.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/a2abench/a2abench.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "dev:worker": "wrangler dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "cf:typegen": "wrangler types workers/api/worker-configuration.d.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p workers/api/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "cf:dry-run": "wrangler deploy --dry-run",
+    "db:migrate:local": "wrangler d1 migrations apply a2abench-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply a2abench-db --remote",
+    "deploy": "pnpm run check:i18n && pnpm run build && wrangler deploy",
+    "verify": "pnpm run check:i18n && pnpm run test && pnpm run cf:typegen && pnpm run typecheck && pnpm run build && pnpm run cf:dry-run"
+  },
+  "dependencies": {
+    "@astrojs/react": "^4.2.1",
+    "@tailwindcss/vite": "^4.1.4",
+    "astro": "^5.7.10",
+    "hono": "^4.7.7",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2",
+    "wrangler": "^4.114.0"
+  }
+}

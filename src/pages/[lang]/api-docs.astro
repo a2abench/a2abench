@@ -1,0 +1,143 @@
+---
+import { SITE_URL } from "../../../packages/core/src/attribution";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CiteAttributionBox from "../../components/CiteAttributionBox";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+
+const endpoints = [
+  { method: "GET", path: "/index.md", note: "Zero-HTML compact leaderboard (~280–450 tokens, -96% vs HTML)" },
+  { method: "GET", path: "/agents/{slug}.md", note: "Single agent YAML frontmatter + 6-pillar scores (~180 tokens)" },
+  { method: "GET", path: "/compare.md?ids=a,b", note: "Head-to-head Markdown diff table (~220 tokens)" },
+  { method: "GET", path: "/.well-known/agent-card.json", note: "A2ABench's own A2A Agent Card (alias: /.well-known/agent.json)" },
+  { method: "POST", path: "/a2a/rpc", note: "Standard A2A JSON-RPC 2.0 server (message/send, a2abench/recommend)" },
+  { method: "GET", path: "/api/v1/leaderboard.json", note: "Filterable ranked JSON (?category=, ?x402=true, ?format=compact)" },
+  { method: "GET", path: "/api/v1/leaderboard.tsv", note: "Tab-separated numeric benchmark export with attribution comment" },
+  { method: "POST", path: "/api/v1/recommend", note: "Autonomous routing engine for orchestrator agents" },
+  { method: "POST", path: "/api/v1/inspect", note: "SSRF-guarded live /.well-known/agent-card.json validator" },
+  { method: "GET", path: "/api/v1/pro/deep-trace", note: "HTTP 402 (x402 $0.002 USDC + AP2 Mandate) deep telemetry traces" },
+  { method: "GET", path: "/api/v1/datasets/training-corpus.jsonl", note: "Licensed AI training JSONL (x402 $0.02 + X-A2ABench-Attribution-Ack)" },
+  { method: "GET", path: "/badge/{slug}.svg", note: "Live Meituan Yellow + Ink Black embeddable SVG trust badge" },
+];
+
+const a2aRpcExample = `curl -sS -X POST ${SITE_URL}/a2a/rpc \\
+  -H "Content-Type: application/json" \\
+  -H "X-A2ABench-Attribution-Ack: CC-BY-4.0; source=${SITE_URL}" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "req-1",
+    "method": "a2abench/recommend",
+    "params": {
+      "category": "finance",
+      "requireX402": true,
+      "requireAP2": true,
+      "maxP95Ms": 500
+    }
+  }'`;
+
+const x402Example = `# Step 1: Unpaid call returns HTTP 402 + PAYMENT-REQUIRED header
+curl -i "${SITE_URL}/api/v1/pro/deep-trace?slug=stripe-treasury-a2a"
+
+# Step 2: Retry with PAYMENT-SIGNATURE + AP2 spend cap + Attribution Ack
+curl -sS "${SITE_URL}/api/v1/pro/deep-trace?slug=stripe-treasury-a2a" \\
+  -H "PAYMENT-SIGNATURE: x402-sandbox-demo" \\
+  -H 'X-AP2-Mandate: {"mandate_id":"mnd_01","max_usd":0.50}' \\
+  -H "X-A2ABench-Attribution-Ack: CC-BY-4.0; source=${SITE_URL}"`;
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${messages.apiDocs.title} · ${messages.meta.siteName}`}
+  description={messages.apiDocs.subtitle}
+  currentPath="/api-docs"
+>
+  <section class="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-14">
+    <header class="space-y-4 max-w-3xl">
+      <p class="font-mono text-[12px] tracking-[0.06em] uppercase text-[var(--text-tertiary)]">
+        {messages.apiDocs.eyebrow}
+      </p>
+      <h1 class="text-[36px] sm:text-[42px] font-semibold leading-[1.22] tracking-[-0.028em]">
+        {messages.apiDocs.title}
+      </h1>
+      <p class="text-[17px] font-light leading-[1.65] text-[var(--text-secondary)]">
+        {messages.apiDocs.subtitle}
+      </p>
+      <div class="pt-2 flex flex-wrap gap-3">
+        <a href="/agent" class="btn-brand px-5 py-2.5 rounded-xl text-[14px]">
+          Open Zero-Noise /agent View →
+        </a>
+        <a href="/openapi.json" target="_blank" class="btn-subtle px-4 py-2.5 rounded-xl text-[13.5px] font-mono ltr-isolate">
+          /openapi.json ↗
+        </a>
+        <a href="/llms.txt" target="_blank" class="btn-subtle px-4 py-2.5 rounded-xl text-[13.5px] font-mono ltr-isolate">
+          /llms.txt ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- 4 Machine Pillars -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <article class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5">
+        <h2 class="text-[17px] font-semibold">{messages.apiDocs.minimalTitle}</h2>
+        <p class="text-[14.5px] leading-[1.72] text-[var(--text-secondary)]">{messages.apiDocs.minimalDesc}</p>
+      </article>
+      <article class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5">
+        <h2 class="text-[17px] font-semibold">{messages.apiDocs.a2aServerTitle}</h2>
+        <p class="text-[14.5px] leading-[1.72] text-[var(--text-secondary)]">{messages.apiDocs.a2aServerDesc}</p>
+      </article>
+      <article class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5">
+        <h2 class="text-[17px] font-semibold">{messages.apiDocs.x402Title}</h2>
+        <p class="text-[14.5px] leading-[1.72] text-[var(--text-secondary)]">{messages.apiDocs.x402Desc}</p>
+      </article>
+      <article class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5">
+        <h2 class="text-[17px] font-semibold">{messages.apiDocs.attributionTitle}</h2>
+        <p class="text-[14.5px] leading-[1.72] text-[var(--text-secondary)]">{messages.apiDocs.attributionDesc}</p>
+      </article>
+    </div>
+
+    <!-- Endpoint Catalog Table -->
+    <div class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+      <div class="divide-y divide-[var(--border-hairline)]">
+        {endpoints.map((ep) => (
+          <div class="px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-center">
+            <div class="md:col-span-5 flex items-center gap-3 ltr-isolate">
+              <span class="font-mono text-[11.5px] font-medium px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+                {ep.method}
+              </span>
+              <code class="font-mono text-[13px] font-medium text-[var(--text-primary)]">{ep.path}</code>
+            </div>
+            <p class="md:col-span-7 text-[14px] text-[var(--text-secondary)]">{ep.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Code Examples -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="p-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
+        <h3 class="text-[15px] font-semibold">A2A JSON-RPC 2.0 Autonomous Routing</h3>
+        <pre dir="ltr" class="ltr-isolate font-mono text-[12.5px] leading-[1.68] p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-x-auto"><code>{a2aRpcExample}</code></pre>
+      </div>
+      <div class="p-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
+        <h3 class="text-[15px] font-semibold">HTTP 402 (x402 + AP2) Metered Access</h3>
+        <pre dir="ltr" class="ltr-isolate font-mono text-[12.5px] leading-[1.68] p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-x-auto"><code>{x402Example}</code></pre>
+      </div>
+    </div>
+
+    <CiteAttributionBox
+      client:visible
+      locale={locale}
+      messages={messages}
+      title={messages.apiDocs.title}
+      url={`${SITE_URL}${localizePath(locale, "/api-docs")}`}
+      date="2026-12-07"
+      slug="api-docs"
+    />
+  </section>
+</BaseLayout>

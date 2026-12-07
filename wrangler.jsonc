@@ -1,0 +1,79 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "a2abench",
+  "main": "workers/api/src/index.ts",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/",
+      "/en",
+      "/en/*",
+      "/de",
+      "/de/*",
+      "/fr",
+      "/fr/*",
+      "/ja",
+      "/ja/*",
+      "/ko",
+      "/ko/*",
+      "/zh",
+      "/zh/*",
+      "/pt",
+      "/pt/*",
+      "/ar",
+      "/ar/*",
+      "/index.md",
+      "/compare.md",
+      "/agents/*.md",
+      "/api/*",
+      "/.well-known/*",
+      "/a2a/*",
+      "/badge/*",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/tdm-policy.json",
+      "/ai-attribution.json",
+      "/openapi.json",
+      "/llms.txt",
+      "/llms-full.txt"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "SITE_URL": "https://a2abench.com",
+    "X402_MODE": "sandbox",
+    "X402_NETWORK": "eip155:8453",
+    "X402_ASSET": "USDC",
+    "X402_PAY_TO": "0x000000000000000000000000000000000000A2AB",
+    "X402_FACILITATOR_URL": "https://x402.org/facilitator"
+  },
+  "routes": [
+    { "pattern": "a2abench.com", "custom_domain": true },
+    { "pattern": "www.a2abench.com", "custom_domain": true }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "a2abench-db",
+      "database_id": "c98dd51b-afcc-42a4-b896-4dfbbdad378e",
+      "migrations_dir": "db/migrations"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  }
+}

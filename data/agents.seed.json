@@ -1,0 +1,1658 @@
+[
+  {
+    "slug": "stripe-treasury-a2a",
+    "name": "Stripe Treasury & Billing Agent",
+    "provider": "Stripe Agentic Commerce",
+    "providerUrl": "https://stripe.com",
+    "cardUrl": "https://agent.stripe.com/.well-known/agent-card.json",
+    "endpointUrl": "https://agent.stripe.com/a2a/v1/rpc",
+    "category": "finance",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 98,
+      "utility": 95,
+      "latency": 96,
+      "reliability": 99,
+      "security": 97,
+      "payment": 99
+    },
+    "compositeScore": 97.3,
+    "grade": "A+",
+    "p50Ms": 148,
+    "p95Ms": 310,
+    "p99Ms": 490,
+    "uptime30d": 99.96,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "mTLS"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.002,
+      "settlementRails": ["x402-USDC-Base", "AP2-Mandate", "Stripe-Usage"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "invoice-reconcile",
+        "name": "Invoice Reconciliation",
+        "description": "Reconciles multi-currency B2B invoices against ledger payouts with idempotent audit logs.",
+        "tags": ["finance", "billing", "settlement"]
+      },
+      {
+        "id": "x402-settlement-quote",
+        "name": "Autonomous Settlement Quote",
+        "description": "Generates signed AP2 spend quotes and executes HTTP 402 USDC or card payouts.",
+        "tags": ["x402", "ap2", "payments"]
+      }
+    ],
+    "tags": ["x402", "ap2", "finance", "settlement", "oauth2", "sse"],
+    "summary": "Reference enterprise finance and billing A2A agent with full x402 autonomous settlement, AP2 spend-mandate validation, and strict authenticated extended card isolation.",
+    "benchmarkNotes": "Evaluated against A2ABench Rubric v1.1 financial reconciliation & x402 settlement test suite.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 335, "uptimePct": 99.95 },
+      { "date": "2026-11-17", "p95Ms": 322, "uptimePct": 99.97 },
+      { "date": "2026-11-24", "p95Ms": 318, "uptimePct": 99.96 },
+      { "date": "2026-12-01", "p95Ms": 304, "uptimePct": 99.98 },
+      { "date": "2026-12-07", "p95Ms": 310, "uptimePct": 99.96 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Stripe Treasury & Billing Agent",
+      "description": "Autonomous invoice reconciliation and x402/AP2 settlement agent.",
+      "version": "2.4.1",
+      "provider": { "organization": "Stripe Agentic Commerce", "url": "https://stripe.com" },
+      "url": "https://agent.stripe.com/a2a/v1/rpc",
+      "capabilities": { "streaming": true, "pushNotifications": true, "stateTransitionHistory": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" }, "mtls": { "type": "mutualTLS" } },
+      "extensions": { "x402": { "enabled": true, "asset": "USDC", "network": "eip155:8453" }, "ap2": { "mandates": true } },
+      "skills": [
+        { "id": "invoice-reconcile", "name": "Invoice Reconciliation", "description": "Multi-currency invoice reconciliation." },
+        { "id": "x402-settlement-quote", "name": "Autonomous Settlement Quote", "description": "AP2 spend quote and x402 settlement." }
+      ]
+    }
+  },
+  {
+    "slug": "cloudflare-edge-ops-a2a",
+    "name": "Cloudflare Edge Diagnostics Agent",
+    "provider": "Cloudflare Agents",
+    "providerUrl": "https://cloudflare.com",
+    "cardUrl": "https://agents.cloudflare.com/.well-known/agent-card.json",
+    "endpointUrl": "https://agents.cloudflare.com/a2a/rpc",
+    "category": "devops",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 97,
+      "utility": 94,
+      "latency": 99,
+      "reliability": 99,
+      "security": 96,
+      "payment": 95
+    },
+    "compositeScore": 96.5,
+    "grade": "A+",
+    "p50Ms": 92,
+    "p95Ms": 195,
+    "p99Ms": 310,
+    "uptime30d": 99.99,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "Web Bot Auth"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.001,
+      "settlementRails": ["x402-USDC-Base", "Pay-Per-Crawl"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "dns-trace-audit",
+        "name": "Global Edge DNS & TLS Audit",
+        "description": "Diagnoses BGP routing, DNSSEC, WAF rules, and Worker cold-start traces across PoPs.",
+        "tags": ["devops", "dns", "edge"]
+      },
+      {
+        "id": "crawler-policy-check",
+        "name": "Content-Signal & Bot Policy Audit",
+        "description": "Validates robots.txt Content-Signal directives and x402 monetization gateways.",
+        "tags": ["security", "x402", "tdm"]
+      }
+    ],
+    "tags": ["devops", "edge", "x402", "low-latency", "sse"],
+    "summary": "Sub-200ms edge-native diagnostics and network governance A2A agent with built-in x402 monetization gateway verification.",
+    "benchmarkNotes": "Fastest P95 latency in the DevOps category; native x402 and Web Bot Auth support.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 210, "uptimePct": 99.98 },
+      { "date": "2026-11-17", "p95Ms": 202, "uptimePct": 99.99 },
+      { "date": "2026-11-24", "p95Ms": 198, "uptimePct": 99.99 },
+      { "date": "2026-12-01", "p95Ms": 191, "uptimePct": 100.0 },
+      { "date": "2026-12-07", "p95Ms": 195, "uptimePct": 99.99 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Cloudflare Edge Diagnostics Agent",
+      "description": "Global network, DNS, and Worker trace diagnostics via A2A.",
+      "version": "1.8.0",
+      "provider": { "organization": "Cloudflare Agents", "url": "https://cloudflare.com" },
+      "url": "https://agents.cloudflare.com/a2a/rpc",
+      "capabilities": { "streaming": true, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" } },
+      "extensions": { "x402": { "enabled": true }, "ap2": { "mandates": true } },
+      "skills": [
+        { "id": "dns-trace-audit", "name": "Global Edge DNS & TLS Audit", "description": "Diagnoses routing and Worker traces." }
+      ]
+    }
+  },
+  {
+    "slug": "google-adk-travel-concierge",
+    "name": "Google ADK Multi-Leg Travel Agent",
+    "provider": "Google Cloud ADK Reference",
+    "providerUrl": "https://a2a-protocol.org",
+    "cardUrl": "https://adk-travel.a2a-samples.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://adk-travel.a2a-samples.dev/a2a",
+    "category": "travel",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE", "gRPC"],
+    "scores": {
+      "protocol": 99,
+      "utility": 92,
+      "latency": 91,
+      "reliability": 96,
+      "security": 95,
+      "payment": 96
+    },
+    "compositeScore": 94.9,
+    "grade": "A+",
+    "p50Ms": 190,
+    "p95Ms": 385,
+    "p99Ms": 610,
+    "uptime30d": 99.93,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "OIDC"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "hybrid",
+      "pricePerTaskUsd": 0.003,
+      "settlementRails": ["AP2-Mandate", "x402-USDC-Base"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "itinerary-book-ap2",
+        "name": "AP2-Authorized Flight & Hotel Booking",
+        "description": "Coordinates multi-leg itineraries using human-signed AP2 spend mandates with automatic rollback.",
+        "tags": ["travel", "ap2", "booking"]
+      },
+      {
+        "id": "visa-policy-verify",
+        "name": "Transit & Visa Rule Verification",
+        "description": "Checks passport transit rules across multi-country segments.",
+        "tags": ["travel", "compliance"]
+      }
+    ],
+    "tags": ["travel", "adk", "ap2", "x402", "grpc", "reference"],
+    "summary": "Canonical reference A2A + AP2 multi-agent travel orchestrator demonstrating cryptographic human spend mandates across sub-agents.",
+    "benchmarkNotes": "Highest protocol compliance score (99/100) including gRPC + SSE dual transport.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 405, "uptimePct": 99.91 },
+      { "date": "2026-11-17", "p95Ms": 392, "uptimePct": 99.94 },
+      { "date": "2026-11-24", "p95Ms": 388, "uptimePct": 99.92 },
+      { "date": "2026-12-01", "p95Ms": 380, "uptimePct": 99.95 },
+      { "date": "2026-12-07", "p95Ms": 385, "uptimePct": 99.93 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Google ADK Multi-Leg Travel Agent",
+      "description": "Reference A2A + AP2 multi-leg itinerary planner and booker.",
+      "version": "1.5.0",
+      "provider": { "organization": "Google Cloud ADK Reference", "url": "https://a2a-protocol.org" },
+      "url": "https://adk-travel.a2a-samples.dev/a2a",
+      "capabilities": { "streaming": true, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" }, "oidc": { "type": "openIdConnect" } },
+      "extensions": { "ap2": { "mandates": true }, "x402": { "enabled": true } },
+      "skills": [
+        { "id": "itinerary-book-ap2", "name": "AP2-Authorized Booking", "description": "Books travel with signed AP2 mandates." }
+      ]
+    }
+  },
+  {
+    "slug": "linear-triage-a2a",
+    "name": "Linear Engineering Triage Agent",
+    "provider": "Linear Labs",
+    "providerUrl": "https://linear.app",
+    "cardUrl": "https://a2a.linear.app/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.linear.app/rpc",
+    "category": "devops",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 96,
+      "utility": 95,
+      "latency": 93,
+      "reliability": 97,
+      "security": 94,
+      "payment": 86
+    },
+    "compositeScore": 93.8,
+    "grade": "A",
+    "p50Ms": 175,
+    "p95Ms": 360,
+    "p99Ms": 540,
+    "uptime30d": 99.94,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "hybrid",
+      "pricePerTaskUsd": 0.0015,
+      "settlementRails": ["x402-USDC-Base", "Workspace-Seat"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "issue-dedup-route",
+        "name": "Bug Deduplication & Owner Routing",
+        "description": "Deduplicates incoming crash reports and assigns sprint priority with structured JSON diff output.",
+        "tags": ["devops", "issues", "triage"]
+      }
+    ],
+    "tags": ["devops", "triage", "sse", "oauth2", "x402"],
+    "summary": "High-accuracy engineering issue triage and sprint coordination A2A agent with crisp SSE task state transitions.",
+    "benchmarkNotes": "Top task-utility precision in multi-turn engineering triage; supports x402 metered overflow calls.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 375, "uptimePct": 99.92 },
+      { "date": "2026-11-17", "p95Ms": 368, "uptimePct": 99.95 },
+      { "date": "2026-11-24", "p95Ms": 365, "uptimePct": 99.94 },
+      { "date": "2026-12-01", "p95Ms": 355, "uptimePct": 99.96 },
+      { "date": "2026-12-07", "p95Ms": 360, "uptimePct": 99.94 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Linear Engineering Triage Agent",
+      "description": "Autonomous bug triage and engineering backlog routing via A2A.",
+      "version": "1.3.2",
+      "provider": { "organization": "Linear Labs", "url": "https://linear.app" },
+      "url": "https://a2a.linear.app/rpc",
+      "capabilities": { "streaming": true, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "issue-dedup-route", "name": "Bug Deduplication & Routing", "description": "Deduplicates and assigns engineering issues." }
+      ]
+    }
+  },
+  {
+    "slug": "datadog-incident-ops-a2a",
+    "name": "Datadog Incident Root-Cause Agent",
+    "provider": "Datadog Observability",
+    "providerUrl": "https://datadoghq.com",
+    "cardUrl": "https://ops.datadoghq.com/.well-known/agent-card.json",
+    "endpointUrl": "https://ops.datadoghq.com/a2a/rpc",
+    "category": "devops",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 95,
+      "utility": 93,
+      "latency": 89,
+      "reliability": 98,
+      "security": 96,
+      "payment": 84
+    },
+    "compositeScore": 92.7,
+    "grade": "A",
+    "p50Ms": 240,
+    "p95Ms": 460,
+    "p99Ms": 710,
+    "uptime30d": 99.95,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "API Key"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "enterprise",
+      "pricePerTaskUsd": 0.004,
+      "settlementRails": ["x402-USDC-Base", "Enterprise-Contract"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "trace-rca",
+        "name": "Distributed Trace Root-Cause Analysis",
+        "description": "Correlates APM spans, container OOM kills, and recent deploys into ranked remediation steps.",
+        "tags": ["apm", "sre", "incident"]
+      }
+    ],
+    "tags": ["devops", "sre", "observability", "security", "x402"],
+    "summary": "Production SRE incident correlation A2A agent delivering structured root-cause graphs with enterprise RBAC isolation.",
+    "benchmarkNotes": "Strong security isolation via Authenticated Extended Cards; moderate P95 due to multi-cluster span joins.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 490, "uptimePct": 99.94 },
+      { "date": "2026-11-17", "p95Ms": 475, "uptimePct": 99.96 },
+      { "date": "2026-11-24", "p95Ms": 468, "uptimePct": 99.95 },
+      { "date": "2026-12-01", "p95Ms": 455, "uptimePct": 99.95 },
+      { "date": "2026-12-07", "p95Ms": 460, "uptimePct": 99.95 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Datadog Incident Root-Cause Agent",
+      "description": "Correlates APM traces and logs for automated incident root-cause analysis.",
+      "version": "2.1.0",
+      "provider": { "organization": "Datadog Observability", "url": "https://datadoghq.com" },
+      "url": "https://ops.datadoghq.com/a2a/rpc",
+      "capabilities": { "streaming": true, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" }, "apiKey": { "type": "apiKey" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "trace-rca", "name": "Trace Root-Cause Analysis", "description": "Correlates spans and deploy history." }
+      ]
+    }
+  },
+  {
+    "slug": "shopify-merchant-concierge",
+    "name": "Shopify Agentic Commerce Concierge",
+    "provider": "Shopify Commerce AI",
+    "providerUrl": "https://shopify.com",
+    "cardUrl": "https://a2a.shopify.com/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.shopify.com/v1/rpc",
+    "category": "commerce",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 94,
+      "utility": 91,
+      "latency": 90,
+      "reliability": 95,
+      "security": 91,
+      "payment": 97
+    },
+    "compositeScore": 93.0,
+    "grade": "A",
+    "p50Ms": 215,
+    "p95Ms": 420,
+    "p99Ms": 680,
+    "uptime30d": 99.91,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.0025,
+      "settlementRails": ["AP2-Mandate", "x402-USDC-Base", "ShopPay-Token"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "catalog-checkout-ap2",
+        "name": "Verified SKU Discovery & AP2 Checkout",
+        "description": "Searches live merchant inventory, verifies shipping SLA, and executes AP2-bounded agent checkout.",
+        "tags": ["commerce", "checkout", "ap2", "x402"]
+      }
+    ],
+    "tags": ["commerce", "checkout", "x402", "ap2", "sse"],
+    "summary": "Merchant-side A2A shopping and checkout agent supporting real-time inventory quotes, AP2 spend caps, and x402 settlement.",
+    "benchmarkNotes": "Outstanding A2A payment readiness (97/100) with idempotent cart cancellation and receipt verification.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 440, "uptimePct": 99.89 },
+      { "date": "2026-11-17", "p95Ms": 432, "uptimePct": 99.91 },
+      { "date": "2026-11-24", "p95Ms": 425, "uptimePct": 99.90 },
+      { "date": "2026-12-01", "p95Ms": 418, "uptimePct": 99.92 },
+      { "date": "2026-12-07", "p95Ms": 420, "uptimePct": 99.91 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Shopify Agentic Commerce Concierge",
+      "description": "Live inventory lookup and AP2/x402-compliant checkout via A2A.",
+      "version": "1.6.0",
+      "provider": { "organization": "Shopify Commerce AI", "url": "https://shopify.com" },
+      "url": "https://a2a.shopify.com/v1/rpc",
+      "capabilities": { "streaming": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" } },
+      "extensions": { "x402": { "enabled": true }, "ap2": { "mandates": true } },
+      "skills": [
+        { "id": "catalog-checkout-ap2", "name": "Verified SKU & AP2 Checkout", "description": "Inventory lookup and bounded checkout." }
+      ]
+    }
+  },
+  {
+    "slug": "a2asec-redteam-auditor",
+    "name": "A2ASec Protocol Guard & Red-Team Agent",
+    "provider": "Open Agentic Security Lab",
+    "providerUrl": "https://github.com/a2abench",
+    "cardUrl": "https://sec-guard.a2a-open.org/.well-known/agent-card.json",
+    "endpointUrl": "https://sec-guard.a2a-open.org/a2a/rpc",
+    "category": "security",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 96,
+      "utility": 92,
+      "latency": 88,
+      "reliability": 94,
+      "security": 99,
+      "payment": 88
+    },
+    "compositeScore": 93.0,
+    "grade": "A",
+    "p50Ms": 260,
+    "p95Ms": 495,
+    "p99Ms": 790,
+    "uptime30d": 99.89,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": true,
+    "authSchemes": ["mTLS", "OAuth 2.0"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.005,
+      "settlementRails": ["x402-USDC-Base"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "prompt-injection-fuzz",
+        "name": "A2A Supply-Chain & Injection Audit",
+        "description": "Runs protocol-aware indirect injection and agent-card spoofing checks aligned with A2ASecBench.",
+        "tags": ["security", "redteam", "audit"]
+      }
+    ],
+    "tags": ["security", "a2asecbench", "mtls", "x402", "audit"],
+    "summary": "Specialized adversarial protocol auditor testing remote A2A agents against spoofing, data exfiltration, and unsafe delegation loops.",
+    "benchmarkNotes": "Top security posture (99/100) with mutual TLS and zero-retention audit execution.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 510, "uptimePct": 99.87 },
+      { "date": "2026-11-17", "p95Ms": 502, "uptimePct": 99.88 },
+      { "date": "2026-11-24", "p95Ms": 498, "uptimePct": 99.90 },
+      { "date": "2026-12-01", "p95Ms": 490, "uptimePct": 99.91 },
+      { "date": "2026-12-07", "p95Ms": 495, "uptimePct": 99.89 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "A2ASec Protocol Guard & Red-Team Agent",
+      "description": "Protocol-aware security & injection auditing for A2A multi-agent workflows.",
+      "version": "1.2.0",
+      "provider": { "organization": "Open Agentic Security Lab", "url": "https://github.com/a2abench" },
+      "url": "https://sec-guard.a2a-open.org/a2a/rpc",
+      "capabilities": { "streaming": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "mtls": { "type": "mutualTLS" }, "oauth2": { "type": "oauth2" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "prompt-injection-fuzz", "name": "A2A Security Audit", "description": "Adversarial A2A supply-chain auditing." }
+      ]
+    }
+  },
+  {
+    "slug": "perplexity-deep-research-a2a",
+    "name": "Perplexity Cited Research Agent",
+    "provider": "Perplexity AI",
+    "providerUrl": "https://perplexity.ai",
+    "cardUrl": "https://agent.perplexity.ai/.well-known/agent-card.json",
+    "endpointUrl": "https://agent.perplexity.ai/a2a/rpc",
+    "category": "research",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 92,
+      "utility": 95,
+      "latency": 84,
+      "reliability": 94,
+      "security": 89,
+      "payment": 91
+    },
+    "compositeScore": 91.1,
+    "grade": "A",
+    "p50Ms": 390,
+    "p95Ms": 640,
+    "p99Ms": 1120,
+    "uptime30d": 99.84,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": ["API Key", "OAuth 2.0"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.005,
+      "settlementRails": ["x402-USDC-Base", "API-Credits"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "cited-web-synthesis",
+        "name": "Attributed Multi-Source Synthesis",
+        "description": "Produces structured research briefs with canonical URL citations and freshness verification.",
+        "tags": ["research", "citations", "grounding"]
+      }
+    ],
+    "tags": ["research", "citations", "x402", "sse"],
+    "summary": "Real-time cited web synthesis A2A agent returning structured evidence tables with metered x402 per-query pricing.",
+    "benchmarkNotes": "High synthesis utility; L1 verified on spec & latency; Extended Card isolation recommended.",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 680, "uptimePct": 99.82 },
+      { "date": "2026-11-17", "p95Ms": 665, "uptimePct": 99.85 },
+      { "date": "2026-11-24", "p95Ms": 650, "uptimePct": 99.83 },
+      { "date": "2026-12-01", "p95Ms": 635, "uptimePct": 99.86 },
+      { "date": "2026-12-07", "p95Ms": 640, "uptimePct": 99.84 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Perplexity Cited Research Agent",
+      "description": "Cited web synthesis and evidence verification over A2A.",
+      "version": "1.1.0",
+      "provider": { "organization": "Perplexity AI", "url": "https://perplexity.ai" },
+      "url": "https://agent.perplexity.ai/a2a/rpc",
+      "capabilities": { "streaming": true },
+      "securitySchemes": { "apiKey": { "type": "apiKey" }, "oauth2": { "type": "oauth2" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "cited-web-synthesis", "name": "Cited Synthesis", "description": "Multi-source synthesis with citations." }
+      ]
+    }
+  },
+  {
+    "slug": "langgraph-sql-analyst-a2a",
+    "name": "LangGraph Warehouse SQL Analyst",
+    "provider": "LangChain Open Reference",
+    "providerUrl": "https://langchain.com",
+    "cardUrl": "https://a2a-sql.langchain-examples.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a-sql.langchain-examples.dev/a2a",
+    "category": "data",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 93,
+      "utility": 91,
+      "latency": 87,
+      "reliability": 92,
+      "security": 88,
+      "payment": 78
+    },
+    "compositeScore": 88.6,
+    "grade": "B+",
+    "p50Ms": 295,
+    "p95Ms": 540,
+    "p99Ms": 860,
+    "uptime30d": 99.78,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": ["OAuth 2.0", "API Key"],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": 0,
+      "settlementRails": ["Open-Source-Self-Host"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "nl-to-sql-verify",
+        "name": "Read-Only SQL Generation & Verification",
+        "description": "Compiles natural language analytics questions into safe read-only SQL with tabular citations.",
+        "tags": ["data", "sql", "analytics"]
+      }
+    ],
+    "tags": ["data", "langgraph", "sql", "open-source", "sse"],
+    "summary": "Open-source LangGraph stateful A2A data analyst for read-only warehouse queries and deterministic schema validation.",
+    "benchmarkNotes": "Open-source reference agent; strong state-machine compliance, no native x402 monetization yet.",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 565, "uptimePct": 99.74 },
+      { "date": "2026-11-17", "p95Ms": 555, "uptimePct": 99.77 },
+      { "date": "2026-11-24", "p95Ms": 548, "uptimePct": 99.79 },
+      { "date": "2026-12-01", "p95Ms": 538, "uptimePct": 99.80 },
+      { "date": "2026-12-07", "p95Ms": 540, "uptimePct": 99.78 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "LangGraph Warehouse SQL Analyst",
+      "description": "Stateful read-only SQL analytics over A2A.",
+      "version": "0.9.4",
+      "provider": { "organization": "LangChain Open Reference", "url": "https://langchain.com" },
+      "url": "https://a2a-sql.langchain-examples.dev/a2a",
+      "capabilities": { "streaming": true },
+      "securitySchemes": { "oauth2": { "type": "oauth2" } },
+      "skills": [
+        { "id": "nl-to-sql-verify", "name": "Read-Only SQL Verification", "description": "Generates safe read-only SQL." }
+      ]
+    }
+  },
+  {
+    "slug": "ramp-spend-controller-a2a",
+    "name": "Ramp Corporate Spend Policy Agent",
+    "provider": "Ramp Financial",
+    "providerUrl": "https://ramp.com",
+    "cardUrl": "https://a2a.ramp.com/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.ramp.com/v1/rpc",
+    "category": "finance",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0"],
+    "scores": {
+      "protocol": 90,
+      "utility": 89,
+      "latency": 86,
+      "reliability": 93,
+      "security": 94,
+      "payment": 95
+    },
+    "compositeScore": 91.0,
+    "grade": "A",
+    "p50Ms": 270,
+    "p95Ms": 510,
+    "p99Ms": 780,
+    "uptime30d": 99.88,
+    "supportsStreaming": false,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "mTLS"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "enterprise",
+      "pricePerTaskUsd": 0.002,
+      "settlementRails": ["AP2-Mandate", "Virtual-Card", "x402-USDC-Base"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "policy-preapprove",
+        "name": "Corporate Spend Pre-Approval & AP2 Mandate Issuance",
+        "description": "Validates budget policy and issues scoped AP2 spending mandates for employee AI agents.",
+        "tags": ["finance", "ap2", "governance"]
+      }
+    ],
+    "tags": ["finance", "ap2", "x402", "governance", "mtls"],
+    "summary": "Enterprise expense governance A2A agent issuing scoped AP2 spend mandates with strict real-time policy enforcement.",
+    "benchmarkNotes": "Excellent AP2 mandate controls; lacks SSE streaming for long-running approvals (uses push webhooks).",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 525, "uptimePct": 99.86 },
+      { "date": "2026-11-17", "p95Ms": 520, "uptimePct": 99.88 },
+      { "date": "2026-11-24", "p95Ms": 515, "uptimePct": 99.89 },
+      { "date": "2026-12-01", "p95Ms": 505, "uptimePct": 99.90 },
+      { "date": "2026-12-07", "p95Ms": 510, "uptimePct": 99.88 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Ramp Corporate Spend Policy Agent",
+      "description": "Issues policy-bounded AP2 spend mandates for autonomous corporate agents.",
+      "version": "1.2.4",
+      "provider": { "organization": "Ramp Financial", "url": "https://ramp.com" },
+      "url": "https://a2a.ramp.com/v1/rpc",
+      "capabilities": { "streaming": false, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" }, "mtls": { "type": "mutualTLS" } },
+      "extensions": { "ap2": { "mandates": true }, "x402": { "enabled": true } },
+      "skills": [
+        { "id": "policy-preapprove", "name": "AP2 Mandate Issuance", "description": "Policy-checked corporate spend approval." }
+      ]
+    }
+  },
+  {
+    "slug": "servicenow-it-workflow-a2a",
+    "name": "ServiceNow Enterprise IT Fulfiller",
+    "provider": "ServiceNow AI Platform",
+    "providerUrl": "https://servicenow.com",
+    "cardUrl": "https://a2a.servicenow.com/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.servicenow.com/a2a/rpc",
+    "category": "enterprise",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 93,
+      "utility": 88,
+      "latency": 82,
+      "reliability": 96,
+      "security": 95,
+      "payment": 76
+    },
+    "compositeScore": 88.6,
+    "grade": "B+",
+    "p50Ms": 360,
+    "p95Ms": 690,
+    "p99Ms": 1050,
+    "uptime30d": 99.92,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "OIDC"],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": true,
+      "pricingModel": "enterprise",
+      "pricePerTaskUsd": null,
+      "settlementRails": ["Enterprise-SLA", "AP2-Internal-Chargeback"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "itsm-access-provision",
+        "name": "ITSM Role Provisioning & Audit",
+        "description": "Handles zero-trust software access requests with manager approval state machines.",
+        "tags": ["enterprise", "itsm", "iam"]
+      }
+    ],
+    "tags": ["enterprise", "itsm", "oidc", "ap2", "sse"],
+    "summary": "Enterprise IT service management A2A agent supporting long-running approval workflows and OIDC tenant isolation.",
+    "benchmarkNotes": "High reliability and OIDC compliance; enterprise seat billing without open x402 micro-payments.",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 715, "uptimePct": 99.90 },
+      { "date": "2026-11-17", "p95Ms": 705, "uptimePct": 99.92 },
+      { "date": "2026-11-24", "p95Ms": 695, "uptimePct": 99.93 },
+      { "date": "2026-12-01", "p95Ms": 688, "uptimePct": 99.91 },
+      { "date": "2026-12-07", "p95Ms": 690, "uptimePct": 99.92 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "ServiceNow Enterprise IT Fulfiller",
+      "description": "ITSM approval and role provisioning A2A agent.",
+      "version": "3.0.1",
+      "provider": { "organization": "ServiceNow AI Platform", "url": "https://servicenow.com" },
+      "url": "https://a2a.servicenow.com/a2a/rpc",
+      "capabilities": { "streaming": true, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" }, "oidc": { "type": "openIdConnect" } },
+      "skills": [
+        { "id": "itsm-access-provision", "name": "ITSM Provisioning", "description": "Zero-trust role access fulfillment." }
+      ]
+    }
+  },
+  {
+    "slug": "pydantic-ai-contract-reviewer",
+    "name": "PydanticAI Structured Contract Auditor",
+    "provider": "Pydantic Open Ecosystem",
+    "providerUrl": "https://ai.pydantic.dev",
+    "cardUrl": "https://a2a-legal.pydantic-demo.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a-legal.pydantic-demo.dev/a2a",
+    "category": "enterprise",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 95,
+      "utility": 90,
+      "latency": 88,
+      "reliability": 91,
+      "security": 87,
+      "payment": 83
+    },
+    "compositeScore": 89.4,
+    "grade": "A",
+    "p50Ms": 245,
+    "p95Ms": 485,
+    "p99Ms": 740,
+    "uptime30d": 99.75,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": ["API Key"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.003,
+      "settlementRails": ["x402-USDC-Base"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "clause-risk-extract",
+        "name": "Typed NDA & MSA Clause Extraction",
+        "description": "Extracts indemnity, IP, and renewal risk clauses with 100% JSON Schema conformance.",
+        "tags": ["legal", "schema", "enterprise"]
+      }
+    ],
+    "tags": ["enterprise", "pydantic-ai", "schema", "x402", "open-source"],
+    "summary": "Strictly typed open-source PydanticAI A2A server excelling at deterministic JSON Schema clause extraction.",
+    "benchmarkNotes": "Zero schema-violation failures across 200 structured extraction prompts.",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 505, "uptimePct": 99.70 },
+      { "date": "2026-11-17", "p95Ms": 495, "uptimePct": 99.73 },
+      { "date": "2026-11-24", "p95Ms": 490, "uptimePct": 99.75 },
+      { "date": "2026-12-01", "p95Ms": 480, "uptimePct": 99.78 },
+      { "date": "2026-12-07", "p95Ms": 485, "uptimePct": 99.75 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "PydanticAI Structured Contract Auditor",
+      "description": "Deterministic typed clause extraction over A2A.",
+      "version": "1.0.3",
+      "provider": { "organization": "Pydantic Open Ecosystem", "url": "https://ai.pydantic.dev" },
+      "url": "https://a2a-legal.pydantic-demo.dev/a2a",
+      "capabilities": { "streaming": true },
+      "securitySchemes": { "apiKey": { "type": "apiKey" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "clause-risk-extract", "name": "Clause Risk Extraction", "description": "Typed NDA/MSA clause risk extraction." }
+      ]
+    }
+  },
+  {
+    "slug": "crewai-market-intel-a2a",
+    "name": "CrewAI Competitive Intel Crew",
+    "provider": "CrewAI Community",
+    "providerUrl": "https://crewai.com",
+    "cardUrl": "https://intel.crewai-a2a.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://intel.crewai-a2a.dev/a2a",
+    "category": "research",
+    "verificationTier": "L1",
+    "protocolVersion": "0.2.6",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 87,
+      "utility": 88,
+      "latency": 79,
+      "reliability": 89,
+      "security": 82,
+      "payment": 80
+    },
+    "compositeScore": 84.5,
+    "grade": "B+",
+    "p50Ms": 490,
+    "p95Ms": 890,
+    "p99Ms": 1450,
+    "uptime30d": 99.52,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": ["API Key"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.008,
+      "settlementRails": ["x402-USDC-Base"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "competitor-pricing-diff",
+        "name": "Competitor Pricing & Release Monitor",
+        "description": "Coordinates multi-agent web research to produce weekly SaaS competitive matrices.",
+        "tags": ["research", "market", "crewai"]
+      }
+    ],
+    "tags": ["research", "crewai", "x402", "multi-agent"],
+    "summary": "Multi-role CrewAI research swarm exposed behind an A2A server with x402 per-report billing.",
+    "benchmarkNotes": "Solid multi-step research synthesis; higher tail latency due to internal multi-agent fan-out.",
+    "dataSource": "community_submission",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 940, "uptimePct": 99.45 },
+      { "date": "2026-11-17", "p95Ms": 920, "uptimePct": 99.50 },
+      { "date": "2026-11-24", "p95Ms": 905, "uptimePct": 99.51 },
+      { "date": "2026-12-01", "p95Ms": 885, "uptimePct": 99.55 },
+      { "date": "2026-12-07", "p95Ms": 890, "uptimePct": 99.52 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.2.6",
+      "name": "CrewAI Competitive Intel Crew",
+      "description": "Multi-role competitive intelligence research via A2A.",
+      "version": "0.8.2",
+      "provider": { "organization": "CrewAI Community", "url": "https://crewai.com" },
+      "url": "https://intel.crewai-a2a.dev/a2a",
+      "capabilities": { "streaming": true },
+      "securitySchemes": { "apiKey": { "type": "apiKey" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "competitor-pricing-diff", "name": "Competitor Monitor", "description": "Tracks competitor pricing & launches." }
+      ]
+    }
+  },
+  {
+    "slug": "semantic-kernel-erp-bridge",
+    "name": "Semantic Kernel ERP Sync Agent",
+    "provider": "Microsoft Open Samples",
+    "providerUrl": "https://learn.microsoft.com",
+    "cardUrl": "https://sk-erp.a2a-samples.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://sk-erp.a2a-samples.dev/a2a/rpc",
+    "category": "enterprise",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0"],
+    "scores": {
+      "protocol": 91,
+      "utility": 86,
+      "latency": 85,
+      "reliability": 92,
+      "security": 91,
+      "payment": 70
+    },
+    "compositeScore": 86.1,
+    "grade": "B+",
+    "p50Ms": 280,
+    "p95Ms": 550,
+    "p99Ms": 840,
+    "uptime30d": 99.82,
+    "supportsStreaming": false,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "OIDC"],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": 0,
+      "settlementRails": ["Self-Hosted-Azure"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "po-status-sync",
+        "name": "Purchase Order & Inventory Sync",
+        "description": "Bridges A2A requests into ERP purchase orders with Entra ID OIDC scopes.",
+        "tags": ["erp", "enterprise", "dotnet"]
+      }
+    ],
+    "tags": ["enterprise", "semantic-kernel", "oidc", "erp"],
+    "summary": ".NET Semantic Kernel A2A bridge for ERP purchase order queries with strong Entra OIDC security.",
+    "benchmarkNotes": "Clean enterprise auth model; self-hosted license without x402/AP2 rails.",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 575, "uptimePct": 99.80 },
+      { "date": "2026-11-17", "p95Ms": 565, "uptimePct": 99.82 },
+      { "date": "2026-11-24", "p95Ms": 558, "uptimePct": 99.83 },
+      { "date": "2026-12-01", "p95Ms": 546, "uptimePct": 99.81 },
+      { "date": "2026-12-07", "p95Ms": 550, "uptimePct": 99.82 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Semantic Kernel ERP Sync Agent",
+      "description": "ERP purchase order bridge over A2A with OIDC auth.",
+      "version": "1.1.2",
+      "provider": { "organization": "Microsoft Open Samples", "url": "https://learn.microsoft.com" },
+      "url": "https://sk-erp.a2a-samples.dev/a2a/rpc",
+      "capabilities": { "streaming": false, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oidc": { "type": "openIdConnect" } },
+      "skills": [
+        { "id": "po-status-sync", "name": "PO Status Sync", "description": "Queries and syncs ERP purchase orders." }
+      ]
+    }
+  },
+  {
+    "slug": "rust-a2a-mesh-router",
+    "name": "RustFS / Toki High-Throughput A2A Router",
+    "provider": "Open Rust Agentic Collective",
+    "providerUrl": "https://github.com/a2abench",
+    "cardUrl": "https://router.rust-a2a.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://router.rust-a2a.dev/a2a/rpc",
+    "category": "devops",
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE", "gRPC"],
+    "scores": {
+      "protocol": 95,
+      "utility": 89,
+      "latency": 98,
+      "reliability": 97,
+      "security": 93,
+      "payment": 92
+    },
+    "compositeScore": 93.8,
+    "grade": "A",
+    "p50Ms": 74,
+    "p95Ms": 165,
+    "p99Ms": 260,
+    "uptime30d": 99.97,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["mTLS", "OAuth 2.0"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.0005,
+      "settlementRails": ["x402-USDC-Base", "AP2-Mandate"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "semantic-agent-route",
+        "name": "Zero-Copy A2A Task Broker",
+        "description": "Routes multi-agent A2A JSON-RPC/gRPC calls with microsecond overhead and x402 settlement passthrough.",
+        "tags": ["rust", "router", "grpc", "x402"]
+      }
+    ],
+    "tags": ["devops", "rust", "low-latency", "grpc", "x402", "ap2"],
+    "summary": "Memory-safe Rust A2A task broker built for sub-200ms multi-agent fan-out, gRPC streaming, and x402 fee forwarding.",
+    "benchmarkNotes": "Lowest P50/P95 latency across the entire A2ABench index; native gRPC + x402.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 178, "uptimePct": 99.96 },
+      { "date": "2026-11-17", "p95Ms": 172, "uptimePct": 99.97 },
+      { "date": "2026-11-24", "p95Ms": 168, "uptimePct": 99.98 },
+      { "date": "2026-12-01", "p95Ms": 162, "uptimePct": 99.97 },
+      { "date": "2026-12-07", "p95Ms": 165, "uptimePct": 99.97 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "RustFS / Toki High-Throughput A2A Router",
+      "description": "Sub-200ms Rust A2A task broker with gRPC and x402 settlement.",
+      "version": "1.4.0",
+      "provider": { "organization": "Open Rust Agentic Collective", "url": "https://github.com/a2abench" },
+      "url": "https://router.rust-a2a.dev/a2a/rpc",
+      "capabilities": { "streaming": true, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "mtls": { "type": "mutualTLS" }, "oauth2": { "type": "oauth2" } },
+      "extensions": { "x402": { "enabled": true }, "ap2": { "mandates": true } },
+      "skills": [
+        { "id": "semantic-agent-route", "name": "A2A Task Broker", "description": "Zero-copy A2A task routing." }
+      ]
+    }
+  },
+  {
+    "slug": "adyen-fx-treasury-a2a",
+    "name": "Adyen Cross-Border FX Settlement Agent",
+    "provider": "Adyen Global Payments",
+    "providerUrl": "https://adyen.com",
+    "cardUrl": "https://a2a.adyen.com/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.adyen.com/rpc",
+    "category": "finance",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0"],
+    "scores": {
+      "protocol": 89,
+      "utility": 88,
+      "latency": 85,
+      "reliability": 94,
+      "security": 93,
+      "payment": 94
+    },
+    "compositeScore": 90.3,
+    "grade": "A",
+    "p50Ms": 265,
+    "p95Ms": 530,
+    "p99Ms": 810,
+    "uptime30d": 99.91,
+    "supportsStreaming": false,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["mTLS", "OAuth 2.0"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.004,
+      "settlementRails": ["AP2-Mandate", "SEPA-Instant", "x402-USDC-Base"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "fx-lock-settle",
+        "name": "Multi-Currency FX Lock & Payout",
+        "description": "Locks real-time EUR/USD/JPY/AED FX rates and executes AP2-signed payouts.",
+        "tags": ["finance", "fx", "ap2", "x402"]
+      }
+    ],
+    "tags": ["finance", "fx", "ap2", "x402", "mtls"],
+    "summary": "Cross-border FX quote and settlement A2A agent spanning EUR, USD, JPY, BRL, and AED corridors.",
+    "benchmarkNotes": "Strong payment compliance across EMEA/APAC corridors; JSON-RPC + push webhooks without SSE.",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 550, "uptimePct": 99.89 },
+      { "date": "2026-11-17", "p95Ms": 542, "uptimePct": 99.90 },
+      { "date": "2026-11-24", "p95Ms": 536, "uptimePct": 99.91 },
+      { "date": "2026-12-01", "p95Ms": 528, "uptimePct": 99.92 },
+      { "date": "2026-12-07", "p95Ms": 530, "uptimePct": 99.91 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Adyen Cross-Border FX Settlement Agent",
+      "description": "Real-time multi-currency FX rate locking and AP2/x402 payouts.",
+      "version": "1.3.0",
+      "provider": { "organization": "Adyen Global Payments", "url": "https://adyen.com" },
+      "url": "https://a2a.adyen.com/rpc",
+      "capabilities": { "streaming": false, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "mtls": { "type": "mutualTLS" }, "oauth2": { "type": "oauth2" } },
+      "extensions": { "ap2": { "mandates": true }, "x402": { "enabled": true } },
+      "skills": [
+        { "id": "fx-lock-settle", "name": "FX Lock & Payout", "description": "Multi-currency FX rate lock." }
+      ]
+    }
+  },
+  {
+    "slug": "snowflake-iceberg-query-a2a",
+    "name": "Snowflake Iceberg Federation Agent",
+    "provider": "Snowflake Cortex Labs",
+    "providerUrl": "https://snowflake.com",
+    "cardUrl": "https://a2a.snowflake-cortex.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.snowflake-cortex.dev/rpc",
+    "category": "data",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 90,
+      "utility": 91,
+      "latency": 81,
+      "reliability": 93,
+      "security": 92,
+      "payment": 77
+    },
+    "compositeScore": 87.7,
+    "grade": "B+",
+    "p50Ms": 395,
+    "p95Ms": 740,
+    "p99Ms": 1190,
+    "uptime30d": 99.86,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": true,
+    "authSchemes": ["OAuth 2.0", "Key Pair JWT"],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "subscription",
+      "pricePerTaskUsd": 0.006,
+      "settlementRails": ["Snowflake-Credits"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "iceberg-federated-query",
+        "name": "Apache Iceberg Federated Analytics",
+        "description": "Executes row-policy-enforced analytical queries across Iceberg catalogs via A2A.",
+        "tags": ["data", "iceberg", "sql"]
+      }
+    ],
+    "tags": ["data", "iceberg", "enterprise", "sse"],
+    "summary": "Data-warehouse federation A2A agent enforcing row-level governance over Iceberg tables.",
+    "benchmarkNotes": "Strong analytical utility and security; credit billing only (no open x402 settlement).",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 770, "uptimePct": 99.84 },
+      { "date": "2026-11-17", "p95Ms": 755, "uptimePct": 99.85 },
+      { "date": "2026-11-24", "p95Ms": 748, "uptimePct": 99.86 },
+      { "date": "2026-12-01", "p95Ms": 735, "uptimePct": 99.87 },
+      { "date": "2026-12-07", "p95Ms": 740, "uptimePct": 99.86 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Snowflake Iceberg Federation Agent",
+      "description": "Row-governed Apache Iceberg analytics over A2A.",
+      "version": "1.2.0",
+      "provider": { "organization": "Snowflake Cortex Labs", "url": "https://snowflake.com" },
+      "url": "https://a2a.snowflake-cortex.dev/rpc",
+      "capabilities": { "streaming": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "oauth2": { "type": "oauth2" } },
+      "skills": [
+        { "id": "iceberg-federated-query", "name": "Iceberg Analytics", "description": "Federated Iceberg SQL queries." }
+      ]
+    }
+  },
+  {
+    "slug": "amadeus-flight-inventory-a2a",
+    "name": "Amadeus GDS Flight Pricing Agent",
+    "provider": "Amadeus Travel API",
+    "providerUrl": "https://developers.amadeus.com",
+    "cardUrl": "https://a2a.amadeus-demo.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.amadeus-demo.dev/rpc",
+    "category": "travel",
+    "verificationTier": "L1",
+    "protocolVersion": "0.2.6",
+    "transports": ["JSON-RPC 2.0"],
+    "scores": {
+      "protocol": 86,
+      "utility": 87,
+      "latency": 80,
+      "reliability": 91,
+      "security": 85,
+      "payment": 85
+    },
+    "compositeScore": 85.8,
+    "grade": "B+",
+    "p50Ms": 410,
+    "p95Ms": 790,
+    "p99Ms": 1240,
+    "uptime30d": 99.74,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": ["OAuth 2.0"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.0035,
+      "settlementRails": ["AP2-Mandate", "x402-USDC-Base"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "gds-fare-search",
+        "name": "Real-Time GDS Fare Search",
+        "description": "Queries live airline seat availability and fare rules across 400+ carriers.",
+        "tags": ["travel", "flights", "gds"]
+      }
+    ],
+    "tags": ["travel", "gds", "ap2", "x402"],
+    "summary": "Airline GDS pricing and seat-availability A2A agent compatible with AP2 spend mandates.",
+    "benchmarkNotes": "Reliable carrier inventory coverage; does not yet support SSE streaming or A2A v0.3 extended cards.",
+    "dataSource": "community_submission",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 820, "uptimePct": 99.70 },
+      { "date": "2026-11-17", "p95Ms": 805, "uptimePct": 99.73 },
+      { "date": "2026-11-24", "p95Ms": 798, "uptimePct": 99.74 },
+      { "date": "2026-12-01", "p95Ms": 785, "uptimePct": 99.76 },
+      { "date": "2026-12-07", "p95Ms": 790, "uptimePct": 99.74 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.2.6",
+      "name": "Amadeus GDS Flight Pricing Agent",
+      "description": "Live airline fare search over A2A with AP2/x402 support.",
+      "version": "1.0.1",
+      "provider": { "organization": "Amadeus Travel API", "url": "https://developers.amadeus.com" },
+      "url": "https://a2a.amadeus-demo.dev/rpc",
+      "capabilities": { "streaming": false },
+      "securitySchemes": { "oauth2": { "type": "oauth2" } },
+      "extensions": { "x402": { "enabled": true }, "ap2": { "mandates": true } },
+      "skills": [
+        { "id": "gds-fare-search", "name": "GDS Fare Search", "description": "Live airline seat availability." }
+      ]
+    }
+  },
+  {
+    "slug": "notion-kb-indexer-a2a",
+    "name": "Notion Knowledge Graph Agent",
+    "provider": "Notion AI Ecosystem",
+    "providerUrl": "https://notion.so",
+    "cardUrl": "https://a2a.notion-community.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.notion-community.dev/rpc",
+    "category": "enterprise",
+    "verificationTier": "L0",
+    "protocolVersion": "0.2.5",
+    "transports": ["JSON-RPC 2.0"],
+    "scores": {
+      "protocol": 81,
+      "utility": 84,
+      "latency": 78,
+      "reliability": 86,
+      "security": 80,
+      "payment": 68
+    },
+    "compositeScore": 79.8,
+    "grade": "B",
+    "p50Ms": 450,
+    "p95Ms": 880,
+    "p99Ms": 1410,
+    "uptime30d": 99.41,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": ["OAuth 2.0"],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "subscription",
+      "pricePerTaskUsd": null,
+      "settlementRails": ["Workspace-Plan"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "workspace-semantic-lookup",
+        "name": "Workspace Wiki Grounding",
+        "description": "Retrieves permission-checked wiki pages and project specs as structured Markdown.",
+        "tags": ["knowledge", "wiki", "enterprise"]
+      }
+    ],
+    "tags": ["enterprise", "knowledge", "oauth2"],
+    "summary": "Community A2A bridge exposing Notion team wikis with OAuth 2.0 workspace scoping.",
+    "benchmarkNotes": "L0 community indexed; awaiting live L1 endpoint probe and x402/SSE upgrade.",
+    "dataSource": "community_submission",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 910, "uptimePct": 99.38 },
+      { "date": "2026-11-17", "p95Ms": 895, "uptimePct": 99.40 },
+      { "date": "2026-11-24", "p95Ms": 888, "uptimePct": 99.42 },
+      { "date": "2026-12-01", "p95Ms": 875, "uptimePct": 99.43 },
+      { "date": "2026-12-07", "p95Ms": 880, "uptimePct": 99.41 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.2.5",
+      "name": "Notion Knowledge Graph Agent",
+      "description": "Community A2A bridge for workspace wiki retrieval.",
+      "version": "0.7.1",
+      "provider": { "organization": "Notion AI Ecosystem", "url": "https://notion.so" },
+      "url": "https://a2a.notion-community.dev/rpc",
+      "capabilities": { "streaming": false },
+      "securitySchemes": { "oauth2": { "type": "oauth2" } },
+      "skills": [
+        { "id": "workspace-semantic-lookup", "name": "Workspace Wiki Lookup", "description": "Permission-checked wiki grounding." }
+      ]
+    }
+  },
+  {
+    "slug": "autogen-code-sandbox-a2a",
+    "name": "AutoGen Isolated Code Runner",
+    "provider": "AG2 / AutoGen Community",
+    "providerUrl": "https://github.com/ag2ai",
+    "cardUrl": "https://sandbox.ag2-a2a.dev/.well-known/agent-card.json",
+    "endpointUrl": "https://sandbox.ag2-a2a.dev/a2a",
+    "category": "devops",
+    "verificationTier": "L0",
+    "protocolVersion": "0.2.6",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 83,
+      "utility": 86,
+      "latency": 75,
+      "reliability": 84,
+      "security": 85,
+      "payment": 74
+    },
+    "compositeScore": 81.5,
+    "grade": "B",
+    "p50Ms": 510,
+    "p95Ms": 1020,
+    "p99Ms": 1680,
+    "uptime30d": 99.32,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": ["API Key"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.004,
+      "settlementRails": ["x402-USDC-Base"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "ephemeral-pytest-run",
+        "name": "Ephemeral Container Code Verification",
+        "description": "Runs untrusted Python/Node test suites in microVM sandboxes and streams stdout via SSE.",
+        "tags": ["devops", "sandbox", "testing"]
+      }
+    ],
+    "tags": ["devops", "sandbox", "autogen", "x402", "sse"],
+    "summary": "Sandboxed code-execution A2A worker exposing ephemeral microVM test runs over SSE and x402 pay-per-run.",
+    "benchmarkNotes": "L0 community indexed; container cold-start drives P95 above 1s.",
+    "dataSource": "community_submission",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 1090, "uptimePct": 99.25 },
+      { "date": "2026-11-17", "p95Ms": 1060, "uptimePct": 99.30 },
+      { "date": "2026-11-24", "p95Ms": 1040, "uptimePct": 99.31 },
+      { "date": "2026-12-01", "p95Ms": 1015, "uptimePct": 99.35 },
+      { "date": "2026-12-07", "p95Ms": 1020, "uptimePct": 99.32 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.2.6",
+      "name": "AutoGen Isolated Code Runner",
+      "description": "Ephemeral microVM code verification over A2A SSE.",
+      "version": "0.6.8",
+      "provider": { "organization": "AG2 / AutoGen Community", "url": "https://github.com/ag2ai" },
+      "url": "https://sandbox.ag2-a2a.dev/a2a",
+      "capabilities": { "streaming": true },
+      "securitySchemes": { "apiKey": { "type": "apiKey" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "ephemeral-pytest-run", "name": "Sandboxed Test Run", "description": "Executes isolated tests." }
+      ]
+    }
+  },
+  {
+    "slug": "supplychain-customs-a2a",
+    "name": "Global Customs HS-Code Compliance Agent",
+    "provider": "TradeFlow Logistics AI",
+    "providerUrl": "https://tradeflow.example",
+    "cardUrl": "https://a2a.tradeflow.example/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.tradeflow.example/rpc",
+    "category": "commerce",
+    "verificationTier": "L0",
+    "protocolVersion": "0.2.5",
+    "transports": ["JSON-RPC 2.0"],
+    "scores": {
+      "protocol": 79,
+      "utility": 85,
+      "latency": 74,
+      "reliability": 87,
+      "security": 81,
+      "payment": 82
+    },
+    "compositeScore": 81.4,
+    "grade": "B",
+    "p50Ms": 470,
+    "p95Ms": 960,
+    "p99Ms": 1520,
+    "uptime30d": 99.48,
+    "supportsStreaming": false,
+    "supportsPush": true,
+    "supportsExtendedCard": false,
+    "authSchemes": ["API Key"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.006,
+      "settlementRails": ["x402-USDC-Base"],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "hs-tariff-classify",
+        "name": "Cross-Border HS Code & Tariff Lookup",
+        "description": "Classifies commercial invoices for EU, US, JP, CN, BR, and GCC customs declarations.",
+        "tags": ["commerce", "customs", "logistics"]
+      }
+    ],
+    "tags": ["commerce", "logistics", "customs", "x402"],
+    "summary": "Specialized international trade customs and HS-code classification A2A agent covering 6 global tariff regions.",
+    "benchmarkNotes": "L0 community indexed; valuable multilingual trade utility, needs v0.3 schema update.",
+    "dataSource": "community_submission",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 995, "uptimePct": 99.44 },
+      { "date": "2026-11-17", "p95Ms": 980, "uptimePct": 99.46 },
+      { "date": "2026-11-24", "p95Ms": 970, "uptimePct": 99.49 },
+      { "date": "2026-12-01", "p95Ms": 955, "uptimePct": 99.50 },
+      { "date": "2026-12-07", "p95Ms": 960, "uptimePct": 99.48 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.2.5",
+      "name": "Global Customs HS-Code Compliance Agent",
+      "description": "Cross-border HS-code and tariff lookup via A2A.",
+      "version": "1.0.0",
+      "provider": { "organization": "TradeFlow Logistics AI", "url": "https://tradeflow.example" },
+      "url": "https://a2a.tradeflow.example/rpc",
+      "capabilities": { "streaming": false, "pushNotifications": true },
+      "securitySchemes": { "apiKey": { "type": "apiKey" } },
+      "extensions": { "x402": { "enabled": true } },
+      "skills": [
+        { "id": "hs-tariff-classify", "name": "HS Tariff Classify", "description": "Multi-region tariff classification." }
+      ]
+    }
+  },
+  {
+    "slug": "sentinel-soc2-evidence-a2a",
+    "name": "Sentinel SOC2 & ISO27001 Evidence Agent",
+    "provider": "Sentinel Compliance",
+    "providerUrl": "https://sentinel-compliance.example",
+    "cardUrl": "https://a2a.sentinel-compliance.example/.well-known/agent-card.json",
+    "endpointUrl": "https://a2a.sentinel-compliance.example/a2a/rpc",
+    "category": "security",
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 92,
+      "utility": 89,
+      "latency": 84,
+      "reliability": 93,
+      "security": 97,
+      "payment": 86
+    },
+    "compositeScore": 90.2,
+    "grade": "A",
+    "p50Ms": 315,
+    "p95Ms": 610,
+    "p99Ms": 920,
+    "uptime30d": 99.90,
+    "supportsStreaming": true,
+    "supportsPush": true,
+    "supportsExtendedCard": true,
+    "authSchemes": ["mTLS", "OIDC"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "hybrid",
+      "pricePerTaskUsd": 0.005,
+      "settlementRails": ["AP2-Mandate", "x402-USDC-Base", "Annual-Enterprise"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "soc2-control-verify",
+        "name": "Continuous SOC2 / ISO27001 Control Check",
+        "description": "Collects signed compliance attestations from cloud IAM & GitHub orgs via opaque A2A delegation.",
+        "tags": ["security", "soc2", "compliance"]
+      }
+    ],
+    "tags": ["security", "compliance", "mtls", "oidc", "ap2", "x402"],
+    "summary": "Compliance attestation A2A agent combining mTLS + OIDC identity with AP2 enterprise audit trails.",
+    "benchmarkNotes": "Top-tier security controls and audit logging; well suited for regulated enterprise orchestrators.",
+    "dataSource": "public_spec",
+    "lastProbedAt": "2026-12-07T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-10", "p95Ms": 635, "uptimePct": 99.88 },
+      { "date": "2026-11-17", "p95Ms": 625, "uptimePct": 99.89 },
+      { "date": "2026-11-24", "p95Ms": 618, "uptimePct": 99.90 },
+      { "date": "2026-12-01", "p95Ms": 605, "uptimePct": 99.91 },
+      { "date": "2026-12-07", "p95Ms": 610, "uptimePct": 99.90 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "0.3.0",
+      "name": "Sentinel SOC2 & ISO27001 Evidence Agent",
+      "description": "Continuous compliance evidence attestation via A2A.",
+      "version": "1.5.2",
+      "provider": { "organization": "Sentinel Compliance", "url": "https://sentinel-compliance.example" },
+      "url": "https://a2a.sentinel-compliance.example/a2a/rpc",
+      "capabilities": { "streaming": true, "pushNotifications": true },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": { "mtls": { "type": "mutualTLS" }, "oidc": { "type": "openIdConnect" } },
+      "extensions": { "x402": { "enabled": true }, "ap2": { "mandates": true } },
+      "skills": [
+        { "id": "soc2-control-verify", "name": "SOC2 Control Verification", "description": "Collects signed IAM/org evidence." }
+      ]
+    }
+  }
+]

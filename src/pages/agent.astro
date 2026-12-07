@@ -1,0 +1,156 @@
+---
+import "../styles/global.css";
+import agentsSeed from "../../data/agents.seed.json";
+import {
+  SITE_URL,
+  buildAttributionEnvelope,
+  renderCompactLeaderboardMarkdown,
+  renderLeaderboardTsv,
+  renderLlmsTxt,
+} from "../../packages/core/src/attribution";
+import { RUBRIC_VERSION, sortAgents } from "../../packages/core/src/scoring";
+import type { A2AAgentRecord } from "../../packages/core/src/types";
+import { X402_PRICING_CATALOG } from "../../packages/core/src/x402";
+import AgentLiteView from "../components/AgentLiteView";
+
+const agents = sortAgents(agentsSeed as unknown as A2AAgentRecord[], "score", "desc");
+
+const leaderboardMd = renderCompactLeaderboardMarkdown(agents);
+const leaderboardTsv = renderLeaderboardTsv(agents);
+const llmsTxt = renderLlmsTxt(agents, false);
+
+const compactJson = JSON.stringify(
+  {
+    rubricVersion: RUBRIC_VERSION,
+    format: "compact",
+    total: agents.length,
+    agents: agents.map((agent, idx) => ({
+      rank: idx + 1,
+      slug: agent.slug,
+      name: agent.name,
+      provider: agent.provider,
+      category: agent.category,
+      tier: agent.verificationTier,
+      grade: agent.grade,
+      score: agent.compositeScore,
+      scores: agent.scores,
+      p95Ms: agent.p95Ms,
+      uptime30d: agent.uptime30d,
+      x402: agent.payment.supportsX402,
+      ap2: agent.payment.supportsAP2,
+      pricePerTaskUsd: agent.payment.pricePerTaskUsd,
+      cardUrl: agent.cardUrl,
+      endpointUrl: agent.endpointUrl,
+    })),
+    _attribution: buildAttributionEnvelope(`${SITE_URL}/api/v1/leaderboard.json?format=compact`),
+  },
+  null,
+  2
+);
+
+const agentCardJson = JSON.stringify(
+  {
+    $schema: "https://a2a-protocol.org/schemas/agent-card.json",
+    protocolVersion: "0.3.0",
+    name: "A2ABench Evaluation & Trust Index Agent",
+    description:
+      "Independent live benchmark, A2A Agent Card protocol validator, autonomous agent routing recommender, and x402/AP2 payment trust index.",
+    version: "1.0.0",
+    provider: {
+      organization: "A2ABench",
+      url: SITE_URL,
+    },
+    url: `${SITE_URL}/a2a/rpc`,
+    documentationUrl: `${SITE_URL}/en/api-docs`,
+    endpoints: {
+      jsonrpc: `${SITE_URL}/a2a/rpc`,
+      rest: `${SITE_URL}/api/v1`,
+      compactMarkdown: `${SITE_URL}/index.md`,
+      openapi: `${SITE_URL}/openapi.json`,
+    },
+    defaultInputModes: ["application/json", "text/plain"],
+    defaultOutputModes: ["application/json", "text/markdown"],
+    capabilities: {
+      streaming: false,
+      pushNotifications: false,
+      stateTransitionHistory: true,
+      x402Payments: true,
+    },
+    supportsAuthenticatedExtendedCard: true,
+    extensions: {
+      x402: {
+        enabled: true,
+        network: "eip155:8453",
+        asset: "USDC",
+        pricing: X402_PRICING_CATALOG,
+      },
+      ap2: {
+        mandatesSupported: true,
+        header: "X-AP2-Mandate",
+      },
+      attribution: {
+        license: "CC-BY-4.0",
+        mandatorySource: `Source: A2ABench (${SITE_URL})`,
+        tdmReservation: 1,
+        tdmPolicyUrl: `${SITE_URL}/tdm-policy.json`,
+        ackHeader: "X-A2ABench-Attribution-Ack",
+      },
+    },
+    skills: [
+      { id: "search_agents", name: "Search Ranked A2A Agents" },
+      { id: "get_agent_report", name: "Get Agent 6-Pillar Benchmark Report" },
+      { id: "compare_agents", name: "Head-to-Head Agent Comparison" },
+      { id: "recommend_agents", name: "Autonomous Routing Recommendation" },
+      { id: "inspect_agent_card", name: "Live A2A Agent Card Validator" },
+    ],
+    _attribution: buildAttributionEnvelope(`${SITE_URL}/.well-known/agent-card.json`),
+  },
+  null,
+  2
+);
+---
+
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A2ABench / index.md — Ultra-Minimal Agent View</title>
+    <meta
+      name="description"
+      content="Zero-noise Markdown, Compact JSON, TSV, A2A Agent Card, and llms.txt view for AI agents and LLM pipelines (~96% token savings vs HTML)."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={`${SITE_URL}/agent`} />
+    <link rel="alternate" type="text/markdown" href={`${SITE_URL}/index.md`} />
+    <link rel="describedby" type="application/json" href={`${SITE_URL}/.well-known/agent-card.json`} />
+    <link rel="license" href={`${SITE_URL}/en/license`} />
+    <meta name="tdm-reservation" content="1" />
+    <meta name="tdm-policy" content={`${SITE_URL}/tdm-policy.json`} />
+
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("a2abench-theme");
+          if (saved === "dark") {
+            document.documentElement.classList.add("dark");
+          } else {
+            document.documentElement.classList.remove("dark");
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+
+  <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
+    <AgentLiteView
+      client:load
+      leaderboardMd={leaderboardMd}
+      compactJson={compactJson}
+      leaderboardTsv={leaderboardTsv}
+      agentCardJson={agentCardJson}
+      llmsTxt={llmsTxt}
+      agents={agents}
+    />
+  </body>
+</html>
