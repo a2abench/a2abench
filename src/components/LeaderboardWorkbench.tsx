@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  ArrowUpDown,
   ArrowUpRight,
   Check,
-  Copy,
-  Download,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import type { LocaleCode, Messages } from "../i18n/locales";
@@ -17,7 +17,6 @@ import type {
   A2AAgentRecord,
   AgentCategory,
   ConnectivityStatus,
-  Grade,
   VerificationTier,
   WeeklyAuditSnapshot,
 } from "../../packages/core/src/types";
@@ -37,351 +36,257 @@ type DomainFilter = "all" | AgentCategory;
 type TierFilter = "all" | VerificationTier;
 type PaymentFilter = "all" | "x402" | "ap2" | "free";
 type ConnectivityFilter = "all" | "executable" | "gated" | "discovery" | "issues";
-type ViewPreset = "overview" | "performance" | "security" | "payments";
-type SortField = "score" | "latency" | "uptime" | "payment";
+type SortField = "score" | "latency" | "uptime";
 type SortDirection = "asc" | "desc";
 
 const CATEGORIES: readonly AgentCategory[] = [
-  "finance",
   "devops",
-  "commerce",
+  "finance",
+  "data",
   "research",
   "enterprise",
+  "commerce",
   "security",
   "travel",
-  "data",
 ] as const;
-
-const TIERS: readonly VerificationTier[] = ["L2", "L1", "L0"] as const;
 
 const MAX_COMPARE = 4;
 
-const EXTRA_LABELS: Record<
-  LocaleCode,
-  {
-    clear: string;
-    yes: string;
-    no: string;
-    p50: string;
-    p99: string;
-    transports: string;
-    auth: string;
-    extCard: string;
-    rails: string;
-    capsRefund: string;
-    caps: string;
-    refund: string;
-    selectForCompare: string;
-    removeFromCompare: string;
-    removeFilter: string;
-    weeklyAuditTitle: string;
-    scheduleBadge: string;
-    verifiedAt: string;
-    connExecutable: string;
-    connExecutableShort: string;
-    connGatedGroup: string;
-    connAuthShort: string;
-    connX402Short: string;
-    connDiscovery: string;
-    connDiscoveryShort: string;
-    connDegradedShort: string;
-    connUnreachableShort: string;
-    connIssuesGroup: string;
-    avgReliability: string;
-    schemaDrifts: string;
-    auditMarkdownLink: string;
-    auditJsonLink: string;
-    liveD1: string;
-    driftBadge: string;
-  }
-> = {
+interface ExtraLabels {
+  allShort: string;
+  searchShort: string;
+  filtersBtn: string;
+  resetShort: string;
+  clear: string;
+  liveAudit: string;
+  onlineExecutableShort: string;
+  reliabilityShort: string;
+  weeklyReportLink: string;
+  colReliabilityProtocol: string;
+  connectivityLabel: string;
+  connExecutable: string;
+  connGatedGroup: string;
+  connDiscovery: string;
+  connIssuesGroup: string;
+  connAuthTooltip: string;
+  connX402Tooltip: string;
+  connDegradedTooltip: string;
+  connUnreachableTooltip: string;
+  freeShort: string;
+  exportLabel: string;
+  weeklyMd: string;
+  selectForCompare: string;
+  removeFromCompare: string;
+}
+
+const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
   en: {
+    allShort: "All",
+    searchShort: "Search agents...",
+    filtersBtn: "Filters",
+    resetShort: "Reset",
     clear: "Clear",
-    yes: "Yes",
-    no: "No",
-    p50: "P50",
-    p99: "P99",
-    transports: "Transports",
-    auth: "Auth",
-    extCard: "Extended Card",
-    rails: "Settlement Rails",
-    capsRefund: "AP2 / Refund",
-    caps: "Caps",
-    refund: "Refund",
+    liveAudit: "Live Audit",
+    onlineExecutableShort: "online executable",
+    reliabilityShort: "Reliability",
+    weeklyReportLink: "Report",
+    colReliabilityProtocol: "Reliability / Protocol",
+    connectivityLabel: "Connectivity",
+    connExecutable: "Online Executable",
+    connGatedGroup: "Auth & x402 Gated",
+    connDiscovery: "Discovery Only",
+    connIssuesGroup: "Degraded / Offline",
+    connAuthTooltip: "Auth Gated",
+    connX402Tooltip: "x402 Payment Gated",
+    connDegradedTooltip: "Degraded",
+    connUnreachableTooltip: "Unreachable",
+    freeShort: "Free",
+    exportLabel: "Export",
+    weeklyMd: "Weekly .md",
     selectForCompare: "Select to compare",
     removeFromCompare: "Remove from compare",
-    removeFilter: "Remove filter",
-    weeklyAuditTitle: "Weekly Live Audit",
-    scheduleBadge: "Weekly Mon 02:00 UTC · 6h Probes",
-    verifiedAt: "Verified",
-    connExecutable: "Executable Online",
-    connExecutableShort: "Executable",
-    connGatedGroup: "Auth & x402 Gated",
-    connAuthShort: "Auth Gate",
-    connX402Short: "x402 Gate",
-    connDiscovery: "Discovery Card",
-    connDiscoveryShort: "Card Only",
-    connDegradedShort: "Degraded",
-    connUnreachableShort: "Unreachable",
-    connIssuesGroup: "Degraded / Offline",
-    avgReliability: "Avg Reliability",
-    schemaDrifts: "Schema Drifts",
-    auditMarkdownLink: "Audit .md",
-    auditJsonLink: "JSON",
-    liveD1: "Live D1",
-    driftBadge: "Drift",
   },
   de: {
+    allShort: "Alle",
+    searchShort: "Agents suchen...",
+    filtersBtn: "Filter",
+    resetShort: "Zurücksetzen",
     clear: "Leeren",
-    yes: "Ja",
-    no: "Nein",
-    p50: "P50",
-    p99: "P99",
-    transports: "Protokolle",
-    auth: "Auth",
-    extCard: "Erweiterte Karte",
-    rails: "Abrechnung",
-    capsRefund: "AP2 / Erstattung",
-    caps: "Limits",
-    refund: "Erstattung",
+    liveAudit: "Live-Audit",
+    onlineExecutableShort: "online ausführbar",
+    reliabilityShort: "Zuverlässigkeit",
+    weeklyReportLink: "Bericht",
+    colReliabilityProtocol: "Zuverlässigkeit / Protokoll",
+    connectivityLabel: "Erreichbarkeit",
+    connExecutable: "Online ausführbar",
+    connGatedGroup: "Auth & x402 geschützt",
+    connDiscovery: "Nur Discovery",
+    connIssuesGroup: "Gestört / Offline",
+    connAuthTooltip: "Auth erforderlich",
+    connX402Tooltip: "x402-Zahlungsgate",
+    connDegradedTooltip: "Eingeschränkt",
+    connUnreachableTooltip: "Unerreichbar",
+    freeShort: "Kostenlos",
+    exportLabel: "Export",
+    weeklyMd: "Wochenbericht .md",
     selectForCompare: "Zum Vergleich wählen",
     removeFromCompare: "Aus Vergleich entfernen",
-    removeFilter: "Filter entfernen",
-    weeklyAuditTitle: "Wöchentliches Live-Audit",
-    scheduleBadge: "Mo 02:00 UTC · 6h-Probes",
-    verifiedAt: "Geprüft",
-    connExecutable: "Online ausführbar",
-    connExecutableShort: "Ausführbar",
-    connGatedGroup: "Auth & x402 geschützt",
-    connAuthShort: "Auth-Gate",
-    connX402Short: "x402-Gate",
-    connDiscovery: "Discovery-Karte",
-    connDiscoveryShort: "Nur Karte",
-    connDegradedShort: "Eingeschränkt",
-    connUnreachableShort: "Unerreichbar",
-    connIssuesGroup: "Gestört / Offline",
-    avgReliability: "Ø Zuverlässigkeit",
-    schemaDrifts: "Schema-Drifts",
-    auditMarkdownLink: "Audit .md",
-    auditJsonLink: "JSON",
-    liveD1: "Live D1",
-    driftBadge: "Drift",
   },
   fr: {
+    allShort: "Tous",
+    searchShort: "Rechercher...",
+    filtersBtn: "Filtres",
+    resetShort: "Réinitialiser",
     clear: "Effacer",
-    yes: "Oui",
-    no: "Non",
-    p50: "P50",
-    p99: "P99",
-    transports: "Transports",
-    auth: "Auth",
-    extCard: "Carte étendue",
-    rails: "Règlement",
-    capsRefund: "AP2 / Remboursement",
-    caps: "Plafonds",
-    refund: "Remb.",
+    liveAudit: "Audit live",
+    onlineExecutableShort: "exécutables en ligne",
+    reliabilityShort: "Fiabilité",
+    weeklyReportLink: "Rapport",
+    colReliabilityProtocol: "Fiabilité / Protocole",
+    connectivityLabel: "Connectivité",
+    connExecutable: "Exécutable en ligne",
+    connGatedGroup: "Protégé Auth & x402",
+    connDiscovery: "Découverte seule",
+    connIssuesGroup: "Dégradé / Hors ligne",
+    connAuthTooltip: "Auth requise",
+    connX402Tooltip: "Paiement x402 requis",
+    connDegradedTooltip: "Dégradé",
+    connUnreachableTooltip: "Injoignable",
+    freeShort: "Gratuit",
+    exportLabel: "Export",
+    weeklyMd: "Hebdo .md",
     selectForCompare: "Sélectionner pour comparer",
     removeFromCompare: "Retirer de la comparaison",
-    removeFilter: "Retirer le filtre",
-    weeklyAuditTitle: "Audit live hebdomadaire",
-    scheduleBadge: "Lun 02:00 UTC · Sondes 6h",
-    verifiedAt: "Vérifié",
-    connExecutable: "Exécutable en ligne",
-    connExecutableShort: "Exécutable",
-    connGatedGroup: "Protégé Auth & x402",
-    connAuthShort: "Auth requis",
-    connX402Short: "x402 requis",
-    connDiscovery: "Carte découverte",
-    connDiscoveryShort: "Carte seule",
-    connDegradedShort: "Dégradé",
-    connUnreachableShort: "Injoignable",
-    connIssuesGroup: "Dégradé / Hors ligne",
-    avgReliability: "Fiabilité moy.",
-    schemaDrifts: "Dérives schéma",
-    auditMarkdownLink: "Audit .md",
-    auditJsonLink: "JSON",
-    liveD1: "Live D1",
-    driftBadge: "Dérive",
   },
   ja: {
+    allShort: "すべて",
+    searchShort: "エージェントを検索...",
+    filtersBtn: "絞り込み",
+    resetShort: "リセット",
     clear: "クリア",
-    yes: "対応",
-    no: "非対応",
-    p50: "P50",
-    p99: "P99",
-    transports: "トランスポート",
-    auth: "認証",
-    extCard: "拡張カード",
-    rails: "決済レール",
-    capsRefund: "AP2 / 返金",
-    caps: "上限",
-    refund: "返金",
+    liveAudit: "ライブ監査",
+    onlineExecutableShort: "オンライン実行可",
+    reliabilityShort: "信頼性",
+    weeklyReportLink: "週報",
+    colReliabilityProtocol: "信頼性 / プロトコル",
+    connectivityLabel: "接続状態",
+    connExecutable: "オンライン実行可",
+    connGatedGroup: "認証・x402 ゲート",
+    connDiscovery: "ディスカバリ専用",
+    connIssuesGroup: "低下 / 到達不可",
+    connAuthTooltip: "要認証",
+    connX402Tooltip: "x402 課金ゲート",
+    connDegradedTooltip: "性能低下",
+    connUnreachableTooltip: "到達不可",
+    freeShort: "無料",
+    exportLabel: "出力",
+    weeklyMd: "週報 .md",
     selectForCompare: "比較に追加",
     removeFromCompare: "比較から削除",
-    removeFilter: "フィルタ解除",
-    weeklyAuditTitle: "週次ライブ監査",
-    scheduleBadge: "毎週月曜 02:00 UTC · 6時間計測",
-    verifiedAt: "検証済",
-    connExecutable: "オンライン実行可",
-    connExecutableShort: "実行可",
-    connGatedGroup: "認証・x402 ゲート",
-    connAuthShort: "要認証",
-    connX402Short: "x402 課金",
-    connDiscovery: "ディスカバリ専用",
-    connDiscoveryShort: "カードのみ",
-    connDegradedShort: "性能低下",
-    connUnreachableShort: "到達不可",
-    connIssuesGroup: "低下 / 到達不可",
-    avgReliability: "平均信頼性",
-    schemaDrifts: "スキーマ変動",
-    auditMarkdownLink: "監査 .md",
-    auditJsonLink: "JSON",
-    liveD1: "ライブ D1",
-    driftBadge: "変動",
   },
   ko: {
+    allShort: "전체",
+    searchShort: "에이전트 검색...",
+    filtersBtn: "필터",
+    resetShort: "초기화",
     clear: "지우기",
-    yes: "지원",
-    no: "미지원",
-    p50: "P50",
-    p99: "P99",
-    transports: "전송 방식",
-    auth: "인증",
-    extCard: "확장 카드",
-    rails: "정산 레일",
-    capsRefund: "AP2 / 환불",
-    caps: "한도",
-    refund: "환불",
+    liveAudit: "실시간 점검",
+    onlineExecutableShort: "온라인 실행 가능",
+    reliabilityShort: "신뢰성",
+    weeklyReportLink: "주간 보고",
+    colReliabilityProtocol: "신뢰성 / 프로토콜",
+    connectivityLabel: "연결 상태",
+    connExecutable: "온라인 실행 가능",
+    connGatedGroup: "인증·x402 게이트",
+    connDiscovery: "디스커버리 전용",
+    connIssuesGroup: "저하 / 연결 불가",
+    connAuthTooltip: "인증 필요",
+    connX402Tooltip: "x402 결제 게이트",
+    connDegradedTooltip: "성능 저하",
+    connUnreachableTooltip: "연결 불가",
+    freeShort: "무료",
+    exportLabel: "내보내기",
+    weeklyMd: "주간 .md",
     selectForCompare: "비교에 추가",
     removeFromCompare: "비교에서 제거",
-    removeFilter: "필터 제거",
-    weeklyAuditTitle: "주간 라이브 감사",
-    scheduleBadge: "매주 월 02:00 UTC · 6시간 프로브",
-    verifiedAt: "검증",
-    connExecutable: "온라인 실행 가능",
-    connExecutableShort: "실행 가능",
-    connGatedGroup: "인증·x402 게이트",
-    connAuthShort: "인증 필요",
-    connX402Short: "x402 결제",
-    connDiscovery: "디스커버리 카드",
-    connDiscoveryShort: "카드 전용",
-    connDegradedShort: "저하됨",
-    connUnreachableShort: "연결 불가",
-    connIssuesGroup: "저하 / 오프라인",
-    avgReliability: "평균 신뢰성",
-    schemaDrifts: "스키마 변동",
-    auditMarkdownLink: "감사 .md",
-    auditJsonLink: "JSON",
-    liveD1: "실시간 D1",
-    driftBadge: "변동",
   },
   zh: {
+    allShort: "全部",
+    searchShort: "搜索 Agent...",
+    filtersBtn: "筛选",
+    resetShort: "重置",
     clear: "清空",
-    yes: "支持",
-    no: "不支持",
-    p50: "P50 延迟",
-    p99: "P99 延迟",
-    transports: "传输协议",
-    auth: "鉴权方案",
-    extCard: "扩展卡片",
-    rails: "结算通道",
-    capsRefund: "额度 / 退款",
-    caps: "额度上限",
-    refund: "幂等退款",
+    liveAudit: "实时巡检",
+    onlineExecutableShort: "在线可执行",
+    reliabilityShort: "可靠性",
+    weeklyReportLink: "周报",
+    colReliabilityProtocol: "可靠性 / 协议",
+    connectivityLabel: "联通状态",
+    connExecutable: "在线可执行",
+    connGatedGroup: "鉴权 / x402 门控",
+    connDiscovery: "仅发现卡片",
+    connIssuesGroup: "降级 / 不可达",
+    connAuthTooltip: "需鉴权",
+    connX402Tooltip: "x402 付费门控",
+    connDegradedTooltip: "性能降级",
+    connUnreachableTooltip: "不可达",
+    freeShort: "免费",
+    exportLabel: "导出",
+    weeklyMd: "周报 .md",
     selectForCompare: "加入对比",
     removeFromCompare: "移出对比",
-    removeFilter: "移除筛选",
-    weeklyAuditTitle: "每周实时联通审计",
-    scheduleBadge: "每周一 02:00 UTC · 每 6 小时巡检",
-    verifiedAt: "最近核验",
-    connExecutable: "在线可执行",
-    connExecutableShort: "可执行",
-    connGatedGroup: "鉴权 / x402 门控",
-    connAuthShort: "需鉴权",
-    connX402Short: "x402 付费",
-    connDiscovery: "仅发现卡片",
-    connDiscoveryShort: "仅卡片",
-    connDegradedShort: "性能降级",
-    connUnreachableShort: "不可达",
-    connIssuesGroup: "降级 / 不可达",
-    avgReliability: "平均可靠性",
-    schemaDrifts: "Schema 漂移",
-    auditMarkdownLink: "审计 .md",
-    auditJsonLink: "JSON",
-    liveD1: "实时 D1",
-    driftBadge: "漂移",
   },
   pt: {
+    allShort: "Todos",
+    searchShort: "Buscar agentes...",
+    filtersBtn: "Filtros",
+    resetShort: "Limpar",
     clear: "Limpar",
-    yes: "Sim",
-    no: "Não",
-    p50: "P50",
-    p99: "P99",
-    transports: "Transportes",
-    auth: "Autenticação",
-    extCard: "Cartão estendido",
-    rails: "Liquidação",
-    capsRefund: "AP2 / Reembolso",
-    caps: "Limites",
-    refund: "Reembolso",
+    liveAudit: "Auditoria",
+    onlineExecutableShort: "executáveis online",
+    reliabilityShort: "Confiabilidade",
+    weeklyReportLink: "Relatório",
+    colReliabilityProtocol: "Confiabilidade / Protocolo",
+    connectivityLabel: "Conectividade",
+    connExecutable: "Executável Online",
+    connGatedGroup: "Auth & x402",
+    connDiscovery: "Apenas Descoberta",
+    connIssuesGroup: "Degradado / Offline",
+    connAuthTooltip: "Requer autenticação",
+    connX402Tooltip: "Portão x402",
+    connDegradedTooltip: "Degradado",
+    connUnreachableTooltip: "Inacessível",
+    freeShort: "Grátis",
+    exportLabel: "Exportar",
+    weeklyMd: "Semanal .md",
     selectForCompare: "Selecionar para comparar",
     removeFromCompare: "Remover da comparação",
-    removeFilter: "Remover filtro",
-    weeklyAuditTitle: "Auditoria Semanal ao Vivo",
-    scheduleBadge: "Seg 02:00 UTC · Sondas 6h",
-    verifiedAt: "Verificado",
-    connExecutable: "Executável Online",
-    connExecutableShort: "Executável",
-    connGatedGroup: "Portão Auth & x402",
-    connAuthShort: "Requer Auth",
-    connX402Short: "Portão x402",
-    connDiscovery: "Cartão Descoberta",
-    connDiscoveryShort: "Só Cartão",
-    connDegradedShort: "Degradado",
-    connUnreachableShort: "Inacessível",
-    connIssuesGroup: "Degradado / Offline",
-    avgReliability: "Confiabilidade méd.",
-    schemaDrifts: "Desvios de Schema",
-    auditMarkdownLink: "Auditoria .md",
-    auditJsonLink: "JSON",
-    liveD1: "D1 ao Vivo",
-    driftBadge: "Desvio",
   },
   ar: {
+    allShort: "الكل",
+    searchShort: "ابحث عن وكيل...",
+    filtersBtn: "تصفية",
+    resetShort: "إعادة ضبط",
     clear: "مسح",
-    yes: "نعم",
-    no: "لا",
-    p50: "P50",
-    p99: "P99",
-    transports: "النقل",
-    auth: "المصادقة",
-    extCard: "البطاقة الموسّعة",
-    rails: "قنوات التسوية",
-    capsRefund: "AP2 / الاسترداد",
-    caps: "حدود",
-    refund: "استرداد",
+    liveAudit: "فحص مباشر",
+    onlineExecutableShort: "متاح للتنفيذ",
+    reliabilityShort: "الموثوقية",
+    weeklyReportLink: "التقرير",
+    colReliabilityProtocol: "الموثوقية / البروتوكول",
+    connectivityLabel: "الاتصال",
+    connExecutable: "قابل للتنفيذ مباشرة",
+    connGatedGroup: "بوابة مصادقة / x402",
+    connDiscovery: "اكتشاف فقط",
+    connIssuesGroup: "متدهور / غير متاح",
+    connAuthTooltip: "يتطلب مصادقة",
+    connX402Tooltip: "بوابة دفع x402",
+    connDegradedTooltip: "متدهور",
+    connUnreachableTooltip: "غير متاح",
+    freeShort: "مجاني",
+    exportLabel: "تصدير",
+    weeklyMd: "أسبوعي .md",
     selectForCompare: "تحديد للمقارنة",
     removeFromCompare: "إزالة من المقارنة",
-    removeFilter: "إزالة الفلتر",
-    weeklyAuditTitle: "التدقيق الأسبوعي المباشر",
-    scheduleBadge: "الإثنين 02:00 UTC · فحص كل 6 ساعات",
-    verifiedAt: "آخر تحقق",
-    connExecutable: "قابل للتنفيذ مباشرة",
-    connExecutableShort: "قابل للتنفيذ",
-    connGatedGroup: "بوابة مصادقة / x402",
-    connAuthShort: "بوابة مصادقة",
-    connX402Short: "بوابة x402",
-    connDiscovery: "بطاقة اكتشاف",
-    connDiscoveryShort: "بطاقة فقط",
-    connDegradedShort: "متدهور",
-    connUnreachableShort: "غير متاح",
-    connIssuesGroup: "متدهور / غير متاح",
-    avgReliability: "متوسط الموثوقية",
-    schemaDrifts: "تغيرات المخطط",
-    auditMarkdownLink: "تقرير .md",
-    auditJsonLink: "JSON",
-    liveD1: "D1 مباشر",
-    driftBadge: "تغيّر",
   },
 };
 
@@ -423,18 +328,18 @@ function getAgentReliabilityPct(agent: A2AAgentRecord): number {
   return agent.uptime30d;
 }
 
+function formatPctCompact(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 function formatShortProtocolVersion(raw: string): string {
   const cleaned = (raw || "").trim().replace(/^v/i, "");
   if (!cleaned || cleaned.toLowerCase() === "unknown") return "v0.3";
   const parts = cleaned.split(".");
   if (parts.length >= 2) return `v${parts[0]}.${parts[1]}`;
   return `v${cleaned}`;
-}
-
-function formatAuditUtcTimestamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
 function computeIsoWeekLabel(date: Date): string {
@@ -454,11 +359,10 @@ function connectivityDotClass(status: ConnectivityStatus): string {
   switch (status) {
     case "online_executable":
       return "bg-[var(--pass-dot)]";
-    case "online_x402_gated":
-      return "bg-[#D4A800] dark:bg-[var(--brand-yellow)]";
     case "online_auth_gated":
-    case "degraded":
+    case "online_x402_gated":
       return "bg-[var(--warn-fg)]";
+    case "degraded":
     case "unreachable":
       return "bg-[var(--fail-fg)]";
     case "card_only_discovery":
@@ -467,39 +371,34 @@ function connectivityDotClass(status: ConnectivityStatus): string {
   }
 }
 
-function connectivityBadgeClass(status: ConnectivityStatus): string {
+function getConnectivityTooltip(
+  status: ConnectivityStatus,
+  extra: ExtraLabels
+): string {
   switch (status) {
     case "online_executable":
-      return "bg-[var(--pass-bg)] text-[var(--pass-fg)]";
-    case "online_x402_gated":
-      return "bg-[var(--brand-yellow-soft)] text-[var(--text-primary)]";
+      return extra.connExecutable;
     case "online_auth_gated":
+      return extra.connAuthTooltip;
+    case "online_x402_gated":
+      return extra.connX402Tooltip;
     case "degraded":
-      return "bg-[var(--warn-bg)] text-[var(--warn-fg)]";
+      return extra.connDegradedTooltip;
     case "unreachable":
-      return "bg-[var(--fail-bg)] text-[var(--fail-fg)]";
+      return extra.connUnreachableTooltip;
     case "card_only_discovery":
     default:
-      return "bg-[var(--bg-subtle)] text-[var(--text-secondary)]";
+      return extra.connDiscovery;
   }
 }
 
-function gradeBadgeClass(grade: Grade): string {
-  switch (grade) {
-    case "A+":
-    case "A":
-      return "bg-[var(--pass-bg)] text-[var(--pass-fg)]";
-    case "B+":
-    case "B":
-      // Strictly neutral Apple gray — NEVER warning orange!
-      return "bg-[var(--bg-subtle)] text-[var(--text-body)]";
-    case "C":
-      return "bg-[var(--warn-bg)] text-[var(--warn-fg)]";
-    case "D":
-    case "F":
-    default:
-      return "bg-[var(--fail-bg)] text-[var(--fail-fg)]";
+function formatProtocolTag(agent: A2AAgentRecord): string | null {
+  if (agent.payment.supportsX402 && agent.payment.supportsAP2) {
+    return "x402 · AP2";
   }
+  if (agent.payment.supportsX402) return "x402";
+  if (agent.payment.supportsAP2) return "AP2";
+  return null;
 }
 
 function matchesPayment(agent: A2AAgentRecord, payment: PaymentFilter): boolean {
@@ -541,41 +440,6 @@ function matchesSearch(agent: A2AAgentRecord, normalizedQuery: string): boolean 
   );
 }
 
-function formatPaymentSummary(
-  agent: A2AAgentRecord,
-  messages: Messages
-): string {
-  const protocols: string[] = [];
-  if (agent.payment.supportsX402) protocols.push("x402");
-  if (agent.payment.supportsAP2) protocols.push("AP2");
-  if (protocols.length > 0) {
-    return protocols.join(" · ");
-  }
-  if (agent.payment.pricingModel === "free") {
-    return messages.report.freePricing;
-  }
-  if (agent.payment.pricingModel === "enterprise") {
-    return messages.report.enterprisePricing;
-  }
-  return agent.payment.pricingModel;
-}
-
-function formatPriceLabel(agent: A2AAgentRecord, messages: Messages): string {
-  if (agent.payment.pricePerTaskUsd !== null) {
-    if (agent.payment.pricePerTaskUsd === 0) {
-      return messages.report.freePricing;
-    }
-    return `$${agent.payment.pricePerTaskUsd}`;
-  }
-  if (agent.payment.pricingModel === "free") {
-    return messages.report.freePricing;
-  }
-  if (agent.payment.pricingModel === "enterprise") {
-    return messages.report.enterprisePricing;
-  }
-  return agent.payment.pricingModel;
-}
-
 function escapeCsvCell(value: string | number | boolean | null): string {
   const raw = value === null ? "" : String(value);
   if (/[",\r\n]/.test(raw)) {
@@ -609,19 +473,19 @@ export function LeaderboardWorkbench({
   const extra = EXTRA_LABELS[locale] ?? EXTRA_LABELS.en;
 
   const [liveAgents, setLiveAgents] = useState<A2AAgentRecord[]>(agents);
-  const [weeklyAudit, setWeeklyAudit] = useState<WeeklyAuditSnapshot | null>(null);
-  const [auditPersisted, setAuditPersisted] = useState<boolean>(false);
+  const [weeklyAudit, setWeeklyAudit] = useState<WeeklyAuditSnapshot | null>(
+    null
+  );
   const [domain, setDomain] = useState<DomainFilter>("all");
   const [tier, setTier] = useState<TierFilter>("all");
   const [payment, setPayment] = useState<PaymentFilter>("all");
   const [connectivityFilter, setConnectivityFilter] =
     useState<ConnectivityFilter>("all");
-  const [viewPreset, setViewPreset] = useState<ViewPreset>("overview");
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<SortField>("score");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   // Quiet client-side live hydration from Cloudflare Worker + D1 APIs
   useEffect(() => {
@@ -644,9 +508,7 @@ export function LeaderboardWorkbench({
           const res = leaderboardResult.value;
           const ct = res.headers.get("content-type") ?? "";
           if (res.ok && ct.includes("application/json")) {
-            const payload = (await res.json()) as {
-              agents?: unknown;
-            };
+            const payload = (await res.json()) as { agents?: unknown };
             if (Array.isArray(payload.agents) && payload.agents.length > 0) {
               const validAgents = payload.agents.filter(
                 (item): item is A2AAgentRecord =>
@@ -675,7 +537,6 @@ export function LeaderboardWorkbench({
           if (res.ok && ct.includes("application/json")) {
             const payload = (await res.json()) as {
               ok?: boolean;
-              persisted?: boolean;
               latest?: WeeklyAuditSnapshot;
             };
             if (
@@ -685,7 +546,6 @@ export function LeaderboardWorkbench({
               typeof payload.latest.weekLabel === "string"
             ) {
               setWeeklyAudit(payload.latest);
-              setAuditPersisted(Boolean(payload.persisted));
             }
           }
         } catch {
@@ -753,133 +613,55 @@ export function LeaderboardWorkbench({
     if (weeklyAudit) {
       return {
         weekLabel: weeklyAudit.weekLabel,
-        completedAt: weeklyAudit.completedAt,
+        totalCount: weeklyAudit.totalAgents || effectiveAgents.length,
         executableCount: weeklyAudit.onlineExecutableCount,
-        gatedCount: weeklyAudit.authGatedCount + weeklyAudit.x402GatedCount,
-        discoveryCount: weeklyAudit.cardOnlyCount,
         issuesCount: weeklyAudit.unreachableCount,
         avgReliabilityPct: weeklyAudit.avgReliabilityPct,
-        schemaDriftCount: weeklyAudit.schemaDriftCount,
       };
     }
 
     let executableCount = 0;
-    let gatedCount = 0;
-    let discoveryCount = 0;
     let issuesCount = 0;
-    let schemaDriftCount = 0;
     let reliabilitySum = 0;
     let latestIso = "";
 
     for (const agent of effectiveAgents) {
       const status = resolveConnectivityStatus(agent);
       if (status === "online_executable") executableCount += 1;
-      else if (status === "online_auth_gated" || status === "online_x402_gated") {
-        gatedCount += 1;
-      } else if (status === "card_only_discovery") discoveryCount += 1;
-      else issuesCount += 1;
-
-      if (agent.reliability?.schemaDriftDetected) schemaDriftCount += 1;
+      else if (status === "degraded" || status === "unreachable") {
+        issuesCount += 1;
+      }
       reliabilitySum += getAgentReliabilityPct(agent);
       if (!latestIso || agent.lastProbedAt > latestIso) {
         latestIso = agent.lastProbedAt;
       }
     }
 
-    const fallbackDate = latestIso ? new Date(latestIso) : new Date("2026-12-10T06:00:00Z");
+    const fallbackDate = latestIso
+      ? new Date(latestIso)
+      : new Date("2026-12-10T06:00:00Z");
     const safeDate = Number.isNaN(fallbackDate.getTime())
       ? new Date("2026-12-10T06:00:00Z")
       : fallbackDate;
 
     return {
       weekLabel: computeIsoWeekLabel(safeDate),
-      completedAt: latestIso || "2026-12-10T06:00:00Z",
+      totalCount: effectiveAgents.length,
       executableCount,
-      gatedCount,
-      discoveryCount,
       issuesCount,
       avgReliabilityPct:
         effectiveAgents.length > 0
           ? Math.round((reliabilitySum / effectiveAgents.length) * 10) / 10
           : 0,
-      schemaDriftCount,
     };
   }, [effectiveAgents, weeklyAudit]);
 
+  const hasL0Agents = useMemo(
+    () => effectiveAgents.some((a) => a.verificationTier === "L0"),
+    [effectiveAgents]
+  );
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  // Live e-commerce facet counts computed dynamically against orthogonal filters
-  const domainCounts = useMemo(() => {
-    const base = effectiveAgents.filter(
-      (a) =>
-        (tier === "all" || a.verificationTier === tier) &&
-        matchesPayment(a, payment) &&
-        matchesConnectivity(a, connectivityFilter) &&
-        matchesSearch(a, normalizedQuery)
-    );
-    const counts: Record<DomainFilter, number> = {
-      all: base.length,
-      finance: 0,
-      devops: 0,
-      commerce: 0,
-      research: 0,
-      enterprise: 0,
-      security: 0,
-      travel: 0,
-      data: 0,
-    };
-    for (const a of base) {
-      counts[a.category] += 1;
-    }
-    return counts;
-  }, [effectiveAgents, tier, payment, connectivityFilter, normalizedQuery]);
-
-  const tierCounts = useMemo(() => {
-    const base = effectiveAgents.filter(
-      (a) =>
-        (domain === "all" || a.category === domain) &&
-        matchesPayment(a, payment) &&
-        matchesConnectivity(a, connectivityFilter) &&
-        matchesSearch(a, normalizedQuery)
-    );
-    const counts: Record<TierFilter, number> = {
-      all: base.length,
-      L2: 0,
-      L1: 0,
-      L0: 0,
-    };
-    for (const a of base) {
-      counts[a.verificationTier] += 1;
-    }
-    return counts;
-  }, [effectiveAgents, domain, payment, connectivityFilter, normalizedQuery]);
-
-  const paymentCounts = useMemo(() => {
-    const base = effectiveAgents.filter(
-      (a) =>
-        (domain === "all" || a.category === domain) &&
-        (tier === "all" || a.verificationTier === tier) &&
-        matchesConnectivity(a, connectivityFilter) &&
-        matchesSearch(a, normalizedQuery)
-    );
-    const counts: Record<PaymentFilter, number> = {
-      all: base.length,
-      x402: 0,
-      ap2: 0,
-      free: 0,
-    };
-    for (const a of base) {
-      if (a.payment.supportsX402) counts.x402 += 1;
-      if (a.payment.supportsAP2) counts.ap2 += 1;
-      if (
-        a.payment.pricingModel === "free" ||
-        a.payment.pricePerTaskUsd === 0
-      ) {
-        counts.free += 1;
-      }
-    }
-    return counts;
-  }, [effectiveAgents, domain, tier, connectivityFilter, normalizedQuery]);
 
   const filteredAgents = useMemo(() => {
     const matched = effectiveAgents.filter(
@@ -890,6 +672,18 @@ export function LeaderboardWorkbench({
         matchesConnectivity(a, connectivityFilter) &&
         matchesSearch(a, normalizedQuery)
     );
+
+    if (sortBy === "uptime") {
+      const factor = sortDirection === "asc" ? 1 : -1;
+      return [...matched].sort((a, b) => {
+        const diff = getAgentReliabilityPct(a) - getAgentReliabilityPct(b);
+        if (diff !== 0) return diff * factor;
+        const scoreDiff = b.compositeScore - a.compositeScore;
+        if (scoreDiff !== 0) return scoreDiff;
+        return a.slug.localeCompare(b.slug);
+      });
+    }
+
     return sortAgents(matched, sortBy, sortDirection);
   }, [
     effectiveAgents,
@@ -910,12 +704,13 @@ export function LeaderboardWorkbench({
     return map;
   }, [effectiveAgents]);
 
+  const extraFilterCount =
+    (connectivityFilter !== "all" ? 1 : 0) +
+    (tier !== "all" ? 1 : 0) +
+    (payment !== "all" ? 1 : 0);
+
   const hasActiveFilters =
-    domain !== "all" ||
-    tier !== "all" ||
-    payment !== "all" ||
-    connectivityFilter !== "all" ||
-    normalizedQuery.length > 0;
+    domain !== "all" || extraFilterCount > 0 || normalizedQuery.length > 0;
 
   const handleSortClick = (field: SortField): void => {
     if (sortBy === field) {
@@ -946,15 +741,20 @@ export function LeaderboardWorkbench({
     });
   };
 
-  const handleCopyCardUrl = (slug: string, cardUrl: string): void => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(cardUrl).then(() => {
-        setCopiedSlug(slug);
-        window.setTimeout(() => {
-          setCopiedSlug((curr) => (curr === slug ? null : curr));
-        }, 1600);
-      });
+  const handleRowNavigate = (
+    event: MouseEvent<HTMLElement>,
+    href: string
+  ): void => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("a, button, input")) return;
+    if (typeof window !== "undefined" && window.getSelection()?.toString()) {
+      return;
     }
+    if (event.metaKey || event.ctrlKey) {
+      window.open(href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    window.location.assign(href);
   };
 
   const handleExportCsv = (): void => {
@@ -1013,8 +813,13 @@ export function LeaderboardWorkbench({
         .map(escapeCsvCell)
         .join(",")
     );
-    const csv = [attributionHeader, columns.join(","), ...rows].join("\n") + "\n";
-    triggerBrowserDownload(csv, "a2abench-leaderboard.csv", "text/csv;charset=utf-8");
+    const csv =
+      [attributionHeader, columns.join(","), ...rows].join("\n") + "\n";
+    triggerBrowserDownload(
+      csv,
+      "a2abench-leaderboard.csv",
+      "text/csv;charset=utf-8"
+    );
   };
 
   const handleExportJson = (): void => {
@@ -1040,113 +845,51 @@ export function LeaderboardWorkbench({
     );
   };
 
-  const showingLabel = messages.filters.showingCount
-    .replace("{count}", String(filteredAgents.length))
-    .replace("{total}", String(effectiveAgents.length));
-
-  const getConnectivityShortLabel = (status: ConnectivityStatus): string => {
-    switch (status) {
-      case "online_executable":
-        return extra.connExecutableShort;
-      case "online_auth_gated":
-        return extra.connAuthShort;
-      case "online_x402_gated":
-        return extra.connX402Short;
-      case "degraded":
-        return extra.connDegradedShort;
-      case "unreachable":
-        return extra.connUnreachableShort;
-      case "card_only_discovery":
-      default:
-        return extra.connDiscoveryShort;
-    }
+  const getAriaSort = (
+    field: SortField
+  ): "ascending" | "descending" | "none" => {
+    if (sortBy !== field) return "none";
+    return sortDirection === "asc" ? "ascending" : "descending";
   };
 
-  const renderConnectivityMeta = (agent: A2AAgentRecord) => {
-    const status = resolveConnectivityStatus(agent);
-    const shortLabel = getConnectivityShortLabel(status);
-    const protoVer = formatShortProtocolVersion(
-      agent.connectivity?.negotiatedProtocolVersion || agent.protocolVersion
-    );
-    const hasDrift = Boolean(agent.reliability?.schemaDriftDetected);
-
+  const renderSortableHeader = (field: SortField, label: string) => {
+    const active = sortBy === field;
     return (
-      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-medium leading-none ${connectivityBadgeClass(
-            status
-          )}`}
-        >
-          <span
+      <button
+        type="button"
+        onClick={() => handleSortClick(field)}
+        className={`group/sort inline-flex cursor-pointer items-center justify-end gap-1 whitespace-nowrap transition-colors focus-visible:outline-none ${
+          active
+            ? "font-semibold text-[var(--text-primary)]"
+            : "font-medium text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+        }`}
+      >
+        <span>{label}</span>
+        {active ? (
+          sortDirection === "asc" ? (
+            <ArrowUp aria-hidden="true" className="h-3 w-3 shrink-0" />
+          ) : (
+            <ArrowDown aria-hidden="true" className="h-3 w-3 shrink-0" />
+          )
+        ) : (
+          <ArrowUpDown
             aria-hidden="true"
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${connectivityDotClass(
-              status
-            )}`}
+            className="h-3 w-3 shrink-0 opacity-45 transition-opacity group-hover/sort:opacity-90"
           />
-          <span>{shortLabel}</span>
-        </span>
-        <span
-          dir="ltr"
-          className="ltr-isolate font-mono text-[11px] font-normal text-[var(--text-tertiary)]"
-        >
-          A2A {protoVer}
-        </span>
-        {hasDrift && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--warn-bg)] px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-[var(--warn-fg)]">
-            {extra.driftBadge}
-          </span>
         )}
-      </div>
+      </button>
     );
   };
-
-  const renderTierCell = (verificationTier: VerificationTier) => {
-    if (verificationTier === "L2") {
-      return (
-        <span
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)] whitespace-nowrap"
-          title={messages.tiers.L2Desc}
-        >
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pass-dot)]"
-          />
-          <span>{messages.tiers.L2}</span>
-        </span>
-      );
-    }
-    return (
-      <span
-        className="text-[13px] font-normal text-[var(--text-tertiary)] whitespace-nowrap"
-        title={
-          verificationTier === "L1"
-            ? messages.tiers.L1Desc
-            : messages.tiers.L0Desc
-        }
-      >
-        {messages.tiers[verificationTier]}
-      </span>
-    );
-  };
-
-  const renderScoreAndGrade = (agent: A2AAgentRecord) => (
-    <div className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span className="num-tabular text-[16px] font-semibold text-[var(--text-primary)]">
-        {agent.compositeScore.toFixed(1)}
-      </span>
-      <span
-        className={`inline-flex min-w-[26px] items-center justify-center rounded-md px-1.5 py-0.5 text-[11.5px] font-medium leading-none ${gradeBadgeClass(
-          agent.grade
-        )}`}
-      >
-        {agent.grade}
-      </span>
-    </div>
-  );
 
   const renderCompareCheckbox = (agent: A2AAgentRecord) => {
     const isChecked = selectedSlugs.includes(agent.slug);
     const isDisabled = !isChecked && selectedSlugs.length >= MAX_COMPARE;
+    const visibilityClass = isChecked
+      ? "opacity-100"
+      : selectedSlugs.length > 0
+        ? "opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
+        : "opacity-45 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100";
+
     return (
       <button
         type="button"
@@ -1158,32 +901,45 @@ export function LeaderboardWorkbench({
             : `${extra.selectForCompare}: ${agent.name}`
         }
         disabled={isDisabled}
-        onClick={() => toggleCompare(agent.slug)}
-        className={`inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleCompare(agent.slug);
+        }}
+        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${visibilityClass} ${
           isChecked
             ? "cursor-pointer border-[var(--brand-yellow)] bg-[var(--brand-yellow)] text-[var(--on-brand)]"
             : isDisabled
-              ? "cursor-not-allowed border-[var(--border-hairline)] bg-[var(--bg-subtle)] opacity-45"
-              : "cursor-pointer border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--text-primary)]"
+              ? "cursor-not-allowed border-[var(--border-hairline)] bg-[var(--bg-subtle)] opacity-35"
+              : "cursor-pointer border-[var(--border-strong)] bg-transparent hover:border-[var(--text-primary)]"
         }`}
       >
-        {isChecked && <Check className="h-3 w-3" strokeWidth={3} />}
+        {isChecked && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
       </button>
     );
   };
 
-  const viewPresets: ReadonlyArray<{ id: ViewPreset; label: string }> = [
-    { id: "overview", label: messages.filters.presetOverview },
-    { id: "performance", label: messages.filters.presetPerformance },
-    { id: "security", label: messages.filters.presetSecurity },
-    { id: "payments", label: messages.filters.presetPayments },
+  const tierOptions: readonly TierFilter[] = hasL0Agents
+    ? (["all", "L2", "L1", "L0"] as const)
+    : (["all", "L2", "L1"] as const);
+
+  const connectivityOptions: ReadonlyArray<{
+    id: ConnectivityFilter;
+    label: string;
+  }> = [
+    { id: "all", label: extra.allShort },
+    { id: "executable", label: extra.connExecutable },
+    { id: "gated", label: extra.connGatedGroup },
+    { id: "discovery", label: extra.connDiscovery },
+    ...(auditSummary.issuesCount > 0
+      ? [{ id: "issues" as const, label: extra.connIssuesGroup }]
+      : []),
   ];
 
-  const sortOptions: ReadonlyArray<{ id: SortField; label: string }> = [
-    { id: "score", label: messages.filters.sortScore },
-    { id: "latency", label: messages.filters.sortLatency },
-    { id: "uptime", label: messages.filters.sortUptime },
-    { id: "payment", label: messages.filters.sortPayment },
+  const paymentOptions: ReadonlyArray<{ id: PaymentFilter; label: string }> = [
+    { id: "all", label: extra.allShort },
+    { id: "x402", label: "x402" },
+    { id: "ap2", label: "AP2" },
+    { id: "free", label: extra.freeShort },
   ];
 
   const compareHref = localizePath(
@@ -1191,287 +947,165 @@ export function LeaderboardWorkbench({
     `/compare?ids=${selectedSlugs.join(",")}`
   );
 
+  const chipClass = (active: boolean): string =>
+    `cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-strong)] ${
+      active
+        ? "bg-[var(--text-primary)] font-medium text-[var(--bg-surface)]"
+        : "font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+    }`;
+
   return (
     <section
       aria-label={messages.nav.leaderboard}
-      className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14"
+      className="w-full pt-8 sm:pt-10"
     >
-      {/* Calm Compact Weekly Live Audit & Connectivity Status Strip */}
-      <div
-        role="region"
-        aria-label={extra.weeklyAuditTitle}
-        className="mb-4 rounded-2xl border border-[var(--border-hairline)] bg-[#F5F5F7] px-4 py-3.5 sm:px-5 dark:bg-[#1C1C1E]"
-      >
-        <div className="flex flex-col gap-3">
-          {/* Top line: Week + Verified UTC + Automated Schedule + Agent Markdown / JSON links */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px]">
-              <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
-                <span
-                  aria-hidden="true"
-                  className="relative flex h-2 w-2 shrink-0"
-                >
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pass-dot)] opacity-45" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--pass-dot)]" />
-                </span>
-                <span>{extra.weeklyAuditTitle}</span>
-              </span>
+      {/* Calm 1-Row Open Toolbar (No outer box, zero dropdowns) */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {/* Domain Tabs — quiet direct-click text tabs; count ONLY on All */}
+        <div
+          role="group"
+          aria-label={messages.filters.domainLabel}
+          className="flex items-center gap-0.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:pb-0"
+        >
+          <button
+            type="button"
+            aria-pressed={domain === "all"}
+            onClick={() => setDomain("all")}
+            className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-[13.5px] transition-colors focus-visible:outline-none ${
+              domain === "all"
+                ? "bg-[var(--text-primary)] font-medium text-[var(--bg-surface)]"
+                : "font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <span>{extra.allShort}</span>
+            <span
+              dir="ltr"
+              className={`ltr-isolate num-tabular ms-1 text-[12px] font-light ${
+                domain === "all" ? "opacity-75" : "text-[var(--text-tertiary)]"
+              }`}
+            >
+              ({effectiveAgents.length})
+            </span>
+          </button>
 
+          {CATEGORIES.map((category) => {
+            const active = domain === category;
+            return (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setDomain(active ? "all" : category)}
+                className={`cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13.5px] transition-colors focus-visible:outline-none ${
+                  active
+                    ? "bg-[var(--text-primary)] font-medium text-[var(--bg-surface)]"
+                    : "font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {messages.categories[category]}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact Hairline Search + Quiet Filters Toggle */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative flex-1 sm:w-48 lg:w-52 lg:flex-none">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-tertiary)]"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={extra.searchShort}
+              aria-label={messages.filters.searchPlaceholder}
+              className="w-full rounded-full border border-[var(--border-hairline)] bg-transparent py-1.5 ps-8 pe-7 text-[13px] font-normal text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] transition-colors focus:border-[var(--border-strong)] focus:bg-[var(--bg-surface)] focus:outline-none"
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label={extra.clear}
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="leaderboard-filter-panel"
+            onClick={() => setFiltersOpen((prev) => !prev)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] transition-colors focus-visible:outline-none ${
+              filtersOpen || extraFilterCount > 0
+                ? "border-[var(--border-strong)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
+                : "border-[var(--border-hairline)] bg-transparent font-normal text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <SlidersHorizontal
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0"
+            />
+            <span>{extra.filtersBtn}</span>
+            {extraFilterCount > 0 && (
               <span
                 dir="ltr"
-                className="ltr-isolate num-tabular rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11.5px] font-medium leading-none text-[var(--text-primary)]"
+                className="ltr-isolate num-tabular inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--brand-yellow)] px-1 text-[11px] font-semibold leading-none text-[var(--on-brand)]"
               >
-                {auditSummary.weekLabel}
+                {extraFilterCount}
               </span>
-
-              {auditPersisted && (
-                <span className="rounded-md bg-[var(--pass-bg)] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[var(--pass-fg)]">
-                  {extra.liveD1}
-                </span>
-              )}
-
-              <span
-                aria-hidden="true"
-                className="font-extralight text-[var(--border-strong)]"
-              >
-                ·
-              </span>
-
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
-                <span>{extra.verifiedAt}</span>
-                <span
-                  dir="ltr"
-                  className="ltr-isolate num-tabular font-mono text-[11.5px] text-[var(--text-primary)]"
-                >
-                  {formatAuditUtcTimestamp(auditSummary.completedAt)}
-                </span>
-              </span>
-
-              <span
-                aria-hidden="true"
-                className="hidden font-extralight text-[var(--border-strong)] lg:inline"
-              >
-                ·
-              </span>
-
-              <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-2.5 py-0.5 text-[11.5px] font-normal text-[var(--text-secondary)]">
-                {extra.scheduleBadge}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <a
-                href="/audits/weekly.md"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
-              >
-                <span>{extra.auditMarkdownLink}</span>
-                <ArrowUpRight
-                  aria-hidden="true"
-                  className="h-3 w-3 text-[var(--text-tertiary)]"
-                />
-              </a>
-              <a
-                href="/api/v1/audits/weekly"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-              >
-                <span dir="ltr" className="ltr-isolate font-mono">
-                  {extra.auditJsonLink}
-                </span>
-                <ArrowUpRight
-                  aria-hidden="true"
-                  className="h-3 w-3 text-[var(--text-tertiary)]"
-                />
-              </a>
-            </div>
-          </div>
-
-          {/* Bottom line: Direct-click connectivity filter pills + Avg Reliability & Schema Drift */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--border-hairline)] pt-2.5">
-            <div
-              role="group"
-              aria-label={extra.weeklyAuditTitle}
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {(
-                [
-                  {
-                    id: "executable" as const,
-                    label: extra.connExecutable,
-                    count: auditSummary.executableCount,
-                    dot: "bg-[var(--pass-dot)]",
-                  },
-                  {
-                    id: "gated" as const,
-                    label: extra.connGatedGroup,
-                    count: auditSummary.gatedCount,
-                    dot: "bg-[var(--warn-fg)]",
-                  },
-                  {
-                    id: "discovery" as const,
-                    label: extra.connDiscovery,
-                    count: auditSummary.discoveryCount,
-                    dot: "bg-[var(--text-tertiary)]",
-                  },
-                  ...(auditSummary.issuesCount > 0
-                    ? [
-                        {
-                          id: "issues" as const,
-                          label: extra.connIssuesGroup,
-                          count: auditSummary.issuesCount,
-                          dot: "bg-[var(--fail-fg)]",
-                        },
-                      ]
-                    : []),
-                ]
-              ).map((pill) => {
-                const active = connectivityFilter === pill.id;
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setConnectivityFilter(active ? "all" : pill.id)
-                    }
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition-colors ${
-                      active
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] font-medium text-[var(--bg-surface)]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-surface)] font-normal text-[var(--text-body)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                    } ${!active && pill.count === 0 ? "opacity-55" : ""}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        active ? "bg-[var(--brand-yellow)]" : pill.dot
-                      }`}
-                    />
-                    <span>{pill.label}</span>
-                    <span
-                      dir="ltr"
-                      className={`num-tabular ltr-isolate text-[11.5px] font-light ${
-                        active ? "opacity-80" : "text-[var(--text-tertiary)]"
-                      }`}
-                    >
-                      {pill.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--text-secondary)]">
-              <span className="inline-flex items-center gap-1.5">
-                <span>{extra.avgReliability}</span>
-                <span
-                  dir="ltr"
-                  className="ltr-isolate num-tabular font-semibold text-[var(--text-primary)]"
-                >
-                  {auditSummary.avgReliabilityPct.toFixed(1)}%
-                </span>
-              </span>
-
-              <span
-                aria-hidden="true"
-                className="font-extralight text-[var(--border-strong)]"
-              >
-                |
-              </span>
-
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                    auditSummary.schemaDriftCount > 0
-                      ? "bg-[var(--warn-fg)]"
-                      : "bg-[var(--pass-dot)]"
-                  }`}
-                />
-                <span>{extra.schemaDrifts}</span>
-                <span
-                  dir="ltr"
-                  className={`ltr-isolate num-tabular font-semibold ${
-                    auditSummary.schemaDriftCount > 0
-                      ? "text-[var(--warn-fg)]"
-                      : "text-[var(--text-primary)]"
-                  }`}
-                >
-                  {auditSummary.schemaDriftCount}
-                </span>
-              </span>
-            </div>
-          </div>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* E-Commerce 3-Row Direct-Click Faceted Filter Shelf (Zero Dropdowns!) */}
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
-        <div className="divide-y divide-[var(--border-hairline)]">
-          {/* Row 1: Domain Facets */}
-          <div className="flex flex-col gap-2.5 pb-4 sm:flex-row sm:items-start sm:gap-4">
-            <span className="shrink-0 pt-1.5 text-start text-[12.5px] font-medium text-[var(--text-secondary)] sm:w-28">
-              {messages.filters.domainLabel}
-            </span>
-            <div
-              role="group"
-              aria-label={messages.filters.domainLabel}
-              className="flex flex-wrap items-center gap-1"
-            >
-              <button
-                type="button"
-                aria-pressed={domain === "all"}
-                onClick={() => setDomain("all")}
-                className={`facet-chip cursor-pointer ${
-                  domain === "all" ? "facet-chip-active" : ""
-                }`}
+      {/* Collapsible Filter Panel (Closed by default, direct-click chips only) */}
+      {filtersOpen && (
+        <div
+          id="leaderboard-filter-panel"
+          role="region"
+          aria-label={extra.filtersBtn}
+          className="mt-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4"
+        >
+          <div className="flex flex-col gap-3">
+            {/* Connectivity */}
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+              <span className="shrink-0 text-[12px] font-medium text-[var(--text-tertiary)] sm:w-24">
+                {extra.connectivityLabel}
+              </span>
+              <div
+                role="group"
+                aria-label={extra.connectivityLabel}
+                className="flex flex-wrap items-center gap-1"
               >
-                <span>{messages.filters.allDomains}</span>
-                <span
-                  className={`num-tabular ms-1 text-[12px] font-light ${
-                    domain === "all"
-                      ? "opacity-75"
-                      : "text-[var(--text-tertiary)]"
-                  }`}
-                >
-                  ({domainCounts.all})
-                </span>
-              </button>
-
-              {CATEGORIES.map((category) => {
-                const active = domain === category;
-                const count = domainCounts[category];
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setDomain(active ? "all" : category)}
-                    className={`facet-chip cursor-pointer ${
-                      active ? "facet-chip-active" : ""
-                    } ${!active && count === 0 ? "opacity-50" : ""}`}
-                  >
-                    <span>{messages.categories[category]}</span>
-                    <span
-                      className={`num-tabular ms-1 text-[12px] font-light ${
-                        active ? "opacity-75" : "text-[var(--text-tertiary)]"
-                      }`}
+                {connectivityOptions.map((opt) => {
+                  const active = connectivityFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setConnectivityFilter(
+                          opt.id === "all" ? "all" : active ? "all" : opt.id
+                        )
+                      }
+                      className={chipClass(active)}
                     >
-                      ({count})
-                    </span>
-                  </button>
-                );
-              })}
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          {/* Row 2: Verification Tier + A2A Payments Facets */}
-          <div className="flex flex-col gap-4 py-4 lg:flex-row lg:items-center lg:gap-6">
             {/* Verification Tier */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-              <span className="shrink-0 text-start text-[12.5px] font-medium text-[var(--text-secondary)] sm:w-28">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+              <span className="shrink-0 text-[12px] font-medium text-[var(--text-tertiary)] sm:w-24">
                 {messages.filters.tierLabel}
               </span>
               <div
@@ -1479,67 +1113,38 @@ export function LeaderboardWorkbench({
                 aria-label={messages.filters.tierLabel}
                 className="flex flex-wrap items-center gap-1"
               >
-                <button
-                  type="button"
-                  aria-pressed={tier === "all"}
-                  onClick={() => setTier("all")}
-                  className={`facet-chip cursor-pointer ${
-                    tier === "all" ? "facet-chip-active" : ""
-                  }`}
-                >
-                  <span>{messages.filters.allTiers}</span>
-                  <span
-                    className={`num-tabular ms-1 text-[12px] font-light ${
-                      tier === "all"
-                        ? "opacity-75"
-                        : "text-[var(--text-tertiary)]"
-                    }`}
-                  >
-                    ({tierCounts.all})
-                  </span>
-                </button>
-
-                {TIERS.map((tierOption) => {
-                  const active = tier === tierOption;
-                  const count = tierCounts[tierOption];
+                {tierOptions.map((opt) => {
+                  const active = tier === opt;
+                  const label = opt === "all" ? extra.allShort : opt;
+                  const tooltip =
+                    opt === "L2"
+                      ? messages.tiers.L2Desc
+                      : opt === "L1"
+                        ? messages.tiers.L1Desc
+                        : opt === "L0"
+                          ? messages.tiers.L0Desc
+                          : undefined;
                   return (
                     <button
-                      key={tierOption}
+                      key={opt}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setTier(active ? "all" : tierOption)}
-                      className={`facet-chip inline-flex cursor-pointer items-center gap-1.5 ${
-                        active ? "facet-chip-active" : ""
-                      } ${!active && count === 0 ? "opacity-50" : ""}`}
+                      title={tooltip}
+                      onClick={() =>
+                        setTier(opt === "all" ? "all" : active ? "all" : opt)
+                      }
+                      className={chipClass(active)}
                     >
-                      {tierOption === "L2" && (
-                        <span
-                          aria-hidden="true"
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pass-dot)]"
-                        />
-                      )}
-                      <span>{messages.tiers[tierOption]}</span>
-                      <span
-                        className={`num-tabular text-[12px] font-light ${
-                          active ? "opacity-75" : "text-[var(--text-tertiary)]"
-                        }`}
-                      >
-                        ({count})
-                      </span>
+                      {label}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div
-              aria-hidden="true"
-              className="hidden h-5 w-px shrink-0 bg-[var(--border-hairline)] lg:block"
-            />
-
-            {/* A2A Payments */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-              <span className="shrink-0 text-start text-[12.5px] font-medium text-[var(--text-secondary)] sm:w-28 lg:w-auto">
+            {/* Payment */}
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+              <span className="shrink-0 text-[12px] font-medium text-[var(--text-tertiary)] sm:w-24">
                 {messages.filters.paymentLabel}
               </span>
               <div
@@ -1547,290 +1152,150 @@ export function LeaderboardWorkbench({
                 aria-label={messages.filters.paymentLabel}
                 className="flex flex-wrap items-center gap-1"
               >
-                {(
-                  [
-                    { id: "all", label: messages.filters.allPayments },
-                    { id: "x402", label: messages.filters.x402Only },
-                    { id: "ap2", label: messages.filters.ap2Only },
-                    { id: "free", label: messages.filters.freeOnly },
-                  ] as const
-                ).map((option) => {
-                  const active = payment === option.id;
-                  const count = paymentCounts[option.id];
+                {paymentOptions.map((opt) => {
+                  const active = payment === opt.id;
                   return (
                     <button
-                      key={option.id}
+                      key={opt.id}
                       type="button"
                       aria-pressed={active}
                       onClick={() =>
                         setPayment(
-                          option.id === "all"
-                            ? "all"
-                            : active
-                              ? "all"
-                              : option.id
+                          opt.id === "all" ? "all" : active ? "all" : opt.id
                         )
                       }
-                      className={`facet-chip cursor-pointer ${
-                        active ? "facet-chip-active" : ""
-                      } ${!active && count === 0 ? "opacity-50" : ""}`}
+                      className={chipClass(active)}
                     >
-                      <span>{option.label}</span>
-                      <span
-                        className={`num-tabular ms-1 text-[12px] font-light ${
-                          active ? "opacity-75" : "text-[var(--text-tertiary)]"
-                        }`}
-                      >
-                        ({count})
-                      </span>
+                      {opt.label}
                     </button>
                   );
                 })}
               </div>
             </div>
-          </div>
 
-          {/* Row 3: View Preset Segmented Control + Direct-Click Sort + Search + Export */}
-          <div className="flex flex-col gap-4 pt-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex flex-wrap items-center gap-4">
-              {/* 4 Direct-Click View Presets (Apple Native Segmented Control) */}
-              <div
-                role="tablist"
-                aria-label={messages.filters.viewPresetLabel}
-                className="apple-segmented inline-flex flex-wrap items-center gap-0.5"
-              >
-                {viewPresets.map((preset) => {
-                  const active = viewPreset === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setViewPreset(preset.id)}
-                      className={`cursor-pointer rounded-[7px] px-3 py-1.5 text-[13px] transition-all ${
-                        active
-                          ? "bg-[var(--bg-surface)] font-medium text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
-                          : "font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Direct-Click Sort Strip */}
-              <div
-                role="group"
-                aria-label={messages.filters.sortLabel}
-                className="flex flex-wrap items-center gap-1"
-              >
-                <span className="me-1 text-[12px] font-medium text-[var(--text-tertiary)]">
-                  {messages.filters.sortLabel}:
+            {/* Quiet Export Links + Reset */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3 text-[12.5px]">
+              <div className="flex flex-wrap items-center gap-2.5 text-[var(--text-secondary)]">
+                <span className="text-[12px] font-medium text-[var(--text-tertiary)]">
+                  {extra.exportLabel}
                 </span>
-                {sortOptions.map((option) => {
-                  const active = sortBy === option.id;
-                  const displayDir: SortDirection = active
-                    ? sortDirection
-                    : option.id === "latency"
-                      ? "asc"
-                      : "desc";
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => handleSortClick(option.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] transition-colors ${
-                        active
-                          ? "bg-[var(--bg-subtle)] font-medium text-[var(--text-primary)]"
-                          : "font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/60 hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      <span>{option.label}</span>
-                      {displayDir === "asc" ? (
-                        <ArrowUp
-                          aria-hidden="true"
-                          className={`h-3 w-3 ${
-                            active
-                              ? "text-[var(--text-primary)]"
-                              : "text-[var(--text-tertiary)]"
-                          }`}
-                        />
-                      ) : (
-                        <ArrowDown
-                          aria-hidden="true"
-                          className={`h-3 w-3 ${
-                            active
-                              ? "text-[var(--text-primary)]"
-                              : "text-[var(--text-tertiary)]"
-                          }`}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Search + CSV / JSON Export */}
-            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-              <div className="relative min-w-[200px] flex-1 sm:w-56 xl:w-60">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-tertiary)]"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={messages.filters.searchPlaceholder}
-                  aria-label={messages.filters.searchPlaceholder}
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] py-1.5 ps-8 pe-7 text-[13px] font-normal text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] transition-colors focus:border-[var(--border-strong)] focus:bg-[var(--bg-surface)] focus:outline-none"
-                />
-                {searchQuery.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    aria-label={extra.clear}
-                    className="absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
+                >
+                  CSV
+                </button>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
+                >
+                  JSON
+                </button>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">
+                  ·
+                </span>
+                <a
+                  href="/audits/weekly.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span>{extra.weeklyMd}</span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="h-3 w-3 rtl:-scale-x-100"
+                  />
+                </a>
               </div>
 
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                className="btn-subtle inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-[12.5px]"
-              >
-                <Download aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>{messages.filters.exportCsv}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportJson}
-                className="btn-subtle inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-[12.5px]"
-              >
-                <Download aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>{messages.filters.exportJson}</span>
-              </button>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <RotateCcw aria-hidden="true" className="h-3 w-3" />
+                  <span>{extra.resetShort}</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Active Filter Tags Summary Bar + Showing Count */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[13px] font-normal text-[var(--text-secondary)]">
-            {showingLabel}
-          </p>
-
-          {hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {domain !== "all" && (
-                <button
-                  type="button"
-                  onClick={() => setDomain("all")}
-                  aria-label={`${extra.removeFilter}: ${messages.categories[domain]}`}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-body)] hover:text-[var(--text-primary)]"
-                >
-                  <span>{messages.categories[domain]}</span>
-                  <X className="h-3 w-3 text-[var(--text-tertiary)]" />
-                </button>
-              )}
-
-              {tier !== "all" && (
-                <button
-                  type="button"
-                  onClick={() => setTier("all")}
-                  aria-label={`${extra.removeFilter}: ${messages.tiers[tier]}`}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-body)] hover:text-[var(--text-primary)]"
-                >
-                  <span>{messages.tiers[tier]}</span>
-                  <X className="h-3 w-3 text-[var(--text-tertiary)]" />
-                </button>
-              )}
-
-              {payment !== "all" && (
-                <button
-                  type="button"
-                  onClick={() => setPayment("all")}
-                  aria-label={`${extra.removeFilter}: ${payment}`}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-body)] hover:text-[var(--text-primary)]"
-                >
-                  <span>
-                    {payment === "x402"
-                      ? messages.filters.x402Only
-                      : payment === "ap2"
-                        ? messages.filters.ap2Only
-                        : messages.filters.freeOnly}
-                  </span>
-                  <X className="h-3 w-3 text-[var(--text-tertiary)]" />
-                </button>
-              )}
-
-              {connectivityFilter !== "all" && (
-                <button
-                  type="button"
-                  onClick={() => setConnectivityFilter("all")}
-                  aria-label={`${extra.removeFilter}: ${connectivityFilter}`}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-body)] hover:text-[var(--text-primary)]"
-                >
-                  <span>
-                    {connectivityFilter === "executable"
-                      ? extra.connExecutable
-                      : connectivityFilter === "gated"
-                        ? extra.connGatedGroup
-                        : connectivityFilter === "discovery"
-                          ? extra.connDiscovery
-                          : extra.connIssuesGroup}
-                  </span>
-                  <X className="h-3 w-3 text-[var(--text-tertiary)]" />
-                </button>
-              )}
-
-              {normalizedQuery.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label={`${extra.removeFilter}: ${searchQuery}`}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-body)] hover:text-[var(--text-primary)]"
-                >
-                  <span>&ldquo;{searchQuery.trim()}&rdquo;</span>
-                  <X className="h-3 w-3 text-[var(--text-tertiary)]" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+      {/* Single Calm Editorial Live-Audit Whisper Line + Active Count / Reset */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--text-tertiary)]">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pass-dot)]"
+          />
+          <span>
+            <span dir="ltr" className="ltr-isolate num-tabular">
+              {auditSummary.weekLabel}
+            </span>{" "}
+            {extra.liveAudit}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <span dir="ltr" className="ltr-isolate num-tabular">
+              {auditSummary.executableCount}/{auditSummary.totalCount}
+            </span>{" "}
+            {extra.onlineExecutableShort}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {extra.reliabilityShort}{" "}
+            <span dir="ltr" className="ltr-isolate num-tabular">
+              {formatPctCompact(auditSummary.avgReliabilityPct)}%
+            </span>
+          </span>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/audits/weekly.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-0.5 text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
+          >
+            <span>{extra.weeklyReportLink}</span>
+            <ArrowUpRight
+              aria-hidden="true"
+              className="h-3 w-3 rtl:-scale-x-100"
+            />
+          </a>
+        </p>
 
         {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
-          >
-            <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>{messages.filters.resetFilters}</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <span dir="ltr" className="ltr-isolate num-tabular">
+              {filteredAgents.length}/{effectiveAgents.length}
+            </span>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="cursor-pointer text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
+            >
+              {extra.resetShort}
+            </button>
+          </div>
         )}
       </div>
 
       {/* Empty State */}
       {filteredAgents.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-16 text-center">
+        <div className="mt-6 border-t border-[var(--border-hairline)] py-20 text-center">
           <p className="text-[15px] font-normal text-[var(--text-secondary)]">
             {messages.table.noResults}
           </p>
           <button
             type="button"
             onClick={handleResetFilters}
-            className="btn-subtle mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-[13px]"
+            className="btn-subtle mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px]"
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             <span>{messages.filters.resetFilters}</span>
@@ -1838,410 +1303,176 @@ export function LeaderboardWorkbench({
         </div>
       ) : (
         <>
-          {/* Desktop Table (hidden md:block) — 72px generous rows */}
-          <div className="mt-4 hidden overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] md:block">
+          {/* Desktop 5-Column Minimalist Table (hidden md:block) */}
+          <div className="mt-3 hidden md:block">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-start">
                 <thead>
-                  <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 text-[12px] font-medium text-[var(--text-secondary)]">
-                    <th scope="col" className="w-12 py-3.5 ps-5 pe-2 text-start">
-                      <span className="sr-only">{messages.table.compare}</span>
+                  <tr className="border-b border-[var(--border-hairline)] text-[12px] text-[var(--text-tertiary)]">
+                    <th
+                      scope="col"
+                      className="w-20 py-3 ps-2 pe-3 text-start font-medium"
+                    >
+                      <span className="ps-6">{messages.table.rank}</span>
                     </th>
-                    <th scope="col" className="w-14 px-2 py-3.5 text-start">
-                      {messages.table.rank}
-                    </th>
-                    <th scope="col" className="px-4 py-3.5 text-start">
+                    <th
+                      scope="col"
+                      className="py-3 pe-6 text-start font-medium"
+                    >
                       {messages.table.agent}
                     </th>
-                    <th scope="col" className="px-4 py-3.5 text-start">
-                      {messages.table.score}
+                    <th
+                      scope="col"
+                      aria-sort={getAriaSort("score")}
+                      className="w-32 px-4 py-3 text-end font-medium"
+                    >
+                      {renderSortableHeader("score", messages.table.score)}
                     </th>
-
-                    {viewPreset === "overview" && (
-                      <>
-                        <th scope="col" className="px-4 py-3.5 text-start">
-                          {messages.table.tier}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.latency}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.uptime}
-                        </th>
-                        <th scope="col" className="py-3.5 ps-4 pe-5 text-start">
-                          {messages.table.payments}
-                        </th>
-                      </>
-                    )}
-
-                    {viewPreset === "performance" && (
-                      <>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {extra.p50}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.latency}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {extra.p99}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.uptime}
-                        </th>
-                        <th scope="col" className="py-3.5 ps-4 pe-5 text-start">
-                          {extra.transports}
-                        </th>
-                      </>
-                    )}
-
-                    {viewPreset === "security" && (
-                      <>
-                        <th scope="col" className="px-4 py-3.5 text-start">
-                          {messages.table.tier}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.security}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.protocol}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-start">
-                          {extra.auth}
-                        </th>
-                        <th scope="col" className="py-3.5 ps-4 pe-5 text-start">
-                          {extra.extCard}
-                        </th>
-                      </>
-                    )}
-
-                    {viewPreset === "payments" && (
-                      <>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.payments}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-start">
-                          x402 / AP2
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-end">
-                          {messages.table.price}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-start">
-                          {extra.rails}
-                        </th>
-                        <th scope="col" className="py-3.5 ps-4 pe-5 text-start">
-                          {extra.capsRefund}
-                        </th>
-                      </>
-                    )}
+                    <th
+                      scope="col"
+                      aria-sort={getAriaSort("latency")}
+                      className="w-32 px-4 py-3 text-end font-medium"
+                    >
+                      {renderSortableHeader("latency", messages.table.latency)}
+                    </th>
+                    <th
+                      scope="col"
+                      aria-sort={getAriaSort("uptime")}
+                      className="w-48 py-3 ps-4 pe-2 text-end font-medium"
+                    >
+                      {renderSortableHeader(
+                        "uptime",
+                        extra.colReliabilityProtocol
+                      )}
+                    </th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
                   {filteredAgents.map((agent, index) => {
                     const rankText = String(index + 1).padStart(2, "0");
                     const agentHref = localizePath(
                       locale,
                       `/agents/${agent.slug}`
                     );
-                    const isCopied = copiedSlug === agent.slug;
+                    const status = resolveConnectivityStatus(agent);
+                    const statusTooltip = getConnectivityTooltip(status, extra);
+                    const protoVer = formatShortProtocolVersion(
+                      agent.connectivity?.negotiatedProtocolVersion ||
+                        agent.protocolVersion
+                    );
+                    const reliabilityPct = getAgentReliabilityPct(agent);
+                    const protocolTag = formatProtocolTag(agent);
 
                     return (
                       <tr
                         key={agent.slug}
-                        className="group min-h-[72px] transition-colors hover:bg-[var(--bg-subtle)]/50"
+                        onClick={(e) => handleRowNavigate(e, agentHref)}
+                        className="group h-[68px] cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]/65"
                       >
-                        <td className="py-4 ps-5 pe-2 align-middle">
-                          {renderCompareCheckbox(agent)}
-                        </td>
-
-                        {/* Rank number: Apple Light 300 tabular */}
-                        <td className="px-2 py-4 align-middle">
-                          <span className="num-tabular text-[18px] font-light text-[var(--text-tertiary)]">
-                            {rankText}
-                          </span>
-                        </td>
-
-                        {/* Agent name + connectivity/version metadata + copyable card URL */}
-                        <td className="max-w-[360px] px-4 py-4 align-middle">
-                          <div className="flex flex-col gap-1.5">
-                            <div className="flex items-baseline gap-2">
-                              <a
-                                href={agentHref}
-                                className="truncate text-[15px] font-semibold text-[var(--text-primary)] underline-offset-4 hover:underline"
-                              >
-                                {agent.name}
-                              </a>
-                              <span className="hidden shrink-0 text-[12px] font-normal text-[var(--text-tertiary)] xl:inline">
-                                {messages.categories[agent.category]}
-                              </span>
-                            </div>
-
-                            {renderConnectivityMeta(agent)}
-
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                dir="ltr"
-                                className="ltr-isolate truncate font-mono text-[12px] font-normal text-[var(--text-tertiary)]"
-                              >
-                                {agent.cardUrl}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleCopyCardUrl(agent.slug, agent.cardUrl)
-                                }
-                                aria-label={
-                                  isCopied
-                                    ? messages.table.copied
-                                    : messages.table.copyCard
-                                }
-                                title={
-                                  isCopied
-                                    ? messages.table.copied
-                                    : messages.table.copyCard
-                                }
-                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-[11px] font-medium text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                              >
-                                {isCopied ? (
-                                  <>
-                                    <Check className="h-3 w-3 text-[var(--pass-fg)]" />
-                                    <span className="text-[var(--pass-fg)]">
-                                      {messages.table.copied}
-                                    </span>
-                                  </>
-                                ) : (
-                                  <Copy className="h-3 w-3 opacity-70 group-hover:opacity-100" />
-                                )}
-                              </button>
-                            </div>
+                        {/* 1. # Rank + Subtle Compare Checkbox */}
+                        <td className="py-4 ps-2 pe-3 align-middle">
+                          <div className="flex items-center gap-2.5">
+                            {renderCompareCheckbox(agent)}
+                            <span
+                              dir="ltr"
+                              className="ltr-isolate num-tabular text-[13px] font-light text-[var(--text-tertiary)]"
+                            >
+                              {rankText}
+                            </span>
                           </div>
                         </td>
 
-                        {/* Composite Score + Subtle Grade Pill */}
-                        <td className="px-4 py-4 align-middle">
-                          {renderScoreAndGrade(agent)}
+                        {/* 2. Agent (MAX 2 clean lines) */}
+                        <td className="max-w-[440px] py-4 pe-6 align-middle">
+                          <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <a
+                                href={agentHref}
+                                className="truncate text-[15px] font-semibold text-[var(--text-primary)] underline-offset-4 group-hover:underline"
+                              >
+                                {agent.name}
+                              </a>
+                              <span
+                                role="img"
+                                title={statusTooltip}
+                                aria-label={statusTooltip}
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${connectivityDotClass(
+                                  status
+                                )}`}
+                              />
+                            </div>
+
+                            <p className="truncate text-[12.5px] font-normal text-[var(--text-tertiary)]">
+                              <span>{agent.provider}</span>
+                              <span aria-hidden="true" className="mx-1.5">
+                                ·
+                              </span>
+                              <span>{messages.categories[agent.category]}</span>
+                              <span aria-hidden="true" className="mx-1.5">
+                                ·
+                              </span>
+                              <span dir="ltr" className="ltr-isolate">
+                                A2A {protoVer}
+                              </span>
+                            </p>
+                          </div>
                         </td>
 
-                        {/* Overview Columns */}
-                        {viewPreset === "overview" && (
-                          <>
-                            <td className="px-4 py-4 align-middle">
-                              {renderTierCell(agent.verificationTier)}
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span
-                                dir="ltr"
-                                className="ltr-isolate inline-flex items-baseline"
-                              >
-                                <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
-                                  {agent.p95Ms}
-                                </span>
-                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                  ms
-                                </span>
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span
-                                dir="ltr"
-                                className="ltr-isolate inline-flex items-baseline"
-                              >
-                                <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
-                                  {getAgentReliabilityPct(agent).toFixed(2)}
-                                </span>
-                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                  %
-                                </span>
-                              </span>
-                            </td>
-                            <td className="py-4 ps-4 pe-5 align-middle whitespace-nowrap">
-                              <div className="flex flex-col gap-0.5">
-                                <span className="text-[13px] font-normal text-[var(--text-body)]">
-                                  {formatPaymentSummary(agent, messages)}
-                                </span>
-                                {agent.payment.pricePerTaskUsd !== null && (
-                                  <span
-                                    dir="ltr"
-                                    className="ltr-isolate num-tabular text-[11.5px] font-light text-[var(--text-tertiary)]"
-                                  >
-                                    {formatPriceLabel(agent, messages)}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          </>
-                        )}
+                        {/* 3. Composite Score + Plain Grade */}
+                        <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
+                          <span
+                            dir="ltr"
+                            className="ltr-isolate inline-flex items-baseline justify-end gap-2"
+                          >
+                            <span className="num-tabular text-[16px] font-semibold text-[var(--text-primary)]">
+                              {agent.compositeScore.toFixed(1)}
+                            </span>
+                            <span className="inline-block w-5 text-start text-[12.5px] font-medium text-[var(--text-secondary)]">
+                              {agent.grade}
+                            </span>
+                          </span>
+                        </td>
 
-                        {/* Performance Columns */}
-                        {viewPreset === "performance" && (
-                          <>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span
-                                dir="ltr"
-                                className="ltr-isolate inline-flex items-baseline"
-                              >
-                                <span className="num-tabular text-[14px] font-normal text-[var(--text-body)]">
-                                  {agent.p50Ms}
-                                </span>
-                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                  ms
-                                </span>
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span
-                                dir="ltr"
-                                className="ltr-isolate inline-flex items-baseline"
-                              >
-                                <span className="num-tabular text-[14px] font-medium text-[var(--text-primary)]">
-                                  {agent.p95Ms}
-                                </span>
-                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                  ms
-                                </span>
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span
-                                dir="ltr"
-                                className="ltr-isolate inline-flex items-baseline"
-                              >
-                                <span className="num-tabular text-[14px] font-normal text-[var(--text-body)]">
-                                  {agent.p99Ms}
-                                </span>
-                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                  ms
-                                </span>
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span
-                                dir="ltr"
-                                className="ltr-isolate inline-flex items-baseline"
-                              >
-                                <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
-                                  {getAgentReliabilityPct(agent).toFixed(2)}
-                                </span>
-                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                  %
-                                </span>
-                              </span>
-                            </td>
-                            <td className="py-4 ps-4 pe-5 align-middle whitespace-nowrap text-[13px] font-normal text-[var(--text-body)]">
-                              <span className="ltr-isolate">
-                                {agent.transports.join(" · ")}
-                              </span>
-                            </td>
-                          </>
-                        )}
+                        {/* 4. P95 Latency */}
+                        <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
+                          <span
+                            dir="ltr"
+                            className="ltr-isolate inline-flex items-baseline justify-end"
+                          >
+                            <span className="num-tabular text-[15px] font-normal text-[var(--text-primary)]">
+                              {agent.p95Ms}
+                            </span>
+                            <span className="ms-0.5 text-[12px] font-extralight text-[var(--text-tertiary)]">
+                              ms
+                            </span>
+                          </span>
+                        </td>
 
-                        {/* Security Columns */}
-                        {viewPreset === "security" && (
-                          <>
-                            <td className="px-4 py-4 align-middle">
-                              {renderTierCell(agent.verificationTier)}
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-medium text-[var(--text-primary)]">
-                                {agent.scores.security}
+                        {/* 5. Reliability / Protocol */}
+                        <td className="py-4 ps-4 pe-2 text-end align-middle whitespace-nowrap">
+                          <div className="inline-flex items-baseline justify-end gap-2.5">
+                            {protocolTag && (
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate text-[11.5px] font-normal text-[var(--text-secondary)]"
+                              >
+                                {protocolTag}
                               </span>
-                              <span className="text-[12px] font-extralight text-[var(--text-tertiary)]">
-                                /100
+                            )}
+                            <span
+                              dir="ltr"
+                              className="ltr-isolate inline-flex items-baseline"
+                            >
+                              <span className="num-tabular text-[15px] font-normal text-[var(--text-primary)]">
+                                {formatPctCompact(reliabilityPct)}
                               </span>
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-normal text-[var(--text-body)]">
-                                {agent.scores.protocol}
+                              <span className="ms-0.5 text-[12px] font-extralight text-[var(--text-tertiary)]">
+                                %
                               </span>
-                              <span className="text-[12px] font-extralight text-[var(--text-tertiary)]">
-                                /100
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 align-middle text-[13px] font-normal text-[var(--text-body)]">
-                              <span className="ltr-isolate">
-                                {agent.authSchemes.length > 0
-                                  ? agent.authSchemes.join(" · ")
-                                  : "—"}
-                              </span>
-                            </td>
-                            <td className="py-4 ps-4 pe-5 align-middle whitespace-nowrap text-[13px]">
-                              {agent.supportsExtendedCard ? (
-                                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-1.5 w-1.5 rounded-full bg-[var(--pass-dot)]"
-                                  />
-                                  <span>{extra.yes}</span>
-                                </span>
-                              ) : (
-                                <span className="font-normal text-[var(--text-tertiary)]">
-                                  {extra.no}
-                                </span>
-                              )}
-                            </td>
-                          </>
-                        )}
-
-                        {/* Payments Columns */}
-                        {viewPreset === "payments" && (
-                          <>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-medium text-[var(--text-primary)]">
-                                {agent.scores.payment}
-                              </span>
-                              <span className="text-[12px] font-extralight text-[var(--text-tertiary)]">
-                                /100
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 align-middle whitespace-nowrap text-[13px] font-normal text-[var(--text-body)]">
-                              {formatPaymentSummary(agent, messages)}
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[13.5px] font-normal text-[var(--text-primary)]">
-                                {formatPriceLabel(agent, messages)}
-                              </span>
-                            </td>
-                            <td className="max-w-[200px] truncate px-4 py-4 align-middle text-[12.5px] font-normal text-[var(--text-secondary)]">
-                              <span className="ltr-isolate">
-                                {agent.payment.settlementRails.length > 0
-                                  ? agent.payment.settlementRails
-                                      .slice(0, 2)
-                                      .join(" · ")
-                                  : "—"}
-                              </span>
-                            </td>
-                            <td className="py-4 ps-4 pe-5 align-middle whitespace-nowrap text-[12.5px]">
-                              {agent.payment.mandateCapsSupported ||
-                              agent.payment.refundIdempotent ? (
-                                <span className="inline-flex items-center gap-1.5 font-normal text-[var(--text-body)]">
-                                  {agent.payment.mandateCapsSupported &&
-                                    agent.payment.refundIdempotent && (
-                                      <span
-                                        aria-hidden="true"
-                                        className="h-1.5 w-1.5 rounded-full bg-[var(--pass-dot)]"
-                                      />
-                                    )}
-                                  <span>
-                                    {[
-                                      agent.payment.mandateCapsSupported
-                                        ? extra.caps
-                                        : null,
-                                      agent.payment.refundIdempotent
-                                        ? extra.refund
-                                        : null,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" · ")}
-                                  </span>
-                                </span>
-                              ) : (
-                                <span className="text-[var(--text-tertiary)]">
-                                  —
-                                </span>
-                              )}
-                            </td>
-                          </>
-                        )}
+                            </span>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
@@ -2250,255 +1481,138 @@ export function LeaderboardWorkbench({
             </div>
           </div>
 
-          {/* Mobile Cards (md:hidden) */}
-          <div className="mt-4 space-y-3 md:hidden">
-            {filteredAgents.map((agent, index) => {
-              const rankText = String(index + 1).padStart(2, "0");
-              const agentHref = localizePath(locale, `/agents/${agent.slug}`);
-              const isCopied = copiedSlug === agent.slug;
+          {/* Mobile Minimalist Sort Strip + 3-Line Cards (md:hidden) */}
+          <div className="mt-4 md:hidden">
+            <div className="flex items-center justify-end gap-4 border-b border-[var(--border-hairline)] pb-2.5 text-[12px]">
+              {renderSortableHeader("score", messages.table.score)}
+              {renderSortableHeader("latency", messages.table.latency)}
+              {renderSortableHeader("uptime", extra.reliabilityShort)}
+            </div>
 
-              return (
-                <article
-                  key={agent.slug}
-                  className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="pt-0.5">{renderCompareCheckbox(agent)}</div>
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-2">
-                          <span className="num-tabular text-[16px] font-light text-[var(--text-tertiary)]">
-                            {rankText}
-                          </span>
-                          <a
-                            href={agentHref}
-                            className="truncate text-[15px] font-semibold text-[var(--text-primary)] underline-offset-4 hover:underline"
-                          >
-                            {agent.name}
-                          </a>
-                        </div>
-                        <p className="mt-0.5 text-[12.5px] font-normal text-[var(--text-secondary)]">
-                          {agent.provider}
-                          <span className="mx-1.5 font-extralight text-[var(--text-tertiary)]">
-                            ·
-                          </span>
-                          {messages.categories[agent.category]}
-                        </p>
-                        <div className="mt-1.5">{renderConnectivityMeta(agent)}</div>
+            <div className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
+              {filteredAgents.map((agent, index) => {
+                const rankText = String(index + 1).padStart(2, "0");
+                const agentHref = localizePath(locale, `/agents/${agent.slug}`);
+                const status = resolveConnectivityStatus(agent);
+                const statusTooltip = getConnectivityTooltip(status, extra);
+                const protoVer = formatShortProtocolVersion(
+                  agent.connectivity?.negotiatedProtocolVersion ||
+                    agent.protocolVersion
+                );
+                const reliabilityPct = getAgentReliabilityPct(agent);
+                const protocolTag = formatProtocolTag(agent);
+
+                return (
+                  <article
+                    key={agent.slug}
+                    onClick={(e) => handleRowNavigate(e, agentHref)}
+                    className="group cursor-pointer py-4 transition-colors active:bg-[var(--bg-subtle)]/60"
+                  >
+                    {/* Line 1: Checkbox + Rank + Name + Dot | Score + Grade */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {renderCompareCheckbox(agent)}
+                        <span
+                          dir="ltr"
+                          className="ltr-isolate num-tabular shrink-0 text-[12.5px] font-light text-[var(--text-tertiary)]"
+                        >
+                          {rankText}
+                        </span>
+                        <a
+                          href={agentHref}
+                          className="truncate text-[15px] font-semibold text-[var(--text-primary)]"
+                        >
+                          {agent.name}
+                        </a>
+                        <span
+                          role="img"
+                          title={statusTooltip}
+                          aria-label={statusTooltip}
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${connectivityDotClass(
+                            status
+                          )}`}
+                        />
                       </div>
+
+                      <span
+                        dir="ltr"
+                        className="ltr-isolate inline-flex shrink-0 items-baseline gap-1.5"
+                      >
+                        <span className="num-tabular text-[15px] font-semibold text-[var(--text-primary)]">
+                          {agent.compositeScore.toFixed(1)}
+                        </span>
+                        <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+                          {agent.grade}
+                        </span>
+                      </span>
                     </div>
 
-                    <div className="shrink-0">{renderScoreAndGrade(agent)}</div>
-                  </div>
+                    {/* Line 2: Quiet Subtitle */}
+                    <p className="mt-1 truncate ps-6 text-[12.5px] font-normal text-[var(--text-tertiary)]">
+                      <span>{agent.provider}</span>
+                      <span aria-hidden="true" className="mx-1.5">
+                        ·
+                      </span>
+                      <span>{messages.categories[agent.category]}</span>
+                      <span aria-hidden="true" className="mx-1.5">
+                        ·
+                      </span>
+                      <span dir="ltr" className="ltr-isolate">
+                        A2A {protoVer}
+                      </span>
+                    </p>
 
-                  {/* Copyable real card URL */}
-                  <div className="mt-2.5 flex items-center gap-1.5">
-                    <span
-                      dir="ltr"
-                      className="ltr-isolate truncate font-mono text-[12px] font-normal text-[var(--text-tertiary)]"
-                    >
-                      {agent.cardUrl}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopyCardUrl(agent.slug, agent.cardUrl)
-                      }
-                      aria-label={
-                        isCopied
-                          ? messages.table.copied
-                          : messages.table.copyCard
-                      }
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-tertiary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                    >
-                      {isCopied ? (
+                    {/* Line 3: Quiet Metrics Row */}
+                    <div className="mt-1.5 flex items-center gap-2.5 ps-6 text-[12.5px] text-[var(--text-secondary)]">
+                      <span
+                        dir="ltr"
+                        className="ltr-isolate inline-flex items-baseline"
+                      >
+                        <span className="num-tabular text-[var(--text-primary)]">
+                          {agent.p95Ms}
+                        </span>
+                        <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
+                          ms
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="text-[var(--border-strong)]"
+                      >
+                        ·
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="ltr-isolate inline-flex items-baseline"
+                      >
+                        <span className="num-tabular text-[var(--text-primary)]">
+                          {formatPctCompact(reliabilityPct)}
+                        </span>
+                        <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
+                          %
+                        </span>
+                      </span>
+                      {protocolTag && (
                         <>
-                          <Check className="h-3 w-3 text-[var(--pass-fg)]" />
-                          <span className="text-[var(--pass-fg)]">
-                            {messages.table.copied}
+                          <span
+                            aria-hidden="true"
+                            className="text-[var(--border-strong)]"
+                          >
+                            ·
+                          </span>
+                          <span
+                            dir="ltr"
+                            className="ltr-isolate text-[11.5px] text-[var(--text-secondary)]"
+                          >
+                            {protocolTag}
                           </span>
                         </>
-                      ) : (
-                        <Copy className="h-3 w-3" />
                       )}
-                    </button>
-                  </div>
-
-                  {/* Preset-aware 3-column metrics strip */}
-                  <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-[var(--border-hairline)] pt-3.5 text-start">
-                    {viewPreset === "overview" && (
-                      <>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.tier}
-                          </dt>
-                          <dd className="mt-1">
-                            {renderTierCell(agent.verificationTier)}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.latency}
-                          </dt>
-                          <dd className="mt-1 whitespace-nowrap text-[13.5px] font-normal text-[var(--text-primary)]">
-                            <span
-                              dir="ltr"
-                              className="ltr-isolate inline-flex items-baseline"
-                            >
-                              <span className="num-tabular">{agent.p95Ms}</span>
-                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                                ms
-                              </span>
-                            </span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.uptime}
-                          </dt>
-                          <dd className="mt-1 whitespace-nowrap text-[13.5px] font-normal text-[var(--text-primary)]">
-                            <span
-                              dir="ltr"
-                              className="ltr-isolate inline-flex items-baseline"
-                            >
-                              <span className="num-tabular">
-                                {getAgentReliabilityPct(agent).toFixed(2)}
-                              </span>
-                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                                %
-                              </span>
-                            </span>
-                          </dd>
-                        </div>
-                      </>
-                    )}
-
-                    {viewPreset === "performance" && (
-                      <>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {extra.p50}
-                          </dt>
-                          <dd className="mt-1 whitespace-nowrap text-[13.5px] text-[var(--text-body)]">
-                            <span
-                              dir="ltr"
-                              className="ltr-isolate inline-flex items-baseline"
-                            >
-                              <span className="num-tabular">{agent.p50Ms}</span>
-                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                                ms
-                              </span>
-                            </span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.latency}
-                          </dt>
-                          <dd className="mt-1 whitespace-nowrap text-[13.5px] font-medium text-[var(--text-primary)]">
-                            <span
-                              dir="ltr"
-                              className="ltr-isolate inline-flex items-baseline"
-                            >
-                              <span className="num-tabular">{agent.p95Ms}</span>
-                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                                ms
-                              </span>
-                            </span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.uptime}
-                          </dt>
-                          <dd className="mt-1 whitespace-nowrap text-[13.5px] text-[var(--text-primary)]">
-                            <span
-                              dir="ltr"
-                              className="ltr-isolate inline-flex items-baseline"
-                            >
-                              <span className="num-tabular">
-                                {getAgentReliabilityPct(agent).toFixed(2)}
-                              </span>
-                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                                %
-                              </span>
-                            </span>
-                          </dd>
-                        </div>
-                      </>
-                    )}
-
-                    {viewPreset === "security" && (
-                      <>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.security}
-                          </dt>
-                          <dd className="mt-1 whitespace-nowrap text-[13.5px] font-medium text-[var(--text-primary)]">
-                            <span className="num-tabular">
-                              {agent.scores.security}
-                            </span>
-                            <span className="text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                              /100
-                            </span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {extra.auth}
-                          </dt>
-                          <dd className="mt-1 truncate text-[12.5px] text-[var(--text-body)]">
-                            {agent.authSchemes[0] ?? "—"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {extra.extCard}
-                          </dt>
-                          <dd className="mt-1 text-[12.5px] text-[var(--text-body)]">
-                            {agent.supportsExtendedCard ? extra.yes : extra.no}
-                          </dd>
-                        </div>
-                      </>
-                    )}
-
-                    {viewPreset === "payments" && (
-                      <>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.payments}
-                          </dt>
-                          <dd className="mt-1 whitespace-nowrap text-[13.5px] font-medium text-[var(--text-primary)]">
-                            <span className="num-tabular">
-                              {agent.scores.payment}
-                            </span>
-                            <span className="text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                              /100
-                            </span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            x402 / AP2
-                          </dt>
-                          <dd className="mt-1 truncate text-[12.5px] text-[var(--text-body)]">
-                            {formatPaymentSummary(agent, messages)}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.price}
-                          </dt>
-                          <dd className="mt-1 num-tabular text-[13px] text-[var(--text-primary)]">
-                            {formatPriceLabel(agent, messages)}
-                          </dd>
-                        </div>
-                      </>
-                    )}
-                  </dl>
-                </article>
-              );
-            })}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </>
       )}
@@ -2513,10 +1627,16 @@ export function LeaderboardWorkbench({
           <div className="pointer-events-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/85 px-4 py-3 shadow-[0_12px_36px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:w-auto sm:justify-center dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13px] font-medium text-[var(--text-primary)]">
-                <span className="num-tabular font-semibold">
+                <span
+                  dir="ltr"
+                  className="ltr-isolate num-tabular font-semibold"
+                >
                   {selectedSlugs.length}
                 </span>
-                <span className="font-extralight text-[var(--text-tertiary)]">
+                <span
+                  dir="ltr"
+                  className="ltr-isolate font-extralight text-[var(--text-tertiary)]"
+                >
                   /{MAX_COMPARE}
                 </span>{" "}
                 <span className="font-normal text-[var(--text-secondary)]">

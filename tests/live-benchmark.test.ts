@@ -714,6 +714,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
 
     // Verify closed live telemetry loop in loadAgents -> GET /api/v1/agents/a2abench-live-evaluator.json
     // Inject a known latency run so we can assert exact overlay values deterministically
+    const overlayTs = new Date(Date.now() + 60_000).toISOString();
     dbState.benchmarkRuns.unshift({
       ...dbState.benchmarkRuns[0],
       run_id: "run_telemetry_overlay",
@@ -721,7 +722,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
       rpc_p95_ms: 64,
       rpc_p99_ms: 89,
       success_rate_pct: 100,
-      created_at: "2026-12-10T12:00:00.000Z",
+      created_at: overlayTs,
     });
 
     const agentRes = await worker.fetch(
@@ -734,7 +735,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
       agent: { p50Ms: number; p95Ms: number; p99Ms: number; lastProbedAt: string; dataSource: string };
     };
     expect(agentJson.agent.dataSource).toBe("automated_probe");
-    expect(agentJson.agent.lastProbedAt).toBe("2026-12-10T12:00:00.000Z");
+    expect(agentJson.agent.lastProbedAt).toBe(overlayTs);
     expect(agentJson.agent.p50Ms).not.toBe(42);
     expect(agentJson.agent.p95Ms).toBeGreaterThanOrEqual(agentJson.agent.p50Ms);
     expect(agentJson.agent.p99Ms).toBeGreaterThanOrEqual(agentJson.agent.p95Ms);

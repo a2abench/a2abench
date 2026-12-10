@@ -72,14 +72,11 @@ export default function Navbar({
     apiSlug ? `&slug=${encodeURIComponent(apiSlug)}` : ""
   }`;
 
-  // EXACT cognitive decision order per UX/UED audit:
-  // Leaderboard -> Inspector -> Compare -> A2A Payments -> Methodology -> Submit
+  // Minimal 4-item primary navigation (Payments & Methodology remain cleanly linked in Footer)
   const navItems: ReadonlyArray<{ key: NavKey; label: string; href: string }> = [
     { key: "leaderboard", label: m.nav.leaderboard, href: localizePath(locale, "") },
     { key: "inspector", label: m.nav.inspector, href: localizePath(locale, "/inspector") },
     { key: "compare", label: m.nav.compare, href: localizePath(locale, "/compare") },
-    { key: "payments", label: m.nav.payments, href: localizePath(locale, "/payments") },
-    { key: "methodology", label: m.nav.methodology, href: localizePath(locale, "/methodology") },
     { key: "submit", label: m.nav.submit, href: localizePath(locale, "/submit") },
   ];
 
@@ -183,39 +180,15 @@ export default function Navbar({
           })}
         </nav>
 
-        {/* Right: Segmented View Control, API Trigger, 8-Lang Popover, Theme Toggle */}
+        {/* Right: Quiet Agent View Link, Language Switcher, Theme Toggle */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Apple Native Segmented Control (Strictly Neutral Gray — NOT yellow) */}
-          <div
-            role="group"
-            aria-label={`${m.nav.humanView} / ${m.nav.agentView}`}
-            className="hidden sm:inline-flex items-center apple-segmented"
+          <a
+            href={agentViewHref}
+            className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[9px] text-[12.5px] font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
           >
-            <span
-              aria-current="true"
-              className="px-2.5 py-1 rounded-[7px] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[12.5px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] leading-none select-none"
-            >
-              {m.nav.humanView}
-            </span>
-            <a
-              href={agentViewHref}
-              className="px-2.5 py-1 rounded-[7px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[12.5px] font-normal leading-none transition-colors"
-            >
-              {m.nav.agentView}
-            </a>
-          </div>
-
-          {/* Crisp API Slide-Over Drawer Button */}
-          <button
-            type="button"
-            onClick={handleOpenApiDrawer}
-            aria-label={m.nav.apiDocs}
-            title={m.nav.apiDocs}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[12.5px] font-medium text-[var(--text-body)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
-          >
-            <Terminal className="w-3.5 h-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
-            <span className="font-mono text-[11.5px] ltr-isolate">API</span>
-          </button>
+            <Terminal className="w-3.5 h-3.5 text-[var(--text-tertiary)]" aria-hidden="true" />
+            <span>{m.nav.agentView}</span>
+          </a>
 
           {/* 2x4 Direct-Click 8-Language Popover (Zero Scrolling) */}
           <div className="relative" ref={langContainerRef}>

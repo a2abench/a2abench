@@ -1,17 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Activity,
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Check,
-  ChevronDown,
-  Code2,
   Copy,
   ExternalLink,
   GitCompareArrows,
-  ShieldCheck,
-  Terminal,
+  Play,
 } from "lucide-react";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import { RUBRIC_WEIGHTS } from "../../packages/core/src/scoring";
@@ -45,549 +40,598 @@ interface AgentD1RunItem {
   cardSha256?: string;
 }
 
-interface ReportExtraLabels {
-  runLiveBenchmark: string;
-  liveRunsTitle: string;
-  liveRunsSubtitle: string;
-  pillarPerformance: string;
-  pillarFunctionality: string;
-  pillarUsage: string;
-  rawRunJson: string;
-  openInLab: string;
-  auditEvidence: string;
-  protocolControls: string;
-  copyJson: string;
-  minLabel: string;
-  maxLabel: string;
-  latestLabel: string;
-  matrixTitle: string;
-  matrixSubtitle: string;
-  scheduleBadge: string;
-  weeklyAuditMd: string;
-  weeklyAuditJson: string;
-  connectivityGroup: string;
-  reliabilityGroup: string;
+type ReportTab = "overview" | "connectivity" | "integration";
+type TrendMetric = "latency" | "uptime";
+type PillarKey = keyof RubricScores;
+
+interface ReportLabels {
+  liveTestCta: string;
+  compareBtn: string;
+  copyCardBtn: string;
+  copied: string;
+  metricScore: string;
+  metricP95: string;
+  metricReliability: string;
+  metricAccess: string;
+  accessFree: string;
+  accessAuthRequired: string;
+  tabOverview: string;
+  tabConnectivity: string;
+  tabIntegration: string;
   statusExecutable: string;
   statusX402Gated: string;
   statusAuthGated: string;
   statusCardOnly: string;
   statusDegraded: string;
   statusUnreachable: string;
+  aiRouterAdvice: string;
+  showAllSkills: string;
+  showLessSkills: string;
+  noSkills: string;
+  connectivityTitle: string;
+  weeklyAuditLink: string;
   cardHttpTls: string;
   tlsValid: string;
   tlsInvalid: string;
-  redirectHops: string;
   rpcReachability: string;
   rpcReachable: string;
   rpcNotExposed: string;
-  protocolBinding: string;
-  negotiatedProtocol: string;
   corsSupport: string;
   corsAllowed: string;
   corsRestricted: string;
   corsPending: string;
-  rollingReliability: string;
   jitterLabel: string;
-  coldStartPenalty: string;
-  weeklyChecks: string;
   schemaDriftLabel: string;
   schemaStable: string;
   schemaDriftDetected: string;
   cardFingerprint: string;
   fingerprintPending: string;
-  humanDecisionTitle: string;
-  aiRouterAdviceTitle: string;
+  scheduleLabel: string;
+  scheduleValue: string;
+  lastCheckedLabel: string;
+  liveRunsTitle: string;
+  noLiveRuns: string;
+  runFirstProbe: string;
+  openInspector: string;
+  rawJson: string;
+  trendTitle: string;
+  trendLatency: string;
+  trendUptime: string;
+  quickInvokeTitle: string;
+  copySnippet: string;
+  copyJson: string;
+  compactMd: string;
+  attributionLabel: string;
+  copyAttribution: string;
   copyHash: string;
 }
 
-const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
+const REPORT_I18N: Record<LocaleCode, ReportLabels> = {
   en: {
-    runLiveBenchmark: "Run Live 6-Stage Benchmark",
-    liveRunsTitle: "Live Verified Benchmark Runs (D1 Telemetry)",
-    liveRunsSubtitle: "Real persisted 6-stage edge probes recorded for this agent in Cloudflare D1.",
-    pillarPerformance: "Performance",
-    pillarFunctionality: "Functionality",
-    pillarUsage: "Usage",
-    rawRunJson: "Raw Run JSON",
-    openInLab: "Open in Lab",
-    auditEvidence: "Audit Evidence",
-    protocolControls: "Protocol Controls",
-    copyJson: "Copy JSON",
-    minLabel: "Min",
-    maxLabel: "Max",
-    latestLabel: "Latest",
-    matrixTitle: "Connectivity, Reliability & Weekly Audit Matrix",
-    matrixSubtitle: "Live edge discovery, RPC binding conformance, stability jitter, and automated weekly schema-drift verification.",
-    scheduleBadge: "Weekly Mon 02:00 UTC · 6h Probes",
-    weeklyAuditMd: "Weekly Audit .md",
-    weeklyAuditJson: "Audit JSON",
-    connectivityGroup: "Endpoint Connectivity & Wire Negotiation",
-    reliabilityGroup: "Reliability, Stability & Schema Integrity",
+    liveTestCta: "Live Test",
+    compareBtn: "Compare",
+    copyCardBtn: "Copy Card URL",
+    copied: "Copied",
+    metricScore: "Score",
+    metricP95: "P95 Latency",
+    metricReliability: "Reliability",
+    metricAccess: "Access / Payment",
+    accessFree: "Free",
+    accessAuthRequired: "Auth Required",
+    tabOverview: "Overview",
+    tabConnectivity: "Connectivity & Live Runs",
+    tabIntegration: "Integration & Card",
     statusExecutable: "Executable Online",
     statusX402Gated: "x402 Payment Gated",
     statusAuthGated: "Auth Gated",
     statusCardOnly: "Discovery Card Only",
     statusDegraded: "Degraded",
     statusUnreachable: "Unreachable",
+    aiRouterAdvice: "AI Router Advice",
+    showAllSkills: "Show all",
+    showLessSkills: "Show less",
+    noSkills: "No structured skills declared in the Agent Card.",
+    connectivityTitle: "Connectivity & Reliability",
+    weeklyAuditLink: "Weekly Audit .md",
     cardHttpTls: "Card HTTP & TLS",
     tlsValid: "TLS Valid",
     tlsInvalid: "TLS Unverified",
-    redirectHops: "Redirect Hops",
-    rpcReachability: "RPC Reachability",
+    rpcReachability: "RPC & Binding",
     rpcReachable: "Reachable",
     rpcNotExposed: "Not Exposed",
-    protocolBinding: "Protocol Binding",
-    negotiatedProtocol: "Negotiated A2A & Method",
-    corsSupport: "CORS Support",
+    corsSupport: "CORS",
     corsAllowed: "Allowed",
     corsRestricted: "Restricted",
-    corsPending: "Pending Probe",
-    rollingReliability: "30d / Rolling Reliability",
-    jitterLabel: "Latency Jitter",
-    coldStartPenalty: "Cold-Start Penalty",
-    weeklyChecks: "Weekly Audit Checks",
+    corsPending: "Pending",
+    jitterLabel: "Jitter",
     schemaDriftLabel: "Schema Drift",
     schemaStable: "Stable",
     schemaDriftDetected: "Drift Detected",
-    cardFingerprint: "Card Fingerprint (SHA-256)",
-    fingerprintPending: "Awaiting live probe",
-    humanDecisionTitle: "Human Decision Summary",
-    aiRouterAdviceTitle: "AI Router Advice",
+    cardFingerprint: "SHA-256 Fingerprint",
+    fingerprintPending: "Pending live probe",
+    scheduleLabel: "Automated Audit",
+    scheduleValue: "Weekly Mon 02:00 UTC · 6h probes",
+    lastCheckedLabel: "Last Verified",
+    liveRunsTitle: "Live Benchmark Runs (D1)",
+    noLiveRuns: "No persisted live D1 runs recorded for this agent yet.",
+    runFirstProbe: "Run live benchmark",
+    openInspector: "Inspector",
+    rawJson: "JSON",
+    trendTitle: "30-Day Trend",
+    trendLatency: "Latency",
+    trendUptime: "Uptime",
+    quickInvokeTitle: "Quick Invoke (cURL)",
+    copySnippet: "Copy",
+    copyJson: "Copy JSON",
+    compactMd: "Compact .md",
+    attributionLabel: "CC BY 4.0 Attribution",
+    copyAttribution: "Copy Citation",
     copyHash: "Copy SHA-256",
   },
   zh: {
-    runLiveBenchmark: "运行 6 阶段实时评测",
-    liveRunsTitle: "实时实测基准记录（D1 遥测）",
-    liveRunsSubtitle: "来自 Cloudflare D1 的该 Agent 真实 6 阶段边缘实测历史记录。",
-    pillarPerformance: "性能",
-    pillarFunctionality: "功能",
-    pillarUsage: "使用",
-    rawRunJson: "原始运行 JSON",
-    openInLab: "在实验室打开",
-    auditEvidence: "审计依据",
-    protocolControls: "协议能力控制",
-    copyJson: "复制 JSON",
-    minLabel: "最低",
-    maxLabel: "最高",
-    latestLabel: "最新",
-    matrixTitle: "联通性、可靠性与每周自动审计矩阵",
-    matrixSubtitle: "涵盖实时边缘发现、RPC 协议绑定协商、稳定性抖动与每周自动 Schema 漂移核验。",
-    scheduleBadge: "每周一 02:00 UTC · 每 6 小时巡检",
-    weeklyAuditMd: "每周审计 .md",
-    weeklyAuditJson: "审计 JSON",
-    connectivityGroup: "端点联通性与协议协商",
-    reliabilityGroup: "可靠性、稳定性与 Schema 完整性",
+    liveTestCta: "在线实测",
+    compareBtn: "对比",
+    copyCardBtn: "复制卡片地址",
+    copied: "已复制",
+    metricScore: "综合得分",
+    metricP95: "P95 延迟",
+    metricReliability: "可靠性",
+    metricAccess: "接入与计费",
+    accessFree: "免费",
+    accessAuthRequired: "需鉴权",
+    tabOverview: "概览",
+    tabConnectivity: "连通性与实测记录",
+    tabIntegration: "接入与协议卡片",
     statusExecutable: "在线可执行",
-    statusX402Gated: "x402 支付门控",
+    statusX402Gated: "x402 付费门控",
     statusAuthGated: "鉴权门控",
     statusCardOnly: "仅发现卡片",
     statusDegraded: "性能降级",
     statusUnreachable: "不可达",
+    aiRouterAdvice: "AI 路由器建议",
+    showAllSkills: "展开全部",
+    showLessSkills: "收起",
+    noSkills: "Agent Card 中未声明结构化技能。",
+    connectivityTitle: "连通性与可靠性核验",
+    weeklyAuditLink: "每周审计 .md",
     cardHttpTls: "卡片 HTTP 与 TLS",
     tlsValid: "TLS 有效",
     tlsInvalid: "TLS 未验证",
-    redirectHops: "重定向跳数",
-    rpcReachability: "RPC 可达性",
+    rpcReachability: "RPC 与协议绑定",
     rpcReachable: "可达",
     rpcNotExposed: "未公开",
-    protocolBinding: "协议绑定",
-    negotiatedProtocol: "协商 A2A 版本与方法",
-    corsSupport: "CORS 跨域支持",
+    corsSupport: "CORS 跨域",
     corsAllowed: "已允许",
     corsRestricted: "受限",
-    corsPending: "待实测",
-    rollingReliability: "30 天 / 滚动可靠性",
+    corsPending: "待探测",
     jitterLabel: "延迟抖动",
-    coldStartPenalty: "冷启动开销",
-    weeklyChecks: "每周审计次数",
-    schemaDriftLabel: "Schema 漂移检测",
+    schemaDriftLabel: "Schema 漂移",
     schemaStable: "稳定无变化",
     schemaDriftDetected: "检测到漂移",
-    cardFingerprint: "卡片指纹 (SHA-256)",
+    cardFingerprint: "SHA-256 指纹",
     fingerprintPending: "等待实测生成",
-    humanDecisionTitle: "人类选型决策摘要",
-    aiRouterAdviceTitle: "AI 路由器调度建议",
+    scheduleLabel: "自动巡检计划",
+    scheduleValue: "每周一 02:00 UTC · 每 6 小时探测",
+    lastCheckedLabel: "最近核验",
+    liveRunsTitle: "实时实测记录（D1）",
+    noLiveRuns: "暂无该 Agent 的 Cloudflare D1 实时实测记录。",
+    runFirstProbe: "发起首次实测",
+    openInspector: "查看详情",
+    rawJson: "JSON",
+    trendTitle: "近 30 天趋势",
+    trendLatency: "延迟",
+    trendUptime: "可用率",
+    quickInvokeTitle: "快速调用（cURL）",
+    copySnippet: "复制",
+    copyJson: "复制 JSON",
+    compactMd: "精简 .md",
+    attributionLabel: "CC BY 4.0 署名规范",
+    copyAttribution: "复制署名",
     copyHash: "复制 SHA-256",
   },
   de: {
-    runLiveBenchmark: "6-Stufen Live-Benchmark starten",
-    liveRunsTitle: "Verifizierte Live-Benchmark-Läufe (D1-Telemetrie)",
-    liveRunsSubtitle: "Echte 6-Stufen-Edge-Messungen für diesen Agenten aus Cloudflare D1.",
-    pillarPerformance: "Leistung",
-    pillarFunctionality: "Funktion",
-    pillarUsage: "Nutzung",
-    rawRunJson: "Roh-JSON",
-    openInLab: "Im Labor öffnen",
-    auditEvidence: "Prüfnachweise",
-    protocolControls: "Protokollfunktionen",
-    copyJson: "JSON kopieren",
-    minLabel: "Min",
-    maxLabel: "Max",
-    latestLabel: "Aktuell",
-    matrixTitle: "Konnektivitäts-, Zuverlässigkeits- & Wochenaudit-Matrix",
-    matrixSubtitle: "Live-Edge-Discovery, RPC-Binding-Konformität, Stabilitäts-Jitter und wöchentliche Schema-Drift-Prüfung.",
-    scheduleBadge: "Mo 02:00 UTC · 6h-Probes",
-    weeklyAuditMd: "Wochenaudit .md",
-    weeklyAuditJson: "Audit JSON",
-    connectivityGroup: "Endpunkt-Konnektivität & Protokoll-Aushandlung",
-    reliabilityGroup: "Zuverlässigkeit, Stabilität & Schema-Integrität",
+    liveTestCta: "Live-Test",
+    compareBtn: "Vergleichen",
+    copyCardBtn: "Card-URL kopieren",
+    copied: "Kopiert",
+    metricScore: "Punkte",
+    metricP95: "P95-Latenz",
+    metricReliability: "Zuverlässigkeit",
+    metricAccess: "Zugang / Zahlung",
+    accessFree: "Kostenlos",
+    accessAuthRequired: "Auth erforderlich",
+    tabOverview: "Übersicht",
+    tabConnectivity: "Konnektivität & Läufe",
+    tabIntegration: "Integration & Karte",
     statusExecutable: "Online ausführbar",
     statusX402Gated: "x402-Zahlungspflichtig",
     statusAuthGated: "Authentifizierung erforderlich",
     statusCardOnly: "Nur Discovery-Karte",
     statusDegraded: "Eingeschränkt",
     statusUnreachable: "Unerreichbar",
+    aiRouterAdvice: "AI-Router-Empfehlung",
+    showAllSkills: "Alle anzeigen",
+    showLessSkills: "Weniger anzeigen",
+    noSkills: "Keine strukturierten Skills in der Agent Card deklariert.",
+    connectivityTitle: "Konnektivität & Zuverlässigkeit",
+    weeklyAuditLink: "Wochenaudit .md",
     cardHttpTls: "Karten-HTTP & TLS",
     tlsValid: "TLS gültig",
     tlsInvalid: "TLS ungeprüft",
-    redirectHops: "Weiterleitungen",
-    rpcReachability: "RPC-Erreichbarkeit",
+    rpcReachability: "RPC & Binding",
     rpcReachable: "Erreichbar",
     rpcNotExposed: "Nicht freigegeben",
-    protocolBinding: "Protokoll-Binding",
-    negotiatedProtocol: "A2A-Version & Methode",
-    corsSupport: "CORS-Unterstützung",
+    corsSupport: "CORS",
     corsAllowed: "Erlaubt",
     corsRestricted: "Eingeschränkt",
     corsPending: "Ausstehend",
-    rollingReliability: "30T / Laufende Zuverlässigkeit",
-    jitterLabel: "Latenz-Jitter",
-    coldStartPenalty: "Kaltstart-Zuschlag",
-    weeklyChecks: "Wöchentliche Prüfungen",
+    jitterLabel: "Jitter",
     schemaDriftLabel: "Schema-Drift",
     schemaStable: "Stabil",
     schemaDriftDetected: "Drift erkannt",
-    cardFingerprint: "Karten-Fingerabdruck (SHA-256)",
+    cardFingerprint: "SHA-256-Fingerabdruck",
     fingerprintPending: "Wartet auf Live-Probe",
-    humanDecisionTitle: "Entscheidungszusammenfassung",
-    aiRouterAdviceTitle: "AI-Router-Empfehlung",
+    scheduleLabel: "Automatisiertes Audit",
+    scheduleValue: "Wöchentlich Mo 02:00 UTC · 6h-Probes",
+    lastCheckedLabel: "Zuletzt geprüft",
+    liveRunsTitle: "Live-Benchmark-Läufe (D1)",
+    noLiveRuns: "Noch keine persistierten D1-Live-Läufe für diesen Agenten.",
+    runFirstProbe: "Live-Test starten",
+    openInspector: "Inspector",
+    rawJson: "JSON",
+    trendTitle: "30-Tage-Trend",
+    trendLatency: "Latenz",
+    trendUptime: "Verfügbarkeit",
+    quickInvokeTitle: "Schnellaufruf (cURL)",
+    copySnippet: "Kopieren",
+    copyJson: "JSON kopieren",
+    compactMd: "Kompakt .md",
+    attributionLabel: "CC BY 4.0 Quellenangabe",
+    copyAttribution: "Zitat kopieren",
     copyHash: "SHA-256 kopieren",
   },
   fr: {
-    runLiveBenchmark: "Lancer le benchmark live 6 étapes",
-    liveRunsTitle: "Exécutions live vérifiées (Télémétrie D1)",
-    liveRunsSubtitle: "Mesures réelles en 6 étapes persistées pour cet agent dans Cloudflare D1.",
-    pillarPerformance: "Performance",
-    pillarFunctionality: "Fonctionnalité",
-    pillarUsage: "Usage",
-    rawRunJson: "JSON brut",
-    openInLab: "Ouvrir au labo",
-    auditEvidence: "Preuves d'audit",
-    protocolControls: "Contrôles protocole",
-    copyJson: "Copier JSON",
-    minLabel: "Min",
-    maxLabel: "Max",
-    latestLabel: "Dernier",
-    matrixTitle: "Matrice de connectivité, fiabilité et audit hebdomadaire",
-    matrixSubtitle: "Découverte edge en direct, conformité RPC, gigue de latence et détection hebdomadaire de dérive de schéma.",
-    scheduleBadge: "Lun 02:00 UTC · Sondes 6h",
-    weeklyAuditMd: "Audit hebdo .md",
-    weeklyAuditJson: "Audit JSON",
-    connectivityGroup: "Connectivité & négociation protocolaire",
-    reliabilityGroup: "Fiabilité, stabilité & intégrité du schéma",
+    liveTestCta: "Tester en direct",
+    compareBtn: "Comparer",
+    copyCardBtn: "Copier l'URL",
+    copied: "Copié",
+    metricScore: "Score",
+    metricP95: "Latence P95",
+    metricReliability: "Fiabilité",
+    metricAccess: "Accès / Paiement",
+    accessFree: "Gratuit",
+    accessAuthRequired: "Auth requise",
+    tabOverview: "Aperçu",
+    tabConnectivity: "Connectivité & Tests",
+    tabIntegration: "Intégration & Carte",
     statusExecutable: "Exécutable en ligne",
     statusX402Gated: "Paiement x402 requis",
     statusAuthGated: "Authentification requise",
     statusCardOnly: "Carte découverte uniquement",
     statusDegraded: "Dégradé",
     statusUnreachable: "Injoignable",
+    aiRouterAdvice: "Conseil routeur IA",
+    showAllSkills: "Tout afficher",
+    showLessSkills: "Réduire",
+    noSkills: "Aucune compétence structurée déclarée dans l'Agent Card.",
+    connectivityTitle: "Connectivité & Fiabilité",
+    weeklyAuditLink: "Audit hebdo .md",
     cardHttpTls: "HTTP Carte & TLS",
     tlsValid: "TLS valide",
     tlsInvalid: "TLS non vérifié",
-    redirectHops: "Redirections",
-    rpcReachability: "Accessibilité RPC",
+    rpcReachability: "RPC & Liaison",
     rpcReachable: "Accessible",
     rpcNotExposed: "Non exposé",
-    protocolBinding: "Liaison protocole",
-    negotiatedProtocol: "Version A2A & méthode",
-    corsSupport: "Support CORS",
+    corsSupport: "CORS",
     corsAllowed: "Autorisé",
     corsRestricted: "Restreint",
     corsPending: "En attente",
-    rollingReliability: "Fiabilité 30j / glissante",
-    jitterLabel: "Gigue de latence",
-    coldStartPenalty: "Pénalité démarrage à froid",
-    weeklyChecks: "Contrôles hebdomadaires",
+    jitterLabel: "Gigue",
     schemaDriftLabel: "Dérive de schéma",
     schemaStable: "Stable",
     schemaDriftDetected: "Dérive détectée",
-    cardFingerprint: "Empreinte Carte (SHA-256)",
+    cardFingerprint: "Empreinte SHA-256",
     fingerprintPending: "En attente de sonde",
-    humanDecisionTitle: "Synthèse décisionnelle",
-    aiRouterAdviceTitle: "Conseil routeur IA",
+    scheduleLabel: "Audit automatique",
+    scheduleValue: "Lun 02:00 UTC · Sondes 6h",
+    lastCheckedLabel: "Dernière vérification",
+    liveRunsTitle: "Exécutions live (D1)",
+    noLiveRuns: "Aucune exécution D1 enregistrée pour cet agent.",
+    runFirstProbe: "Lancer un test live",
+    openInspector: "Inspecteur",
+    rawJson: "JSON",
+    trendTitle: "Tendance 30 jours",
+    trendLatency: "Latence",
+    trendUptime: "Disponibilité",
+    quickInvokeTitle: "Appel rapide (cURL)",
+    copySnippet: "Copier",
+    copyJson: "Copier JSON",
+    compactMd: "Compact .md",
+    attributionLabel: "Attribution CC BY 4.0",
+    copyAttribution: "Copier la citation",
     copyHash: "Copier SHA-256",
   },
   ja: {
-    runLiveBenchmark: "6段階ライブ評価を実行",
-    liveRunsTitle: "ライブ検証済ベンチマーク履歴（D1 テレメトリ）",
-    liveRunsSubtitle: "Cloudflare D1 に保存されたこのエージェントの6段階実測履歴です。",
-    pillarPerformance: "性能",
-    pillarFunctionality: "機能",
-    pillarUsage: "実用",
-    rawRunJson: "生 JSON",
-    openInLab: "ラボで開く",
-    auditEvidence: "監査エビデンス",
-    protocolControls: "プロトコル制御",
-    copyJson: "JSON コピー",
-    minLabel: "最小",
-    maxLabel: "最大",
-    latestLabel: "最新",
-    matrixTitle: "接続性・信頼性・週次自動監査マトリクス",
-    matrixSubtitle: "ライブエッジ検出、RPC バインディング準拠性、ジッター計測、週次自動スキーマ変動検知の結果です。",
-    scheduleBadge: "毎週月曜 02:00 UTC · 6時間計測",
-    weeklyAuditMd: "週次監査 .md",
-    weeklyAuditJson: "監査 JSON",
-    connectivityGroup: "エンドポイント接続性とプロトコル交渉",
-    reliabilityGroup: "信頼性・安定性・スキーマ整合性",
+    liveTestCta: "ライブ実測",
+    compareBtn: "比較",
+    copyCardBtn: "カードURLをコピー",
+    copied: "コピー済",
+    metricScore: "総合スコア",
+    metricP95: "P95 レイテンシ",
+    metricReliability: "信頼性",
+    metricAccess: "利用・決済",
+    accessFree: "無料",
+    accessAuthRequired: "要認証",
+    tabOverview: "概要",
+    tabConnectivity: "接続性・実測履歴",
+    tabIntegration: "連携・プロトコルカード",
     statusExecutable: "オンライン実行可能",
     statusX402Gated: "x402 決済ゲート",
     statusAuthGated: "認証ゲート",
     statusCardOnly: "ディスカバリカード専用",
     statusDegraded: "性能低下",
     statusUnreachable: "到達不可",
+    aiRouterAdvice: "AI ルーター指針",
+    showAllSkills: "すべて表示",
+    showLessSkills: "折りたたむ",
+    noSkills: "Agent Card に構造化スキルは宣言されていません。",
+    connectivityTitle: "接続性・信頼性",
+    weeklyAuditLink: "週次監査 .md",
     cardHttpTls: "カード HTTP & TLS",
     tlsValid: "TLS 有効",
     tlsInvalid: "TLS 未検証",
-    redirectHops: "リダイレクト数",
-    rpcReachability: "RPC 到達性",
+    rpcReachability: "RPC・バインディング",
     rpcReachable: "到達可能",
     rpcNotExposed: "非公開",
-    protocolBinding: "プロトコルバインディング",
-    negotiatedProtocol: "交渉 A2A バージョン / メソッド",
-    corsSupport: "CORS 対応",
+    corsSupport: "CORS",
     corsAllowed: "許可",
     corsRestricted: "制限あり",
     corsPending: "実測待ち",
-    rollingReliability: "30日 / ローリング信頼性",
-    jitterLabel: "遅延ジッター",
-    coldStartPenalty: "コールドスタート遅延",
-    weeklyChecks: "週次監査回数",
-    schemaDriftLabel: "スキーマ変動検知",
+    jitterLabel: "ジッター",
+    schemaDriftLabel: "スキーマ変動",
     schemaStable: "安定",
-    schemaDriftDetected: "変動を検知",
-    cardFingerprint: "カード指紋 (SHA-256)",
+    schemaDriftDetected: "変動検知",
+    cardFingerprint: "SHA-256 指紋",
     fingerprintPending: "ライブ計測待ち",
-    humanDecisionTitle: "導入判断サマリー",
-    aiRouterAdviceTitle: "AI ルーター推奨指針",
-    copyHash: "SHA-256 コピー",
+    scheduleLabel: "自動監査スケジュール",
+    scheduleValue: "毎週月曜 02:00 UTC · 6時間計測",
+    lastCheckedLabel: "最終確認",
+    liveRunsTitle: "ライブ実測履歴 (D1)",
+    noLiveRuns: "このエージェントの D1 実測履歴はまだありません。",
+    runFirstProbe: "ライブ実測を開始",
+    openInspector: "インスペクタ",
+    rawJson: "JSON",
+    trendTitle: "30日間トレンド",
+    trendLatency: "レイテンシ",
+    trendUptime: "稼働率",
+    quickInvokeTitle: "クイック実行 (cURL)",
+    copySnippet: "コピー",
+    copyJson: "JSON コピー",
+    compactMd: "要約 .md",
+    attributionLabel: "CC BY 4.0 クレジット表記",
+    copyAttribution: "引用をコピー",
+    copyHash: "SHA-256 をコピー",
   },
   ko: {
-    runLiveBenchmark: "6단계 라이브 벤치마크 실행",
-    liveRunsTitle: "실시간 검증 벤치마크 기록 (D1 텔레메트리)",
-    liveRunsSubtitle: "Cloudflare D1에 저장된 이 에이전트의 실제 6단계 엣지 실측 기록입니다.",
-    pillarPerformance: "성능",
-    pillarFunctionality: "기능",
-    pillarUsage: "사용성",
-    rawRunJson: "원본 JSON",
-    openInLab: "랩에서 열기",
-    auditEvidence: "감사 근거",
-    protocolControls: "프로토콜 제어",
-    copyJson: "JSON 복사",
-    minLabel: "최소",
-    maxLabel: "최대",
-    latestLabel: "최신",
-    matrixTitle: "연결성·신뢰성 및 주간 자동 감사 매트릭스",
-    matrixSubtitle: "실시간 엣지 탐색, RPC 바인딩 준수, 지연 지터 및 주간 자동 스키마 변동 점검 결과입니다.",
-    scheduleBadge: "매주 월 02:00 UTC · 6시간 프로브",
-    weeklyAuditMd: "주간 감사 .md",
-    weeklyAuditJson: "감사 JSON",
-    connectivityGroup: "엔드포인트 연결성 및 프로토콜 협상",
-    reliabilityGroup: "신뢰성·안정성 및 스키마 무결성",
+    liveTestCta: "실시간 측정",
+    compareBtn: "비교",
+    copyCardBtn: "카드 URL 복사",
+    copied: "복사됨",
+    metricScore: "종합 점수",
+    metricP95: "P95 지연",
+    metricReliability: "신뢰성",
+    metricAccess: "접근 / 결제",
+    accessFree: "무료",
+    accessAuthRequired: "인증 필요",
+    tabOverview: "개요",
+    tabConnectivity: "연결성 및 실측 기록",
+    tabIntegration: "연동 및 프로토콜 카드",
     statusExecutable: "온라인 실행 가능",
     statusX402Gated: "x402 결제 게이트",
     statusAuthGated: "인증 게이트",
     statusCardOnly: "디스커버리 카드 전용",
     statusDegraded: "성능 저하",
     statusUnreachable: "연결 불가",
+    aiRouterAdvice: "AI 라우터 조언",
+    showAllSkills: "전체 보기",
+    showLessSkills: "접기",
+    noSkills: "Agent Card에 선언된 스킬이 없습니다.",
+    connectivityTitle: "연결성 및 신뢰성",
+    weeklyAuditLink: "주간 감사 .md",
     cardHttpTls: "카드 HTTP & TLS",
     tlsValid: "TLS 유효",
     tlsInvalid: "TLS 미검증",
-    redirectHops: "리디렉션 홉",
-    rpcReachability: "RPC 도달성",
+    rpcReachability: "RPC 및 바인딩",
     rpcReachable: "도달 가능",
     rpcNotExposed: "비공개",
-    protocolBinding: "프로토콜 바인딩",
-    negotiatedProtocol: "협상된 A2A 버전 및 메서드",
-    corsSupport: "CORS 지원",
+    corsSupport: "CORS",
     corsAllowed: "허용됨",
     corsRestricted: "제한됨",
     corsPending: "측정 대기",
-    rollingReliability: "30일 / 롤링 신뢰성",
-    jitterLabel: "지연 지터",
-    coldStartPenalty: "콜드 스타트 페널티",
-    weeklyChecks: "주간 감사 횟수",
-    schemaDriftLabel: "스키마 변동 감지",
+    jitterLabel: "지터",
+    schemaDriftLabel: "스키마 변동",
     schemaStable: "안정",
-    schemaDriftDetected: "변동 감지됨",
-    cardFingerprint: "카드 지문 (SHA-256)",
+    schemaDriftDetected: "변동 감지",
+    cardFingerprint: "SHA-256 지문",
     fingerprintPending: "실측 대기 중",
-    humanDecisionTitle: "의사결정 요약",
-    aiRouterAdviceTitle: "AI 라우터 조언",
+    scheduleLabel: "자동 감사 일정",
+    scheduleValue: "매주 월 02:00 UTC · 6시간 프로브",
+    lastCheckedLabel: "최근 확인",
+    liveRunsTitle: "실시간 벤치마크 기록 (D1)",
+    noLiveRuns: "아직 저장된 D1 실측 기록이 없습니다.",
+    runFirstProbe: "실시간 측정 시작",
+    openInspector: "인스펙터",
+    rawJson: "JSON",
+    trendTitle: "30일 추이",
+    trendLatency: "지연",
+    trendUptime: "가용성",
+    quickInvokeTitle: "빠른 호출 (cURL)",
+    copySnippet: "복사",
+    copyJson: "JSON 복사",
+    compactMd: "요약 .md",
+    attributionLabel: "CC BY 4.0 출처 표기",
+    copyAttribution: "출처 복사",
     copyHash: "SHA-256 복사",
   },
   pt: {
-    runLiveBenchmark: "Executar Benchmark ao Vivo 6 Etapas",
-    liveRunsTitle: "Execuções ao Vivo Verificadas (Telemetria D1)",
-    liveRunsSubtitle: "Sondagens reais em 6 etapas persistidas para este agente no Cloudflare D1.",
-    pillarPerformance: "Desempenho",
-    pillarFunctionality: "Funcionalidade",
-    pillarUsage: "Uso",
-    rawRunJson: "JSON Bruto",
-    openInLab: "Abrir no Lab",
-    auditEvidence: "Evidências de Auditoria",
-    protocolControls: "Controles de Protocolo",
-    copyJson: "Copiar JSON",
-    minLabel: "Mín",
-    maxLabel: "Máx",
-    latestLabel: "Recente",
-    matrixTitle: "Matriz de Conectividade, Confiabilidade e Auditoria Semanal",
-    matrixSubtitle: "Descoberta em borda ao vivo, conformidade RPC, jitter de estabilidade e verificação semanal de desvio de schema.",
-    scheduleBadge: "Seg 02:00 UTC · Sondas 6h",
-    weeklyAuditMd: "Auditoria Semanal .md",
-    weeklyAuditJson: "Auditoria JSON",
-    connectivityGroup: "Conectividade do Endpoint e Negociação",
-    reliabilityGroup: "Confiabilidade, Estabilidade e Integridade do Schema",
+    liveTestCta: "Testar ao Vivo",
+    compareBtn: "Comparar",
+    copyCardBtn: "Copiar URL",
+    copied: "Copiado",
+    metricScore: "Pontuação",
+    metricP95: "Latência P95",
+    metricReliability: "Confiabilidade",
+    metricAccess: "Acesso / Pagamento",
+    accessFree: "Gratuito",
+    accessAuthRequired: "Requer Auth",
+    tabOverview: "Visão Geral",
+    tabConnectivity: "Conectividade & Execuções",
+    tabIntegration: "Integração & Cartão",
     statusExecutable: "Executável Online",
-    statusX402Gated: "Portão de Pagamento x402",
-    statusAuthGated: "Portão de Autenticação",
-    statusCardOnly: "Somente Cartão de Descoberta",
+    statusX402Gated: "Pagamento x402",
+    statusAuthGated: "Requer Autenticação",
+    statusCardOnly: "Somente Descoberta",
     statusDegraded: "Degradado",
     statusUnreachable: "Inacessível",
-    cardHttpTls: "HTTP do Cartão e TLS",
+    aiRouterAdvice: "Orientação para Roteador de IA",
+    showAllSkills: "Mostrar tudo",
+    showLessSkills: "Mostrar menos",
+    noSkills: "Nenhuma habilidade estruturada declarada no Agent Card.",
+    connectivityTitle: "Conectividade & Confiabilidade",
+    weeklyAuditLink: "Auditoria Semanal .md",
+    cardHttpTls: "HTTP do Cartão & TLS",
     tlsValid: "TLS válido",
     tlsInvalid: "TLS não verificado",
-    redirectHops: "Saltos de Redirecionamento",
-    rpcReachability: "Alcance RPC",
+    rpcReachability: "RPC & Binding",
     rpcReachable: "Acessível",
     rpcNotExposed: "Não exposto",
-    protocolBinding: "Binding de Protocolo",
-    negotiatedProtocol: "A2A Negociado e Método",
-    corsSupport: "Suporte CORS",
+    corsSupport: "CORS",
     corsAllowed: "Permitido",
     corsRestricted: "Restrito",
-    corsPending: "Sonda pendente",
-    rollingReliability: "Confiabilidade 30d / Contínua",
-    jitterLabel: "Jitter de Latência",
-    coldStartPenalty: "Penalidade Cold-Start",
-    weeklyChecks: "Verificações Semanais",
+    corsPending: "Pendente",
+    jitterLabel: "Jitter",
     schemaDriftLabel: "Desvio de Schema",
     schemaStable: "Estável",
     schemaDriftDetected: "Desvio detectado",
-    cardFingerprint: "Impressão Digital (SHA-256)",
-    fingerprintPending: "Aguardando sonda ao vivo",
-    humanDecisionTitle: "Resumo de Decisão Humana",
-    aiRouterAdviceTitle: "Orientação para Roteador de IA",
+    cardFingerprint: "Impressão SHA-256",
+    fingerprintPending: "Aguardando sonda",
+    scheduleLabel: "Auditoria Automática",
+    scheduleValue: "Seg 02:00 UTC · Sondas 6h",
+    lastCheckedLabel: "Última Verificação",
+    liveRunsTitle: "Execuções ao Vivo (D1)",
+    noLiveRuns: "Nenhuma execução D1 registrada para este agente.",
+    runFirstProbe: "Executar teste ao vivo",
+    openInspector: "Inspetor",
+    rawJson: "JSON",
+    trendTitle: "Tendência 30 Dias",
+    trendLatency: "Latência",
+    trendUptime: "Disponibilidade",
+    quickInvokeTitle: "Chamada Rápida (cURL)",
+    copySnippet: "Copiar",
+    copyJson: "Copiar JSON",
+    compactMd: "Compacto .md",
+    attributionLabel: "Atribuição CC BY 4.0",
+    copyAttribution: "Copiar Citação",
     copyHash: "Copiar SHA-256",
   },
   ar: {
-    runLiveBenchmark: "تشغيل القياس المباشر (6 مراحل)",
-    liveRunsTitle: "عمليات القياس المباشرة الموثّقة (قياسات D1)",
-    liveRunsSubtitle: "اختبارات حافة حقيقية من 6 مراحل محفوظة لهذا الوكيل في Cloudflare D1.",
-    pillarPerformance: "الأداء",
-    pillarFunctionality: "الوظائف",
-    pillarUsage: "الاستخدام",
-    rawRunJson: "JSON الخام",
-    openInLab: "فتح في المختبر",
-    auditEvidence: "أدلة التدقيق",
-    protocolControls: "ضوابط البروتوكول",
-    copyJson: "نسخ JSON",
-    minLabel: "الأدنى",
-    maxLabel: "الأقصى",
-    latestLabel: "الأحدث",
-    matrixTitle: "مصفوفة الاتصال والموثوقية والتدقيق الأسبوعي",
-    matrixSubtitle: "اكتشاف مباشر من الحافة، مطابقة ربط RPC، تذبذب الاستقرار، وفحص تلقائي أسبوعي لتغيّرات المخطط.",
-    scheduleBadge: "الإثنين 02:00 UTC · فحص كل 6 ساعات",
-    weeklyAuditMd: "التدقيق الأسبوعي .md",
-    weeklyAuditJson: "تدقيق JSON",
-    connectivityGroup: "اتصال نقطة النهاية والتفاوض البروتوكولي",
-    reliabilityGroup: "الموثوقية والاستقرار وسلامة المخطط",
+    liveTestCta: "قياس مباشر",
+    compareBtn: "مقارنة",
+    copyCardBtn: "نسخ رابط البطاقة",
+    copied: "تم النسخ",
+    metricScore: "النتيجة",
+    metricP95: "زمن P95",
+    metricReliability: "الموثوقية",
+    metricAccess: "الوصول / الدفع",
+    accessFree: "مجاني",
+    accessAuthRequired: "يتطلب مصادقة",
+    tabOverview: "نظرة عامة",
+    tabConnectivity: "الاتصال والقياسات المباشرة",
+    tabIntegration: "التكامل وبطاقة البروتوكول",
     statusExecutable: "قابل للتنفيذ مباشرة",
     statusX402Gated: "بوابة دفع x402",
     statusAuthGated: "بوابة مصادقة",
     statusCardOnly: "بطاقة اكتشاف فقط",
     statusDegraded: "أداء متدهور",
     statusUnreachable: "غير قابل للوصول",
-    cardHttpTls: "حالة HTTP للبطاقة و TLS",
+    aiRouterAdvice: "توجيه موجّه الذكاء الاصطناعي",
+    showAllSkills: "عرض الكل",
+    showLessSkills: "عرض أقل",
+    noSkills: "لا توجد مهارات مهيكلة معلنة في بطاقة الوكيل.",
+    connectivityTitle: "الاتصال والموثوقية",
+    weeklyAuditLink: "التدقيق الأسبوعي .md",
+    cardHttpTls: "HTTP البطاقة و TLS",
     tlsValid: "TLS صالح",
     tlsInvalid: "TLS غير متحقق",
-    redirectHops: "قفزات إعادة التوجيه",
-    rpcReachability: "إمكانية الوصول إلى RPC",
+    rpcReachability: "RPC والربط",
     rpcReachable: "قابل للوصول",
-    rpcNotExposed: "غير متاح للعامة",
-    protocolBinding: "ربط البروتوكول",
-    negotiatedProtocol: "إصدار A2A والطريقة المتفاوض عليها",
-    corsSupport: "دعم CORS",
+    rpcNotExposed: "غير متاح",
+    corsSupport: "CORS",
     corsAllowed: "مسموح",
     corsRestricted: "مقيّد",
     corsPending: "بانتظار الفحص",
-    rollingReliability: "الموثوقية المتجددة / 30 يوماً",
-    jitterLabel: "تذبذب زمن الاستجابة",
-    coldStartPenalty: "تكلفة البدء البارد",
-    weeklyChecks: "فحوصات التدقيق الأسبوعية",
-    schemaDriftLabel: "اكتشاف تغيّر المخطط",
+    jitterLabel: "التذبذب",
+    schemaDriftLabel: "تغيّر المخطط",
     schemaStable: "مستقر",
     schemaDriftDetected: "تم اكتشاف تغيّر",
-    cardFingerprint: "بصمة البطاقة (SHA-256)",
+    cardFingerprint: "بصمة SHA-256",
     fingerprintPending: "بانتظار فحص مباشر",
-    humanDecisionTitle: "ملخص قرار الاختيار البشري",
-    aiRouterAdviceTitle: "توجيه موجّه الذكاء الاصطناعي",
+    scheduleLabel: "التدقيق التلقائي",
+    scheduleValue: "الإثنين 02:00 UTC · فحص كل 6 ساعات",
+    lastCheckedLabel: "آخر تحقق",
+    liveRunsTitle: "قياسات مباشرة (D1)",
+    noLiveRuns: "لا توجد قياسات D1 مسجلة لهذا الوكيل بعد.",
+    runFirstProbe: "بدء القياس المباشر",
+    openInspector: "المختبر",
+    rawJson: "JSON",
+    trendTitle: "اتجاه 30 يوماً",
+    trendLatency: "زمن الاستجابة",
+    trendUptime: "التوفر",
+    quickInvokeTitle: "استدعاء سريع (cURL)",
+    copySnippet: "نسخ",
+    copyJson: "نسخ JSON",
+    compactMd: "مختصر .md",
+    attributionLabel: "نسبة المصدر CC BY 4.0",
+    copyAttribution: "نسخ الاقتباس",
     copyHash: "نسخ SHA-256",
   },
 };
 
-function getConnectivityStatusStyle(status: ConnectivityStatus): {
-  pill: string;
-  dot: string;
-} {
+function getStatusDotClass(status: ConnectivityStatus): string {
   switch (status) {
     case "online_executable":
-      return {
-        pill: "bg-[var(--pass-bg)] text-[var(--pass-fg)]",
-        dot: "bg-[var(--pass-dot)]",
-      };
+      return "bg-[var(--pass-dot)]";
     case "online_x402_gated":
-      return {
-        pill: "bg-[var(--brand-yellow-soft)] text-[var(--text-primary)] border border-[var(--brand-yellow)]/50",
-        dot: "bg-[#D4A800] dark:bg-[var(--brand-yellow)]",
-      };
+      return "bg-[#D4A800] dark:bg-[var(--brand-yellow)]";
     case "online_auth_gated":
     case "degraded":
-      return {
-        pill: "bg-[var(--warn-bg)] text-[var(--warn-fg)]",
-        dot: "bg-[var(--warn-fg)]",
-      };
+      return "bg-[var(--warn-fg)]";
     case "unreachable":
-      return {
-        pill: "bg-[var(--fail-bg)] text-[var(--fail-fg)]",
-        dot: "bg-[var(--fail-fg)]",
-      };
+      return "bg-[var(--fail-fg)]";
     case "card_only_discovery":
     default:
-      return {
-        pill: "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)]",
-        dot: "bg-[var(--text-tertiary)]",
-      };
+      return "bg-[var(--text-tertiary)]";
   }
 }
 
 function getConnectivityStatusLabel(
   status: ConnectivityStatus,
-  extra: ReportExtraLabels
+  t: ReportLabels
 ): string {
   switch (status) {
     case "online_executable":
-      return extra.statusExecutable;
+      return t.statusExecutable;
     case "online_x402_gated":
-      return extra.statusX402Gated;
+      return t.statusX402Gated;
     case "online_auth_gated":
-      return extra.statusAuthGated;
+      return t.statusAuthGated;
     case "degraded":
-      return extra.statusDegraded;
+      return t.statusDegraded;
     case "unreachable":
-      return extra.statusUnreachable;
+      return t.statusUnreachable;
     case "card_only_discovery":
     default:
-      return extra.statusCardOnly;
+      return t.statusCardOnly;
   }
 }
 
@@ -596,6 +640,13 @@ function formatTruncatedSha256(hash: string): string {
   if (!clean) return "";
   if (clean.length <= 18) return clean;
   return `${clean.slice(0, 10)}…${clean.slice(-8)}`;
+}
+
+function formatReliabilityPct(pct: number): string {
+  if (!Number.isFinite(pct)) return "0";
+  if (Math.abs(pct - Math.round(pct)) < 0.005) return String(Math.round(pct));
+  if (Math.abs(pct * 10 - Math.round(pct * 10)) < 0.05) return pct.toFixed(1);
+  return pct.toFixed(2);
 }
 
 function synthesizeGuidanceFallback(params: {
@@ -610,42 +661,37 @@ function synthesizeGuidanceFallback(params: {
   const p95 = agent.p95Ms;
 
   if (status === "online_executable") {
-    const extras = [
-      agent.supportsStreaming ? "SSE streaming" : null,
-      agent.payment.supportsX402 ? "x402 payment-aware" : null,
-      agent.payment.supportsAP2 ? "AP2 mandate-ready" : null,
-    ].filter(Boolean);
     return {
       suitability: "production_ready",
-      humanSummary: `${agent.name} is live and executable over A2A v${protocolVersion} (${binding}), answering in P50 ${p50}ms / P95 ${p95}ms with ${reliabilityPct.toFixed(2)}% reliability${extras.length ? ` (${extras.join(", ")})` : ""}.`,
-      aiRouterAdvice: `ROUTE_OK: Direct invocation supported via ${binding} (A2A v${protocolVersion}). Expect ~${p95}ms P95 latency.${agent.payment.supportsX402 ? " Budget x402 settlement for metered skills." : ""}`,
+      humanSummary: `${agent.name} is live over A2A v${protocolVersion} (${binding}), answering in P95 ${p95}ms with ${formatReliabilityPct(reliabilityPct)}% reliability.`,
+      aiRouterAdvice: `ROUTE_OK: Direct invocation via ${binding} (A2A v${protocolVersion}), P50 ${p50}ms / P95 ${p95}ms.${agent.payment.supportsX402 ? " Budget x402 settlement for metered skills." : ""}`,
     };
   }
   if (status === "online_x402_gated") {
     return {
       suitability: "payment_gated",
-      humanSummary: `${agent.name} is live and enforces HTTP 402 (x402) machine micropayments before executing tasks (P95 ${p95}ms).`,
-      aiRouterAdvice: `ROUTE_WITH_X402: Attach PAYMENT-SIGNATURE${agent.payment.supportsAP2 ? " and X-AP2-Mandate spend cap" : ""} after inspecting HTTP 402 PAYMENT-REQUIRED terms.`,
+      humanSummary: `${agent.name} is live and enforces HTTP 402 (x402) micropayments before executing tasks (P95 ${p95}ms).`,
+      aiRouterAdvice: `ROUTE_WITH_X402: Attach PAYMENT-SIGNATURE${agent.payment.supportsAP2 ? " + X-AP2-Mandate" : ""} after inspecting HTTP 402 terms.`,
     };
   }
   if (status === "online_auth_gated") {
     return {
       suitability: "auth_required",
-      humanSummary: `${agent.name} publishes a valid live Agent Card and enforces authentication (${agent.authSchemes.join(", ") || "Bearer / OAuth 2.0"}) on task execution (P95 ${p95}ms).`,
-      aiRouterAdvice: `ROUTE_WITH_CREDENTIAL: Provision credentials per card securitySchemes (${agent.authSchemes.join(", ") || "Bearer"}) before invoking ${binding} RPC.`,
+      humanSummary: `${agent.name} publishes a live Agent Card and requires authentication (${agent.authSchemes.join(", ") || "Bearer"}) on execution.`,
+      aiRouterAdvice: `ROUTE_WITH_CREDENTIAL: Provision ${agent.authSchemes.join(", ") || "Bearer"} credentials before calling ${binding} RPC.`,
     };
   }
   if (status === "card_only_discovery") {
     return {
       suitability: "discovery_only",
-      humanSummary: `${agent.name} exposes a verified Agent Card for capability and documentation discovery, without a publicly executable anonymous A2A task endpoint.`,
-      aiRouterAdvice: `DISCOVERY_ONLY: Parse declared skills (${agent.skills.length}) and linked service endpoints from the Agent Card; do not route anonymous A2A SendMessage tasks.`,
+      humanSummary: `${agent.name} exposes a verified Agent Card for discovery without a publicly executable anonymous task endpoint.`,
+      aiRouterAdvice: `DISCOVERY_ONLY: Parse ${agent.skills.length} declared skills from the Agent Card; do not route anonymous SendMessage tasks.`,
     };
   }
   return {
     suitability: "unverified",
     humanSummary: `${agent.name} showed degraded or unreachable connectivity during the latest automated edge probe.`,
-    aiRouterAdvice: `AVOID_OR_FALLBACK: Endpoint degraded or unreachable; route to an L2 online_executable alternative in the ${agent.category} domain.`,
+    aiRouterAdvice: `AVOID_OR_FALLBACK: Endpoint degraded or unreachable; route to an L2 online_executable alternative in ${agent.category}.`,
   };
 }
 
@@ -784,9 +830,6 @@ export interface AgentReportViewProps {
   peerSlugs: string[];
 }
 
-type TrendMetric = "latency" | "uptime";
-type PillarKey = keyof RubricScores;
-
 function getGradeBadgeClasses(grade: Grade): string {
   if (grade === "A+" || grade === "A") {
     return "bg-[var(--pass-bg)] text-[var(--pass-fg)]";
@@ -815,7 +858,6 @@ function formatShortDate(dateStr: string): string {
 
 /**
  * Xcode-neutral JSON syntax highlighter (strictly zero blue).
- * Keys: primary ink Medium; Strings: muted emerald; Numbers/Booleans: muted amber; Punctuation: tertiary gray.
  */
 function renderHighlightedJson(data: unknown): React.ReactNode[] {
   const raw = JSON.stringify(data, null, 2);
@@ -840,16 +882,14 @@ function renderHighlightedJson(data: unknown): React.ReactNode[] {
     if (token.startsWith('"')) {
       if (match[2]) {
         const colonIdx = token.lastIndexOf(":");
-        const keyPart = token.slice(0, colonIdx);
-        const colonPart = token.slice(colonIdx);
         nodes.push(
           <span key={`k-${keyIdx++}`} className="text-[var(--text-primary)] font-medium">
-            {keyPart}
+            {token.slice(0, colonIdx)}
           </span>
         );
         nodes.push(
           <span key={`c-${keyIdx++}`} className="text-[var(--text-tertiary)]">
-            {colonPart}
+            {token.slice(colonIdx)}
           </span>
         );
       } else {
@@ -888,71 +928,19 @@ function renderHighlightedJson(data: unknown): React.ReactNode[] {
   return nodes;
 }
 
-function InlineFallbackBadge({ grade, score }: { grade: Grade; score: number }) {
-  const rightText = `${grade} ${score.toFixed(1)}`;
-  const rightBg = score >= 89 ? "#FFD100" : score >= 77 ? "#1D1D1F" : "#B45309";
-  const rightFg = score >= 89 ? "#111111" : "#FFFFFF";
-  const leftW = 76;
-  const rightW = Math.max(66, Math.round(rightText.length * 7.6 + 18));
-  const totalW = leftW + rightW;
-
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={totalW}
-      height={24}
-      viewBox={`0 0 ${totalW} 24`}
-      role="img"
-      aria-label={`A2ABench ${rightText}`}
-      className="h-[24px] w-auto"
-    >
-      <clipPath id="report-badge-clip">
-        <rect width={totalW} height={24} rx={5} fill="#ffffff" />
-      </clipPath>
-      <g clipPath="url(#report-badge-clip)">
-        <rect width={leftW} height={24} fill="#111111" />
-        <rect x={leftW} width={rightW} height={24} fill={rightBg} />
-      </g>
-      <rect
-        x={0.5}
-        y={0.5}
-        width={totalW - 1}
-        height={23}
-        rx={4.5}
-        fill="none"
-        stroke="#111111"
-        strokeOpacity={0.14}
-      />
-      <g
-        textAnchor="middle"
-        fontFamily="-apple-system, BlinkMacSystemFont, SF Pro Text, sans-serif"
-        fontSize={11}
-        fontWeight={600}
-      >
-        <text x={leftW / 2} y={16} fill="#FFD100">
-          A2ABench
-        </text>
-        <text x={leftW + rightW / 2} y={16} fill={rightFg}>
-          {rightText}
-        </text>
-      </g>
-    </svg>
-  );
-}
-
 export default function AgentReportView({
   locale,
   messages,
   agent,
   peerSlugs,
 }: AgentReportViewProps) {
-  const extra = REPORT_EXTRA[locale] ?? REPORT_EXTRA.en;
+  const t = REPORT_I18N[locale] ?? REPORT_I18N.en;
 
+  const [activeTab, setActiveTab] = useState<ReportTab>("overview");
+  const [showAllSkills, setShowAllSkills] = useState(false);
   const [trendMetric, setTrendMetric] = useState<TrendMetric>("latency");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [expandedPillar, setExpandedPillar] = useState<PillarKey | null>("protocol");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [badgeImgError, setBadgeImgError] = useState(false);
   const [liveAgent, setLiveAgent] = useState<A2AAgentRecord>(agent);
   const [liveRuns, setLiveRuns] = useState<AgentD1RunItem[]>([]);
 
@@ -963,7 +951,6 @@ export default function AgentReportView({
     `/inspector?url=${encodeURIComponent(liveAgent.cardUrl)}&mode=benchmark`
   );
   const leaderboardHref = localizePath(locale, "/");
-  const badgeMarkdown = `[![A2ABench Score](${SITE_URL}/badge/${liveAgent.slug}.svg)](${SITE_URL}/${locale}/agents/${liveAgent.slug})`;
 
   // Dynamically hydrate D1-overlaid agent telemetry + persisted live benchmark runs
   useEffect(() => {
@@ -1056,7 +1043,7 @@ export default function AgentReportView({
       conn?.protocolBinding ??
       (status === "card_only_discovery"
         ? "DISCOVERY_ONLY"
-        : liveAgent.transports.some((t) => /http\+json/i.test(t))
+        : liveAgent.transports.some((tr) => /http\+json/i.test(tr))
           ? "HTTP+JSON"
           : "JSONRPC");
     const negotiatedProtocolVersion =
@@ -1078,12 +1065,7 @@ export default function AgentReportView({
     const reliabilityPct =
       rel?.uptime30dPct ??
       (rel?.successRatePct && rel.successRatePct > 0 ? rel.successRatePct : liveAgent.uptime30d);
-    const roundsPassed = rel?.roundsPassed ?? null;
-    const roundsTotal = rel?.roundsTotal ?? null;
     const jitterMs = rel?.jitterMs ?? Math.max(0, Math.round(liveAgent.p95Ms - liveAgent.p50Ms));
-    const coldStartPenaltyMs = rel?.coldStartPenaltyMs ?? null;
-    const weeklyChecksCount =
-      rel?.weeklyChecksCount ?? Math.max(liveRuns.length, liveAgent.history30d.length, 1);
     const schemaDriftDetected = Boolean(rel?.schemaDriftDetected);
     const lastCheckedAt = rel?.lastCheckedAt || liveAgent.lastProbedAt;
     const cardSha256 =
@@ -1112,11 +1094,7 @@ export default function AgentReportView({
       negotiatedMethod,
       corsState,
       reliabilityPct,
-      roundsPassed,
-      roundsTotal,
       jitterMs,
-      coldStartPenaltyMs,
-      weeklyChecksCount,
       schemaDriftDetected,
       lastCheckedAt,
       cardSha256,
@@ -1124,15 +1102,37 @@ export default function AgentReportView({
     };
   }, [liveAgent, liveRuns]);
 
+  const accessSummary = useMemo((): { text: string; isLtr: boolean } => {
+    const p = liveAgent.payment;
+    if (p.supportsX402 && p.pricePerTaskUsd !== null) {
+      return { text: `x402 · $${p.pricePerTaskUsd}`, isLtr: true };
+    }
+    if (p.supportsX402) {
+      return { text: p.supportsAP2 ? "x402 · AP2" : "x402", isLtr: true };
+    }
+    if (auditMatrix.status === "online_auth_gated") {
+      return { text: t.accessAuthRequired, isLtr: false };
+    }
+    if (p.pricingModel === "free") {
+      return { text: t.accessFree, isLtr: false };
+    }
+    if (liveAgent.authSchemes.length > 0) {
+      return { text: t.accessAuthRequired, isLtr: false };
+    }
+    return { text: messages.report.enterprisePricing, isLtr: false };
+  }, [
+    auditMatrix.status,
+    liveAgent.authSchemes.length,
+    liveAgent.payment,
+    messages.report.enterprisePricing,
+    t.accessAuthRequired,
+    t.accessFree,
+  ]);
+
   const copyText = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => {
-        setCopiedKey((curr) => (curr === key ? null : curr));
-      }, 1800);
     } catch {
-      // Fallback for restricted clipboard contexts
       const el = document.createElement("textarea");
       el.value = text;
       el.style.position = "fixed";
@@ -1141,41 +1141,112 @@ export default function AgentReportView({
       el.select();
       document.execCommand("copy");
       document.body.removeChild(el);
-      setCopiedKey(key);
-      window.setTimeout(() => {
-        setCopiedKey((curr) => (curr === key ? null : curr));
-      }, 1800);
     }
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((curr) => (curr === key ? null : curr));
+    }, 1800);
   };
 
-  const handleOpenApiDrawer = () => {
-    window.dispatchEvent(
-      new CustomEvent("a2abench:open-api-drawer", {
-        detail: { slug: agent.slug },
-      })
+  const pillars = useMemo(
+    (): Array<{ key: PillarKey; label: string; score: number; weightPct: number }> => [
+      {
+        key: "protocol",
+        label: messages.report.kpiProtocol,
+        score: liveAgent.scores.protocol,
+        weightPct: Math.round(RUBRIC_WEIGHTS.protocol * 100),
+      },
+      {
+        key: "utility",
+        label: messages.report.kpiUtility,
+        score: liveAgent.scores.utility,
+        weightPct: Math.round(RUBRIC_WEIGHTS.utility * 100),
+      },
+      {
+        key: "latency",
+        label: messages.report.kpiLatency,
+        score: liveAgent.scores.latency,
+        weightPct: Math.round(RUBRIC_WEIGHTS.latency * 100),
+      },
+      {
+        key: "reliability",
+        label: messages.report.kpiUptime,
+        score: liveAgent.scores.reliability,
+        weightPct: Math.round(RUBRIC_WEIGHTS.reliability * 100),
+      },
+      {
+        key: "security",
+        label: messages.report.kpiSecurity,
+        score: liveAgent.scores.security,
+        weightPct: Math.round(RUBRIC_WEIGHTS.security * 100),
+      },
+      {
+        key: "payment",
+        label: messages.report.kpiPayment,
+        score: liveAgent.scores.payment,
+        weightPct: Math.round(RUBRIC_WEIGHTS.payment * 100),
+      },
+    ],
+    [liveAgent.scores, messages.report]
+  );
+
+  const visibleSkills = showAllSkills ? liveAgent.skills : liveAgent.skills.slice(0, 5);
+
+  const curlSnippet = useMemo(() => {
+    if (auditMatrix.protocolBinding === "DISCOVERY_ONLY" || !liveAgent.endpointUrl) {
+      return `curl -sS "${liveAgent.cardUrl}"`;
+    }
+    const rpcMethod =
+      auditMatrix.negotiatedMethod && !auditMatrix.negotiatedMethod.includes(" ")
+        ? auditMatrix.negotiatedMethod
+        : auditMatrix.negotiatedProtocolVersion.startsWith("1.")
+          ? "SendMessage"
+          : "message/send";
+    const headers: string[] = ['  -H "Content-Type: application/json"'];
+    if (auditMatrix.status === "online_auth_gated") {
+      headers.push('  -H "Authorization: Bearer <TOKEN>"');
+    }
+    if (auditMatrix.status === "online_x402_gated" || liveAgent.payment.supportsX402) {
+      headers.push('  -H "PAYMENT-SIGNATURE: <X402_PROOF>"');
+    }
+    const body = JSON.stringify(
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: rpcMethod,
+        params: {
+          message: {
+            role: "user",
+            parts: [{ kind: "text", text: "Hello, summarize your capabilities." }],
+          },
+        },
+      },
+      null,
+      2
     );
-  };
+    return `curl -sS -X POST "${liveAgent.endpointUrl}" \\\n${headers.join(" \\\n")} \\\n  -d '${body}'`;
+  }, [
+    auditMatrix.negotiatedMethod,
+    auditMatrix.negotiatedProtocolVersion,
+    auditMatrix.protocolBinding,
+    auditMatrix.status,
+    liveAgent.cardUrl,
+    liveAgent.endpointUrl,
+    liveAgent.payment.supportsX402,
+  ]);
 
-  const paymentSummaryTokens = useMemo(() => {
-    const tokens: string[] = [];
-    if (agent.payment.supportsX402) tokens.push("x402");
-    if (agent.payment.supportsAP2) tokens.push("AP2");
-    if (tokens.length === 0) {
-      tokens.push(
-        agent.payment.pricingModel === "free"
-          ? messages.report.freePricing
-          : messages.report.enterprisePricing
-      );
-    }
-    return tokens.join(" · ");
-  }, [agent.payment, messages.report.enterprisePricing, messages.report.freePricing]);
+  const attributionText = `Source: A2ABench (${SITE_URL}/${locale}/agents/${liveAgent.slug}) — ${liveAgent.name} (${liveAgent.grade} ${liveAgent.compositeScore.toFixed(1)}/100), licensed under CC BY 4.0.`;
 
-  // 30-day trend SVG geometry (single-axis, clean Swiss precision)
+  const highlightedJson = useMemo(
+    () => renderHighlightedJson(liveAgent.sampleCard),
+    [liveAgent.sampleCard]
+  );
+
+  // Compact 30-day trend SVG geometry (rendered only when history30d.length > 1)
+  const hasTrend = liveAgent.history30d.length > 1;
   const chartData = useMemo(() => {
-    const points =
-      agent.history30d.length > 0
-        ? agent.history30d
-        : [{ date: agent.lastProbedAt.slice(0, 10), p95Ms: agent.p95Ms, uptimePct: agent.uptime30d }];
+    const points = liveAgent.history30d;
+    if (points.length <= 1) return null;
 
     const values = points.map((p) => (trendMetric === "latency" ? p.p95Ms : p.uptimePct));
     const rawMin = Math.min(...values);
@@ -1192,29 +1263,31 @@ export default function AgentReportView({
       if (yMax <= yMin) yMax = yMin + 100;
     } else {
       yMax = 100;
-      const floor = rawMin >= 99.5 ? 99.4 : rawMin >= 98 ? Math.floor(rawMin - 0.5) : Math.max(90, Math.floor(rawMin - 1));
+      const floor =
+        rawMin >= 99.5
+          ? 99.4
+          : rawMin >= 98
+            ? Math.floor(rawMin - 0.5)
+            : Math.max(90, Math.floor(rawMin - 1));
       yMin = Math.min(floor, 99.8);
     }
 
-    const svgW = 520;
-    const svgH = 216;
-    const padStart = 54;
-    const padEnd = 20;
-    const padTop = 18;
-    const padBottom = 34;
+    const svgW = 640;
+    const svgH = 164;
+    const padStart = 50;
+    const padEnd = 16;
+    const padTop = 14;
+    const padBottom = 28;
     const plotW = svgW - padStart - padEnd;
     const plotH = svgH - padTop - padBottom;
 
     const coords = points.map((pt, idx) => {
       const val = trendMetric === "latency" ? pt.p95Ms : pt.uptimePct;
-      const ratioX = points.length === 1 ? 0.5 : idx / (points.length - 1);
+      const ratioX = idx / (points.length - 1);
       const ratioY = (val - yMin) / Math.max(0.0001, yMax - yMin);
-      const x = padStart + ratioX * plotW;
-      const y = padTop + plotH - Math.max(0, Math.min(1, ratioY)) * plotH;
       return {
-        x,
-        y,
-        val,
+        x: padStart + ratioX * plotW,
+        y: padTop + plotH - Math.max(0, Math.min(1, ratioY)) * plotH,
         date: pt.date,
         p95Ms: pt.p95Ms,
         uptimePct: pt.uptimePct,
@@ -1225,1471 +1298,883 @@ export default function AgentReportView({
       .map((c, idx) => `${idx === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
       .join(" ");
 
-    const areaPath =
-      coords.length > 0
-        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
-        : "";
+    const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
 
-    const ticks = [0, 1, 2, 3].map((step) => {
-      const t = step / 3;
-      const value = yMax - t * (yMax - yMin);
-      const y = padTop + t * plotH;
-      const label =
-        trendMetric === "latency" ? `${Math.round(value)}ms` : `${value.toFixed(2)}%`;
-      return { y, label };
+    const ticks = [0, 1, 2].map((step) => {
+      const ratio = step / 2;
+      const value = yMax - ratio * (yMax - yMin);
+      return {
+        y: padTop + ratio * plotH,
+        label: trendMetric === "latency" ? `${Math.round(value)}ms` : `${value.toFixed(1)}%`,
+      };
     });
 
-    return {
-      svgW,
-      svgH,
-      padStart,
-      padEnd,
-      padTop,
-      plotW,
-      plotH,
-      coords,
-      linePath,
-      areaPath,
-      ticks,
-      minVal: rawMin,
-      maxVal: rawMax,
-      latestVal: values[values.length - 1],
-    };
-  }, [agent.history30d, agent.lastProbedAt, agent.p95Ms, agent.uptime30d, trendMetric]);
-
-  const pillars = useMemo(
-    (): Array<{
-      key: PillarKey;
-      label: string;
-      score: number;
-      weightPct: number;
-      contribution: number;
-      evidence: string[];
-      note: string;
-    }> => {
-      const latencyMin =
-        agent.history30d.length > 0
-          ? Math.min(...agent.history30d.map((h) => h.p95Ms))
-          : agent.p95Ms;
-      const latencyMax =
-        agent.history30d.length > 0
-          ? Math.max(...agent.history30d.map((h) => h.p95Ms))
-          : agent.p95Ms;
-
-      return [
-        {
-          key: "protocol",
-          label: messages.report.kpiProtocol,
-          score: agent.scores.protocol,
-          weightPct: Math.round(RUBRIC_WEIGHTS.protocol * 100),
-          contribution: Math.round(agent.scores.protocol * RUBRIC_WEIGHTS.protocol * 10) / 10,
-          evidence: [
-            `A2A v${agent.protocolVersion} · Transports: ${agent.transports.join(", ")}`,
-            `Streaming SSE: ${agent.supportsStreaming ? "Supported" : "Not declared"} · Push Notifications: ${agent.supportsPush ? "Supported" : "Not declared"}`,
-            `Canonical Agent Card: ${agent.cardUrl}`,
-          ],
-          note: agent.benchmarkNotes,
-        },
-        {
-          key: "utility",
-          label: messages.report.kpiUtility,
-          score: agent.scores.utility,
-          weightPct: Math.round(RUBRIC_WEIGHTS.utility * 100),
-          contribution: Math.round(agent.scores.utility * RUBRIC_WEIGHTS.utility * 10) / 10,
-          evidence: [
-            `${agent.skills.length} structured A2A skill(s): ${agent.skills.map((s) => s.id).join(", ") || "None"}`,
-            `Primary Domain: ${messages.categories[agent.category]} · Tags: ${agent.tags.slice(0, 5).join(", ")}`,
-          ],
-          note: agent.summary,
-        },
-        {
-          key: "latency",
-          label: messages.report.kpiLatency,
-          score: agent.scores.latency,
-          weightPct: Math.round(RUBRIC_WEIGHTS.latency * 100),
-          contribution: Math.round(agent.scores.latency * RUBRIC_WEIGHTS.latency * 10) / 10,
-          evidence: [
-            `P50 ${agent.p50Ms}ms · P95 ${agent.p95Ms}ms · P99 ${agent.p99Ms}ms`,
-            `30-day observed P95 range: ${latencyMin}ms – ${latencyMax}ms`,
-          ],
-          note: "Measured from Cloudflare global edge probes against the declared JSON-RPC 2.0 endpoint.",
-        },
-        {
-          key: "reliability",
-          label: messages.report.kpiUptime,
-          score: agent.scores.reliability,
-          weightPct: Math.round(RUBRIC_WEIGHTS.reliability * 100),
-          contribution: Math.round(agent.scores.reliability * RUBRIC_WEIGHTS.reliability * 10) / 10,
-          evidence: [
-            `30d Uptime: ${agent.uptime30d.toFixed(2)}% · Verification Tier: ${agent.verificationTier}`,
-            `Data Source: ${agent.dataSource.replace(/_/g, " ")} · Last Probed: ${formatUtcTimestamp(agent.lastProbedAt)}`,
-          ],
-          note: "Continuous non-destructive health checks tracking HTTP 2xx consistency and valid JSON-RPC responses.",
-        },
-        {
-          key: "security",
-          label: messages.report.kpiSecurity,
-          score: agent.scores.security,
-          weightPct: Math.round(RUBRIC_WEIGHTS.security * 100),
-          contribution: Math.round(agent.scores.security * RUBRIC_WEIGHTS.security * 10) / 10,
-          evidence: [
-            `Auth Schemes: ${agent.authSchemes.length > 0 ? agent.authSchemes.join(", ") : "None declared"}`,
-            `Authenticated Extended Card Isolation: ${agent.supportsExtendedCard ? "Enabled" : "Not enabled"}`,
-            `HTTPS / TLS Endpoint: ${agent.endpointUrl.startsWith("https://") ? "Verified HTTPS" : "Unverified"}`,
-          ],
-          note: "Audits TLS posture, explicit securitySchemes declarations, and privileged extended card gating.",
-        },
-        {
-          key: "payment",
-          label: messages.report.kpiPayment,
-          score: agent.scores.payment,
-          weightPct: Math.round(RUBRIC_WEIGHTS.payment * 100),
-          contribution: Math.round(agent.scores.payment * RUBRIC_WEIGHTS.payment * 10) / 10,
-          evidence: [
-            `x402 HTTP 402: ${agent.payment.supportsX402 ? "Supported" : "No"} · AP2 Spend Mandates: ${agent.payment.supportsAP2 ? "Supported" : "No"}`,
-            `Settlement Rails: ${agent.payment.settlementRails.length > 0 ? agent.payment.settlementRails.join(", ") : "None"}`,
-            `AP2 Budget Caps: ${agent.payment.mandateCapsSupported ? "Enforced" : "Not declared"} · Idempotent Refunds: ${agent.payment.refundIdempotent ? "Verified" : "Not declared"}`,
-          ],
-          note:
-            agent.payment.pricePerTaskUsd !== null
-              ? `Published transparent task unit price: $${agent.payment.pricePerTaskUsd} USD per task.`
-              : `Pricing model: ${agent.payment.pricingModel}.`,
-        },
-      ];
-    },
-    [agent, messages.categories, messages.report]
-  );
-
-  const highlightedJson = useMemo(() => renderHighlightedJson(agent.sampleCard), [agent.sampleCard]);
+    return { svgW, svgH, padStart, padEnd, coords, linePath, areaPath, ticks };
+  }, [liveAgent.history30d, trendMetric]);
 
   const activePoint =
-    hoveredIndex !== null && chartData.coords[hoveredIndex]
+    chartData && hoveredIndex !== null && chartData.coords[hoveredIndex]
       ? chartData.coords[hoveredIndex]
-      : chartData.coords[chartData.coords.length - 1];
+      : chartData
+        ? chartData.coords[chartData.coords.length - 1]
+        : null;
+
+  const cleanVersion = auditMatrix.negotiatedProtocolVersion.replace(/^v/i, "");
 
   return (
-    <div className="space-y-12 sm:space-y-14">
-      {/* Top Breadcrumb & Freshness */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-10">
+      {/* 1. Clean, Airy Top Header */}
+      <header className="space-y-5">
         <a
           href={leaderboardHref}
-          className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+          <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
           <span>{messages.report.backToLeaderboard}</span>
         </a>
-        <div className="text-[13px] font-normal text-[var(--text-tertiary)] flex items-center gap-2">
-          <span>{messages.report.lastProbed}</span>
-          <span className="font-extralight text-[var(--border-strong)]">/</span>
-          <span dir="ltr" className="num-tabular ltr-isolate">
-            {formatUtcTimestamp(agent.lastProbedAt)}
-          </span>
-        </div>
-      </div>
 
-      {/* 1. Decision Header Card */}
-      <section className="p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-7">
-          {/* Start side */}
-          <div className="min-w-0 flex-1 space-y-4">
-            {/* Quiet Verification & Metadata Line (Zero Pill Soup) */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px]">
-              <span className="inline-flex items-center gap-2">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+          <div className="min-w-0 flex-1 space-y-3">
+            <h1 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.028em] leading-[1.16] text-[var(--text-primary)]">
+              {liveAgent.name}
+            </h1>
+
+            {/* Quiet Single Status Line (Zero Pill Clutter) */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
                 <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    agent.verificationTier === "L2"
-                      ? "bg-[var(--pass-dot)]"
-                      : "bg-[var(--text-tertiary)]"
-                  }`}
+                  aria-hidden="true"
+                  className={`w-2 h-2 rounded-full shrink-0 ${getStatusDotClass(auditMatrix.status)}`}
                 />
-                <span
-                  className={
-                    agent.verificationTier === "L2"
-                      ? "font-medium text-[var(--text-secondary)]"
-                      : "font-normal text-[var(--text-tertiary)]"
-                  }
-                >
-                  {messages.tiers[agent.verificationTier]}
-                </span>
+                <span>{getConnectivityStatusLabel(auditMatrix.status, t)}</span>
               </span>
-              <span className="font-extralight text-[var(--text-tertiary)]">/</span>
-              <span className="font-normal text-[var(--text-secondary)]">
-                {messages.categories[agent.category]}
+              <span className="text-[var(--text-tertiary)]">·</span>
+              <span dir="ltr" className="font-mono text-[13px] ltr-isolate">
+                A2A v{cleanVersion}
               </span>
-              <span className="font-extralight text-[var(--text-tertiary)]">/</span>
-              <span dir="ltr" className="font-mono text-[12.5px] text-[var(--text-secondary)] ltr-isolate">
-                A2A v{agent.protocolVersion}
+              <span className="text-[var(--text-tertiary)]">·</span>
+              <span dir="ltr" className="font-mono text-[13px] ltr-isolate">
+                {liveAgent.verificationTier}
               </span>
-              <span className="font-extralight text-[var(--text-tertiary)]">/</span>
-              <span dir="ltr" className="font-medium text-[var(--text-secondary)] ltr-isolate">
-                {paymentSummaryTokens}
-              </span>
+              <span className="text-[var(--text-tertiary)]">·</span>
+              <a
+                href={liveAgent.providerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors"
+              >
+                <span>{liveAgent.provider}</span>
+                <ExternalLink className="w-3 h-3 text-[var(--text-tertiary)]" />
+              </a>
             </div>
 
-            {/* Agent Name & Provider */}
-            <div className="space-y-1.5">
-              <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.025em] leading-[1.22] text-[var(--text-primary)]">
-                {agent.name}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
-                <a
-                  href={agent.providerUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-                >
-                  <span>{agent.provider}</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
-                </a>
-                <span className="font-extralight text-[var(--text-tertiary)]">|</span>
-                <span dir="ltr" className="text-[var(--text-tertiary)] font-normal ltr-isolate">
-                  {agent.slug}
-                </span>
-              </div>
-            </div>
-
-            <p className="text-[15px] leading-[1.72] font-normal text-[var(--text-body)] max-w-2xl">
-              {agent.summary}
+            {/* 1 Short Human-Readable Summary Sentence (max 2 lines) */}
+            <p className="text-[15.5px] font-light text-[var(--text-secondary)] leading-[1.7] max-w-2xl line-clamp-2">
+              {liveAgent.summary || auditMatrix.guidance.humanSummary}
             </p>
-
-            {/* Copyable Monospace Agent Card URL (Zero Overlap) */}
-            <div className="pt-1">
-              <div className="inline-flex max-w-full items-center gap-3 ps-3.5 pe-2 py-1.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]">
-                <span
-                  dir="ltr"
-                  className="text-[13px] font-mono text-[var(--text-secondary)] truncate ltr-isolate"
-                  title={agent.cardUrl}
-                >
-                  {agent.cardUrl}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copyText("cardUrl", agent.cardUrl)}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12.5px] font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
-                >
-                  {copiedKey === "cardUrl" ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
-                      <span>{messages.table.copied}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                      <span>{messages.table.copyCard}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
           </div>
 
-          {/* End side: Composite Score + Actions */}
-          <div className="flex flex-col items-start lg:items-end justify-between gap-6 shrink-0 lg:min-w-[300px]">
-            <div dir="ltr" className="flex items-baseline gap-3 ltr-isolate">
-              <div className="flex items-baseline">
-                <span className="text-[40px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
-                  {agent.compositeScore.toFixed(1)}
-                </span>
-                <span className="ms-1 text-[14px] font-extralight text-[var(--text-tertiary)] num-tabular">
-                  /100
-                </span>
-              </div>
-              <span
-                dir="ltr"
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[13px] font-semibold num-tabular ltr-isolate ${getGradeBadgeClasses(
-                  agent.grade
-                )}`}
-              >
-                {agent.grade}
-              </span>
-            </div>
+          {/* Right Actions: 1 Meituan Yellow CTA + 1 Quiet Secondary Button */}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 md:pt-1">
+            <a
+              href={liveBenchmarkHref}
+              className="btn-brand inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[14px]"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>{t.liveTestCta}</span>
+            </a>
 
-            <div className="flex flex-wrap items-center lg:justify-end gap-2.5">
+            {peerSlugs.length > 0 ? (
               <a
                 href={compareHref}
-                className="btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13.5px]"
+                className="btn-subtle inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[14px]"
               >
                 <GitCompareArrows className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                <span>+ {messages.nav.compare}</span>
+                <span>{t.compareBtn}</span>
               </a>
-              <a
-                href={liveBenchmarkHref}
-                className="btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13.5px]"
-              >
-                <Activity className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                <span>{extra.runLiveBenchmark}</span>
-              </a>
+            ) : (
               <button
                 type="button"
-                onClick={handleOpenApiDrawer}
-                className="btn-brand inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13.5px] cursor-pointer"
+                onClick={() => copyText("cardUrl", liveAgent.cardUrl)}
+                className="btn-subtle inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[14px] cursor-pointer"
               >
-                <Terminal className="w-3.5 h-3.5" />
-                <span>Agent API / x402</span>
+                {copiedKey === "cardUrl" ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
+                    <span>{t.copied}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                    <span>{t.copyCardBtn}</span>
+                  </>
+                )}
               </button>
-            </div>
+            )}
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* 2. 5-Card Generous KPI Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-5 gap-5">
-        {/* Protocol */}
-        <div className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-4">
-          <span className="text-[13px] font-medium text-[var(--text-secondary)]">
-            {messages.report.kpiProtocol}
-          </span>
-          <div>
-            <div dir="ltr" className="flex items-baseline ltr-isolate">
-              <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
-                {agent.scores.protocol.toFixed(0)}
-              </span>
-              <span className="ms-1 text-[14px] font-extralight text-[var(--text-tertiary)] num-tabular">
-                /100
-              </span>
-            </div>
-            <p dir="ltr" className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] truncate ltr-isolate">
-              {agent.transports.join(" · ")}
-            </p>
+      {/* 2. 4 Clean Borderless Key Metrics (Horizontal Hairline Strip) */}
+      <section
+        aria-label="Key metrics"
+        className="border-y border-[var(--border-hairline)] py-6 grid grid-cols-2 sm:grid-cols-4 gap-y-6 gap-x-8"
+      >
+        {/* Score */}
+        <div className="space-y-2">
+          <div className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
+            {t.metricScore}
           </div>
-        </div>
-
-        {/* Task Utility */}
-        <div className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-4">
-          <span className="text-[13px] font-medium text-[var(--text-secondary)]">
-            {messages.report.kpiUtility}
-          </span>
-          <div>
-            <div dir="ltr" className="flex items-baseline ltr-isolate">
-              <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
-                {agent.scores.utility.toFixed(0)}
-              </span>
-              <span className="ms-1 text-[14px] font-extralight text-[var(--text-tertiary)] num-tabular">
-                /100
-              </span>
-            </div>
-            <p className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)]">
-              <span dir="ltr" className="num-tabular ltr-isolate">
-                {agent.skills.length}
-              </span>{" "}
-              {messages.report.skillsTitle}
-            </p>
+          <div dir="ltr" className="flex items-baseline gap-2.5 ltr-isolate">
+            <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
+              {liveAgent.compositeScore.toFixed(1)}
+            </span>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[12.5px] font-semibold num-tabular ${getGradeBadgeClasses(
+                liveAgent.grade
+              )}`}
+            >
+              {liveAgent.grade}
+            </span>
           </div>
         </div>
 
         {/* P95 Latency */}
-        <div className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-4">
-          <span className="text-[13px] font-medium text-[var(--text-secondary)]">
-            {messages.report.kpiLatency}
-          </span>
-          <div>
-            <div dir="ltr" className="flex items-baseline ltr-isolate">
-              <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
-                {agent.p95Ms}
-              </span>
-              <span className="ms-1 text-[14px] font-extralight text-[var(--text-tertiary)]">
-                ms
-              </span>
-            </div>
-            <p dir="ltr" className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] num-tabular ltr-isolate">
-              P50 {agent.p50Ms}ms · P99 {agent.p99Ms}ms
-            </p>
+        <div className="space-y-2">
+          <div className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
+            {t.metricP95}
+          </div>
+          <div dir="ltr" className="flex items-baseline ltr-isolate">
+            <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
+              {liveAgent.p95Ms}
+            </span>
+            <span className="ms-1 text-[14px] font-extralight text-[var(--text-tertiary)]">
+              ms
+            </span>
           </div>
         </div>
 
-        {/* 30d Uptime */}
-        <div className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-4">
-          <span className="text-[13px] font-medium text-[var(--text-secondary)]">
-            {messages.report.kpiUptime}
-          </span>
-          <div>
-            <div dir="ltr" className="flex items-baseline ltr-isolate">
-              <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
-                {agent.uptime30d.toFixed(2)}
-              </span>
-              <span className="ms-0.5 text-[14px] font-extralight text-[var(--text-tertiary)]">
-                %
-              </span>
-            </div>
-            <p className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)]">
-              {messages.report.kpiSecurity}:{" "}
-              <span dir="ltr" className="num-tabular ltr-isolate">
-                {agent.scores.security}
-                <span className="font-extralight">/100</span>
-              </span>
-            </p>
+        {/* Reliability */}
+        <div className="space-y-2">
+          <div className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
+            {t.metricReliability}
+          </div>
+          <div dir="ltr" className="flex items-baseline ltr-isolate">
+            <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
+              {formatReliabilityPct(auditMatrix.reliabilityPct)}
+            </span>
+            <span className="ms-0.5 text-[14px] font-extralight text-[var(--text-tertiary)]">
+              %
+            </span>
           </div>
         </div>
 
-        {/* A2A Payment */}
-        <div className="col-span-2 lg:col-span-1 p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-4">
-          <span className="text-[13px] font-medium text-[var(--text-secondary)]">
-            {messages.report.kpiPayment}
-          </span>
-          <div>
-            {agent.payment.pricePerTaskUsd !== null ? (
-              <div dir="ltr" className="flex items-baseline ltr-isolate">
-                <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
-                  ${agent.payment.pricePerTaskUsd}
-                </span>
-                <span className="ms-1 text-[14px] font-extralight text-[var(--text-tertiary)]">
-                  /task
-                </span>
-              </div>
-            ) : (
-              <div className="flex items-baseline">
-                <span className="text-[28px] sm:text-[32px] leading-none font-light tracking-[-0.02em] text-[var(--text-primary)]">
-                  {agent.payment.pricingModel === "free"
-                    ? messages.report.freePricing
-                    : messages.report.enterprisePricing}
-                </span>
-              </div>
-            )}
-            <p dir="ltr" className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] ltr-isolate">
-              {paymentSummaryTokens} ·{" "}
-              <span className="num-tabular">
-                {agent.scores.payment}
-                <span className="font-extralight">/100</span>
-              </span>
-            </p>
+        {/* Access / Payment */}
+        <div className="space-y-2">
+          <div className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
+            {t.metricAccess}
+          </div>
+          <div className="flex items-baseline min-h-[36px]">
+            <span
+              dir={accessSummary.isLtr ? "ltr" : undefined}
+              className={`text-[21px] sm:text-[23px] leading-snug font-normal tracking-[-0.015em] text-[var(--text-primary)] ${
+                accessSummary.isLtr ? "ltr-isolate num-tabular" : ""
+              }`}
+            >
+              {accessSummary.text}
+            </span>
           </div>
         </div>
       </section>
 
-      {/* 2.4 Connectivity, Reliability & Weekly Audit Matrix */}
-      <section
-        aria-label={extra.matrixTitle}
-        className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-6"
-      >
-        {/* Header Row */}
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                {extra.matrixTitle}
-              </h2>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium leading-none ${getConnectivityStatusStyle(auditMatrix.status).pill}`}
+      {/* 3. 3 Calm Direct-Click Tabs */}
+      <section className="space-y-8">
+        <div
+          role="tablist"
+          aria-label="Report sections"
+          className="border-b border-[var(--border-hairline)] flex items-center gap-7 sm:gap-9 overflow-x-auto"
+        >
+          {(
+            [
+              { id: "overview", label: t.tabOverview },
+              {
+                id: "connectivity",
+                label: t.tabConnectivity,
+                count: liveRuns.length > 0 ? liveRuns.length : undefined,
+              },
+              { id: "integration", label: t.tabIntegration },
+            ] as Array<{ id: ReportTab; label: string; count?: number }>
+          ).map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`shrink-0 pb-3.5 -mb-px text-[14.5px] border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  active
+                    ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
+                    : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)] font-normal"
+                }`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${getConnectivityStatusStyle(auditMatrix.status).dot}`}
-                />
-                <span>{getConnectivityStatusLabel(auditMatrix.status, extra)}</span>
-              </span>
-            </div>
-            <p className="text-[13.5px] leading-[1.65] text-[var(--text-secondary)]">
-              {extra.matrixSubtitle}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[12px] font-normal text-[var(--text-secondary)]">
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] shrink-0"
-              />
-              <span>{extra.scheduleBadge}</span>
-            </span>
-            <a
-              href="/audits/weekly.md"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px]"
-            >
-              <span>{extra.weeklyAuditMd}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-            </a>
-          </div>
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span dir="ltr" className="text-[12px] font-light opacity-70 num-tabular">
+                    ({tab.count})
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* 2-Column Telemetry Matrix: Connectivity & Reliability */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Group A: Endpoint Connectivity & Wire Negotiation */}
-          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-4">
-            <h3 className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[var(--text-secondary)]">
-              {extra.connectivityGroup}
-            </h3>
+        {/* ===============================================================
+         * TAB 1: OVERVIEW (Default)
+         * =============================================================== */}
+        {activeTab === "overview" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+            {/* Left: 6-Dimension Score Bars */}
+            <div className="lg:col-span-5 space-y-5">
+              <h2 className="text-[13px] font-medium text-[var(--text-tertiary)]">
+                {messages.report.pillarsTitle}
+              </h2>
 
-            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 text-start">
-              {/* Card HTTP Status & TLS */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.cardHttpTls}
-                </dt>
-                <dd className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)]">
-                  <span dir="ltr" className="font-mono num-tabular ltr-isolate">
-                    HTTP {auditMatrix.cardHttpStatus}
+              <div className="space-y-4">
+                {pillars.map((pillar) => (
+                  <div key={pillar.key} className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="flex items-baseline gap-1.5 min-w-0">
+                        <span className="text-[14px] font-normal text-[var(--text-primary)] truncate">
+                          {pillar.label}
+                        </span>
+                        <span
+                          dir="ltr"
+                          className="text-[12px] font-light text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                        >
+                          {pillar.weightPct}%
+                        </span>
+                      </div>
+                      <span
+                        dir="ltr"
+                        className="text-[14px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate shrink-0"
+                      >
+                        {pillar.score.toFixed(0)}
+                      </span>
+                    </div>
+
+                    <div className="h-[4px] w-full rounded-full bg-[var(--border-hairline)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--text-primary)] transition-all duration-300"
+                        style={{ width: `${Math.max(0, Math.min(100, pillar.score))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Key Capabilities / Skills + 1 Quiet AI Router Advice Box */}
+            <div className="lg:col-span-7 space-y-8">
+              <div className="space-y-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="text-[13px] font-medium text-[var(--text-tertiary)]">
+                    {messages.report.skillsTitle}
+                  </h2>
+                  <span
+                    dir="ltr"
+                    className="text-[12.5px] font-light text-[var(--text-tertiary)] num-tabular"
+                  >
+                    {liveAgent.skills.length}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11.5px] font-normal text-[var(--text-secondary)]">
+                </div>
+
+                {liveAgent.skills.length === 0 ? (
+                  <p className="text-[14px] text-[var(--text-tertiary)]">{t.noSkills}</p>
+                ) : (
+                  <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
+                    {visibleSkills.map((skill) => (
+                      <div key={skill.id} className="py-3.5 space-y-1">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-[14.5px] font-medium text-[var(--text-primary)]">
+                            {skill.name}
+                          </span>
+                          <code
+                            dir="ltr"
+                            className="text-[12px] font-mono text-[var(--text-tertiary)] shrink-0 ltr-isolate"
+                          >
+                            {skill.id}
+                          </code>
+                        </div>
+                        <p
+                          title={skill.description}
+                          className="text-[13.5px] font-normal text-[var(--text-secondary)] leading-[1.6] truncate"
+                        >
+                          {skill.description}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {liveAgent.skills.length > 5 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSkills((v) => !v)}
+                    className="text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  >
+                    {showAllSkills
+                      ? t.showLessSkills
+                      : `${t.showAllSkills} (${liveAgent.skills.length})`}
+                  </button>
+                )}
+              </div>
+
+              {/* 1 Quiet Single-Line AI Router Advice Box */}
+              <div className="ps-4 pe-4 py-3.5 rounded-e-xl bg-[var(--bg-subtle)] border-s-[3px] border-s-[var(--brand-yellow)] space-y-1">
+                <div className="text-[11.5px] font-medium text-[var(--text-tertiary)]">
+                  {t.aiRouterAdvice}
+                </div>
+                <p
+                  dir="ltr"
+                  className="ltr-isolate font-mono text-[12.5px] leading-[1.65] text-[var(--text-body)]"
+                >
+                  {auditMatrix.guidance.aiRouterAdvice}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===============================================================
+         * TAB 2: CONNECTIVITY & LIVE RUNS
+         * =============================================================== */}
+        {activeTab === "connectivity" && (
+          <div className="space-y-10">
+            {/* Compact 2-Column Key/Value Hairline Connectivity & Reliability Table */}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  {t.connectivityTitle}
+                </h2>
+                <a
+                  href="/audits/weekly.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <span>{t.weeklyAuditLink}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-12 border-t border-[var(--border-hairline)]">
+                {/* Card HTTP & TLS */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.cardHttpTls}</dt>
+                  <dd className="flex items-center gap-2 text-end text-[var(--text-primary)] font-medium">
+                    <span dir="ltr" className="font-mono num-tabular ltr-isolate">
+                      HTTP {auditMatrix.cardHttpStatus}
+                    </span>
+                    <span className="text-[var(--text-tertiary)]">·</span>
+                    <span className="inline-flex items-center gap-1.5 font-normal text-[var(--text-secondary)]">
+                      <span
+                        aria-hidden="true"
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          auditMatrix.tlsValid ? "bg-[var(--pass-dot)]" : "bg-[var(--warn-fg)]"
+                        }`}
+                      />
+                      <span>{auditMatrix.tlsValid ? t.tlsValid : t.tlsInvalid}</span>
+                    </span>
+                  </dd>
+                </div>
+
+                {/* RPC Reachability + Binding + Negotiated Method */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.rpcReachability}</dt>
+                  <dd className="flex flex-wrap items-center justify-end gap-1.5 text-[var(--text-primary)]">
+                    <span className="font-medium">
+                      {auditMatrix.rpcReachable ? t.rpcReachable : t.rpcNotExposed}
+                    </span>
+                    <span className="text-[var(--text-tertiary)]">·</span>
+                    <span dir="ltr" className="font-mono text-[12.5px] ltr-isolate">
+                      {auditMatrix.protocolBinding}
+                      {auditMatrix.negotiatedMethod ? ` · ${auditMatrix.negotiatedMethod}` : ""}
+                    </span>
+                  </dd>
+                </div>
+
+                {/* CORS */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.corsSupport}</dt>
+                  <dd className="text-[var(--text-primary)] font-medium">
+                    {auditMatrix.corsState === "allowed"
+                      ? t.corsAllowed
+                      : auditMatrix.corsState === "restricted"
+                        ? t.corsRestricted
+                        : t.corsPending}
+                  </dd>
+                </div>
+
+                {/* Jitter */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.jitterLabel}</dt>
+                  <dd dir="ltr" className="font-mono text-[var(--text-primary)] num-tabular ltr-isolate">
+                    {auditMatrix.jitterMs} ms
+                  </dd>
+                </div>
+
+                {/* Schema Drift */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.schemaDriftLabel}</dt>
+                  <dd className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
                     <span
                       aria-hidden="true"
                       className={`w-1.5 h-1.5 rounded-full ${
-                        auditMatrix.tlsValid ? "bg-[var(--pass-dot)]" : "bg-[var(--warn-fg)]"
-                      }`}
-                    />
-                    <span>{auditMatrix.tlsValid ? extra.tlsValid : extra.tlsInvalid}</span>
-                  </span>
-                </dd>
-              </div>
-
-              {/* Redirect Hops */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.redirectHops}
-                </dt>
-                <dd className="text-[13.5px] font-medium text-[var(--text-primary)]">
-                  <span dir="ltr" className="num-tabular ltr-isolate">
-                    {auditMatrix.redirectHops}
-                  </span>
-                </dd>
-              </div>
-
-              {/* RPC Reachability */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.rpcReachability}
-                </dt>
-                <dd className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)]">
-                  <span
-                    aria-hidden="true"
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      auditMatrix.rpcReachable
-                        ? "bg-[var(--pass-dot)]"
-                        : "bg-[var(--text-tertiary)]"
-                    }`}
-                  />
-                  <span>
-                    {auditMatrix.rpcReachable ? extra.rpcReachable : extra.rpcNotExposed}
-                  </span>
-                  {auditMatrix.rpcHttpStatus > 0 && (
-                    <span
-                      dir="ltr"
-                      className="font-mono text-[11.5px] font-normal text-[var(--text-tertiary)] num-tabular ltr-isolate"
-                    >
-                      ({auditMatrix.rpcHttpStatus})
-                    </span>
-                  )}
-                </dd>
-              </div>
-
-              {/* Protocol Binding */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.protocolBinding}
-                </dt>
-                <dd>
-                  <span
-                    dir="ltr"
-                    className="inline-block font-mono text-[12.5px] font-medium text-[var(--text-primary)] ltr-isolate"
-                  >
-                    {auditMatrix.protocolBinding}
-                  </span>
-                </dd>
-              </div>
-
-              {/* Negotiated A2A Version & Method */}
-              <div className="space-y-1 sm:col-span-2">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.negotiatedProtocol}
-                </dt>
-                <dd className="text-[12.5px] font-mono text-[var(--text-primary)] truncate">
-                  <span dir="ltr" className="ltr-isolate">
-                    A2A v{auditMatrix.negotiatedProtocolVersion.replace(/^v/i, "")}
-                    {auditMatrix.negotiatedMethod ? ` · ${auditMatrix.negotiatedMethod}` : " · —"}
-                  </span>
-                </dd>
-              </div>
-
-              {/* CORS Support */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.corsSupport}
-                </dt>
-                <dd className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)]">
-                  {auditMatrix.corsState === "allowed" ? (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)]"
-                      />
-                      <span>{extra.corsAllowed}</span>
-                    </>
-                  ) : auditMatrix.corsState === "restricted" ? (
-                    <span className="font-normal text-[var(--text-secondary)]">
-                      {extra.corsRestricted}
-                    </span>
-                  ) : (
-                    <span className="font-normal text-[var(--text-tertiary)]">
-                      {extra.corsPending}
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* Group B: Reliability, Stability & Schema Integrity */}
-          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-4">
-            <h3 className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[var(--text-secondary)]">
-              {extra.reliabilityGroup}
-            </h3>
-
-            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 text-start">
-              {/* 30d / Rolling Reliability */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.rollingReliability}
-                </dt>
-                <dd className="flex items-baseline gap-1.5">
-                  <span
-                    dir="ltr"
-                    className="text-[14px] font-semibold text-[var(--text-primary)] num-tabular ltr-isolate"
-                  >
-                    {auditMatrix.reliabilityPct.toFixed(2)}%
-                  </span>
-                  {auditMatrix.roundsPassed !== null && auditMatrix.roundsTotal !== null && (
-                    <span
-                      dir="ltr"
-                      className="text-[11.5px] font-normal text-[var(--text-tertiary)] num-tabular ltr-isolate"
-                    >
-                      ({auditMatrix.roundsPassed}/{auditMatrix.roundsTotal})
-                    </span>
-                  )}
-                </dd>
-              </div>
-
-              {/* Latency Jitter */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.jitterLabel}
-                </dt>
-                <dd>
-                  <span
-                    dir="ltr"
-                    className="text-[13.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate"
-                  >
-                    {auditMatrix.jitterMs} ms
-                  </span>
-                </dd>
-              </div>
-
-              {/* Cold-Start Penalty */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.coldStartPenalty}
-                </dt>
-                <dd>
-                  <span
-                    dir="ltr"
-                    className="text-[13.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate"
-                  >
-                    {auditMatrix.coldStartPenaltyMs !== null
-                      ? auditMatrix.coldStartPenaltyMs > 0
-                        ? `+${auditMatrix.coldStartPenaltyMs} ms`
-                        : "0 ms"
-                      : "—"}
-                  </span>
-                </dd>
-              </div>
-
-              {/* Weekly Audit Check Count */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.weeklyChecks}
-                </dt>
-                <dd className="flex flex-col gap-0.5">
-                  <span
-                    dir="ltr"
-                    className="text-[13.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate"
-                  >
-                    {auditMatrix.weeklyChecksCount}
-                  </span>
-                  <span
-                    dir="ltr"
-                    className="text-[11px] font-mono text-[var(--text-tertiary)] num-tabular ltr-isolate"
-                  >
-                    {formatUtcTimestamp(auditMatrix.lastCheckedAt)}
-                  </span>
-                </dd>
-              </div>
-
-              {/* Schema Drift Detection */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.schemaDriftLabel}
-                </dt>
-                <dd>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[12px] font-medium leading-none ${
-                      auditMatrix.schemaDriftDetected
-                        ? "bg-[var(--warn-bg)] text-[var(--warn-fg)]"
-                        : "bg-[var(--pass-bg)] text-[var(--pass-fg)]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                         auditMatrix.schemaDriftDetected
                           ? "bg-[var(--warn-fg)]"
                           : "bg-[var(--pass-dot)]"
                       }`}
                     />
                     <span>
-                      {auditMatrix.schemaDriftDetected
-                        ? extra.schemaDriftDetected
-                        : extra.schemaStable}
+                      {auditMatrix.schemaDriftDetected ? t.schemaDriftDetected : t.schemaStable}
                     </span>
-                  </span>
-                </dd>
-              </div>
-
-              {/* SHA-256 Card Fingerprint */}
-              <div className="space-y-1">
-                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                  {extra.cardFingerprint}
-                </dt>
-                <dd className="flex items-center gap-1.5 min-w-0">
-                  {auditMatrix.cardSha256 ? (
-                    <>
-                      <code
-                        dir="ltr"
-                        title={auditMatrix.cardSha256}
-                        className="font-mono text-[12px] text-[var(--text-primary)] truncate ltr-isolate"
-                      >
-                        {formatTruncatedSha256(auditMatrix.cardSha256)}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={() => copyText("cardSha256", auditMatrix.cardSha256)}
-                        aria-label={extra.copyHash}
-                        title={extra.copyHash}
-                        className="shrink-0 p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
-                      >
-                        {copiedKey === "cardSha256" ? (
-                          <Check className="w-3 h-3 text-[var(--pass-fg)]" />
-                        ) : (
-                          <Copy className="w-3 h-3" />
-                        )}
-                      </button>
-                    </>
-                  ) : (
-                    <span className="text-[12px] font-normal text-[var(--text-tertiary)]">
-                      {extra.fingerprintPending}
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-
-        {/* Two Crisp Callout Boxes: Human Decision Summary & AI Router Advice */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12.5px] font-semibold text-[var(--text-primary)]">
-                {extra.humanDecisionTitle}
-              </span>
-              <span
-                dir="ltr"
-                className="font-mono text-[11px] font-normal text-[var(--text-tertiary)] ltr-isolate"
-              >
-                {auditMatrix.guidance.suitability}
-              </span>
-            </div>
-            <p className="text-[13.5px] leading-[1.68] font-normal text-[var(--text-body)]">
-              {auditMatrix.guidance.humanSummary}
-            </p>
-          </div>
-
-          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] border-s-[3px] border-s-[var(--brand-yellow)] space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-primary)]">
-                <Terminal className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                <span>{extra.aiRouterAdviceTitle}</span>
-              </span>
-              <a
-                href="/api/v1/audits/weekly"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <span>{extra.weeklyAuditJson}</span>
-                <ArrowUpRight className="w-3 h-3" />
-              </a>
-            </div>
-            <p
-              dir="ltr"
-              className="ltr-isolate font-mono text-[12.5px] leading-[1.68] font-normal text-[var(--text-body)]"
-            >
-              {auditMatrix.guidance.aiRouterAdvice}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 2.5 Live Verified Benchmark Runs (D1 Telemetry) — shown when real D1 runs exist */}
-      {liveRuns.length > 0 && (
-        <section className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] shrink-0" />
-                <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                  {extra.liveRunsTitle}
-                </h2>
-                <span
-                  dir="ltr"
-                  className="text-[13px] font-light text-[var(--text-tertiary)] num-tabular ltr-isolate"
-                >
-                  ({liveRuns.length})
-                </span>
-              </div>
-              <p className="text-[13px] text-[var(--text-secondary)]">
-                {extra.liveRunsSubtitle}
-              </p>
-            </div>
-
-            <a
-              href={liveBenchmarkHref}
-              className="btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px]"
-            >
-              <Activity className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-              <span>{extra.runLiveBenchmark}</span>
-            </a>
-          </div>
-
-          <div className="divide-y divide-[var(--border-hairline)]">
-            {liveRuns.map((run) => (
-              <div
-                key={run.runId}
-                className="min-h-[60px] py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <a
-                      href={`/api/v1/benchmark/runs/${encodeURIComponent(run.runId)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      dir="ltr"
-                      className="font-mono text-[13px] font-medium text-[var(--text-primary)] hover:underline ltr-isolate"
-                    >
-                      {run.runId}
-                    </a>
-                    <span
-                      dir="ltr"
-                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[12px] font-semibold num-tabular ltr-isolate ${getGradeBadgeClasses(
-                        run.grade
-                      )}`}
-                    >
-                      {run.grade}
-                    </span>
-                    <span
-                      dir="ltr"
-                      className="text-[14px] font-light text-[var(--text-primary)] num-tabular ltr-isolate"
-                    >
-                      {run.overallScore.toFixed(1)}
-                      <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
-                    </span>
-                    <span className="font-extralight text-[var(--border-strong)]">·</span>
-                    <span
-                      dir="ltr"
-                      className="text-[12.5px] font-mono text-[var(--text-tertiary)] num-tabular ltr-isolate"
-                    >
-                      {formatUtcTimestamp(run.executedAt)}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[var(--text-secondary)]">
-                    <span>
-                      {extra.pillarPerformance}:{" "}
-                      <strong dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
-                        {Math.round(run.performanceScore)}
-                        <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
-                      </strong>
-                    </span>
-                    <span>
-                      {extra.pillarFunctionality}:{" "}
-                      <strong dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
-                        {Math.round(run.functionalityScore)}
-                        <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
-                      </strong>
-                    </span>
-                    <span>
-                      {extra.pillarUsage}:{" "}
-                      <strong dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
-                        {Math.round(run.usageScore)}
-                        <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
-                      </strong>
-                    </span>
-                  </div>
+                  </dd>
                 </div>
 
-                <div className="shrink-0 flex flex-wrap items-center gap-3">
-                  <div
-                    dir="ltr"
-                    className="flex items-center gap-2.5 text-[12.5px] font-mono text-[var(--text-secondary)] num-tabular ltr-isolate"
-                  >
-                    <span>
-                      P50 <strong className="font-medium text-[var(--text-primary)]">{run.p50Ms}</strong>
-                      <span className="font-extralight text-[var(--text-tertiary)]">ms</span>
-                    </span>
-                    <span className="font-extralight text-[var(--border-strong)]">/</span>
-                    <span>
-                      P95 <strong className="font-medium text-[var(--text-primary)]">{run.p95Ms}</strong>
-                      <span className="font-extralight text-[var(--text-tertiary)]">ms</span>
-                    </span>
-                    {run.sseTtftMs !== null && (
+                {/* Copyable SHA-256 Fingerprint */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.cardFingerprint}</dt>
+                  <dd className="flex items-center gap-1.5 min-w-0">
+                    {auditMatrix.cardSha256 ? (
                       <>
-                        <span className="font-extralight text-[var(--border-strong)]">/</span>
-                        <span>
-                          SSE TTFT{" "}
-                          <strong className="font-medium text-[var(--text-primary)]">
-                            {run.sseTtftMs}
-                          </strong>
-                          <span className="font-extralight text-[var(--text-tertiary)]">ms</span>
-                        </span>
+                        <code
+                          dir="ltr"
+                          title={auditMatrix.cardSha256}
+                          className="font-mono text-[12.5px] text-[var(--text-primary)] truncate ltr-isolate"
+                        >
+                          {formatTruncatedSha256(auditMatrix.cardSha256)}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => copyText("cardSha256", auditMatrix.cardSha256)}
+                          aria-label={t.copyHash}
+                          title={t.copyHash}
+                          className="shrink-0 p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        >
+                          {copiedKey === "cardSha256" ? (
+                            <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
                       </>
+                    ) : (
+                      <span className="text-[var(--text-tertiary)] font-normal">
+                        {t.fingerprintPending}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+
+                {/* Automated Weekly Schedule */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.scheduleLabel}</dt>
+                  <dd className="text-end text-[var(--text-secondary)]">{t.scheduleValue}</dd>
+                </div>
+
+                {/* Last Checked */}
+                <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
+                  <dt className="text-[var(--text-tertiary)] shrink-0">{t.lastCheckedLabel}</dt>
+                  <dd dir="ltr" className="font-mono text-[12.5px] text-[var(--text-secondary)] num-tabular ltr-isolate">
+                    {formatUtcTimestamp(auditMatrix.lastCheckedAt)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Live D1 Benchmark Runs (Compact Single-Line Rows) */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  {t.liveRunsTitle}
+                </h2>
+                <a
+                  href={liveBenchmarkHref}
+                  className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <span>{t.liveTestCta}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              {liveRuns.length === 0 ? (
+                <div className="py-5 border-y border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3 text-[13.5px] text-[var(--text-tertiary)]">
+                  <span>{t.noLiveRuns}</span>
+                  <a
+                    href={liveBenchmarkHref}
+                    className="font-medium text-[var(--text-primary)] hover:underline"
+                  >
+                    {t.runFirstProbe} →
+                  </a>
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
+                  {liveRuns.map((run) => (
+                    <div
+                      key={run.runId}
+                      className="py-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px]"
+                    >
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span
+                          dir="ltr"
+                          className="font-semibold text-[var(--text-primary)] num-tabular ltr-isolate"
+                        >
+                          {run.overallScore.toFixed(1)}
+                        </span>
+                        <span
+                          dir="ltr"
+                          className={`px-1.5 py-0.5 rounded text-[11.5px] font-semibold num-tabular ltr-isolate ${getGradeBadgeClasses(
+                            run.grade
+                          )}`}
+                        >
+                          {run.grade}
+                        </span>
+                        <span
+                          dir="ltr"
+                          className="font-mono text-[12.5px] text-[var(--text-secondary)] num-tabular ltr-isolate"
+                        >
+                          P50 {run.p50Ms}ms · P95 {run.p95Ms}ms
+                          {run.sseTtftMs !== null ? ` · SSE ${run.sseTtftMs}ms` : ""}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-4">
+                        <span
+                          dir="ltr"
+                          className="font-mono text-[12px] text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                        >
+                          {formatUtcTimestamp(run.executedAt)}
+                        </span>
+                        <a
+                          href={localizePath(
+                            locale,
+                            `/inspector?mode=benchmark&runId=${encodeURIComponent(run.runId)}`
+                          )}
+                          className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                        >
+                          {t.openInspector}
+                        </a>
+                        <a
+                          href={`/api/v1/benchmark/runs/${encodeURIComponent(run.runId)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 font-mono text-[12px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+                        >
+                          <span>{t.rawJson}</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Compact 30-Day Trend Chart (ONLY if data points > 1) */}
+            {hasTrend && chartData && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-3">
+                    <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                      {t.trendTitle}
+                    </h2>
+                    {activePoint && (
+                      <span
+                        dir="ltr"
+                        className="text-[12.5px] font-mono text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                      >
+                        {activePoint.date} ·{" "}
+                        {trendMetric === "latency"
+                          ? `${activePoint.p95Ms} ms`
+                          : `${activePoint.uptimePct.toFixed(2)}%`}
+                      </span>
                     )}
                   </div>
 
-                  <a
-                    href={localizePath(
-                      locale,
-                      `/inspector?mode=benchmark&runId=${encodeURIComponent(run.runId)}`
-                    )}
-                    className="btn-subtle inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px]"
+                  <div
+                    role="tablist"
+                    aria-label={t.trendTitle}
+                    className="apple-segmented inline-flex items-center gap-0.5"
                   >
-                    <span>{extra.openInLab}</span>
-                  </a>
-
-                  <a
-                    href={`/api/v1/benchmark/runs/${encodeURIComponent(run.runId)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-subtle inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px]"
-                  >
-                    <span>{extra.rawRunJson}</span>
-                    <ArrowUpRight className="w-3 h-3 text-[var(--text-secondary)]" />
-                  </a>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={trendMetric === "latency"}
+                      onClick={() => {
+                        setTrendMetric("latency");
+                        setHoveredIndex(null);
+                      }}
+                      className={`px-3 py-1 rounded-[7px] text-[12px] transition-all cursor-pointer ${
+                        trendMetric === "latency"
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                          : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {t.trendLatency}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={trendMetric === "uptime"}
+                      onClick={() => {
+                        setTrendMetric("uptime");
+                        setHoveredIndex(null);
+                      }}
+                      className={`px-3 py-1 rounded-[7px] text-[12px] transition-all cursor-pointer ${
+                        trendMetric === "uptime"
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                          : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {t.trendUptime}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
-      {/* 3. 2-Column Analytics Section: Single-Axis Trend + Expandable 6-Pillar Breakdown */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Card: 30-Day Trend Chart (Single-Axis Segmented Toggle) */}
-        <div className="p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                {messages.report.trendTitle}
-              </h2>
-              {activePoint && (
-                <p dir="ltr" className="mt-1 text-[13px] font-normal text-[var(--text-secondary)] num-tabular ltr-isolate">
-                  {activePoint.date} ·{" "}
-                  {trendMetric === "latency"
-                    ? `${activePoint.p95Ms} ms`
-                    : `${activePoint.uptimePct.toFixed(2)}%`}
-                </p>
-              )}
-            </div>
-
-            {/* Apple Segmented Control */}
-            <div
-              role="tablist"
-              aria-label="Trend metric"
-              className="apple-segmented inline-flex items-center gap-0.5"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={trendMetric === "latency"}
-                onClick={() => {
-                  setTrendMetric("latency");
-                  setHoveredIndex(null);
-                }}
-                className={`px-3 py-1.5 rounded-[7px] text-[12.5px] transition-all cursor-pointer ${
-                  trendMetric === "latency"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
-                    : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {messages.report.kpiLatency} (ms)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={trendMetric === "uptime"}
-                onClick={() => {
-                  setTrendMetric("uptime");
-                  setHoveredIndex(null);
-                }}
-                className={`px-3 py-1.5 rounded-[7px] text-[12.5px] transition-all cursor-pointer ${
-                  trendMetric === "uptime"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
-                    : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {messages.report.kpiUptime} (%)
-              </button>
-            </div>
-          </div>
-
-          {/* Responsive Single-Axis SVG Chart */}
-          <div dir="ltr" className="w-full">
-            <svg
-              viewBox={`0 0 ${chartData.svgW} ${chartData.svgH}`}
-              className="w-full h-auto overflow-visible"
-              role="img"
-              aria-label={
-                trendMetric === "latency"
-                  ? "30-day P95 latency trend chart"
-                  : "30-day uptime percentage trend chart"
-              }
-            >
-              {/* Horizontal Hairline Gridlines & Y-Axis Labels */}
-              {chartData.ticks.map((tick, idx) => (
-                <g key={idx}>
-                  <line
-                    x1={chartData.padStart}
-                    x2={chartData.svgW - chartData.padEnd}
-                    y1={tick.y}
-                    y2={tick.y}
-                    stroke="var(--border-hairline)"
-                    strokeWidth={1}
-                  />
-                  <text
-                    x={chartData.padStart - 10}
-                    y={tick.y + 4}
-                    textAnchor="end"
-                    fontSize={11}
-                    fill="var(--text-tertiary)"
-                    fontFamily="var(--font-mono)"
+                <div dir="ltr" className="w-full pt-1">
+                  <svg
+                    viewBox={`0 0 ${chartData.svgW} ${chartData.svgH}`}
+                    className="w-full h-auto overflow-visible"
+                    role="img"
+                    aria-label={t.trendTitle}
                   >
-                    {tick.label}
-                  </text>
-                </g>
-              ))}
+                    {chartData.ticks.map((tick, idx) => (
+                      <g key={idx}>
+                        <line
+                          x1={chartData.padStart}
+                          x2={chartData.svgW - chartData.padEnd}
+                          y1={tick.y}
+                          y2={tick.y}
+                          stroke="var(--border-hairline)"
+                          strokeWidth={1}
+                        />
+                        <text
+                          x={chartData.padStart - 8}
+                          y={tick.y + 4}
+                          textAnchor="end"
+                          fontSize={10.5}
+                          fill="var(--text-tertiary)"
+                          fontFamily="var(--font-mono)"
+                        >
+                          {tick.label}
+                        </text>
+                      </g>
+                    ))}
 
-              {/* Subtle Area Under Curve */}
-              {chartData.areaPath && (
-                <path
-                  d={chartData.areaPath}
-                  fill={trendMetric === "latency" ? "var(--text-primary)" : "var(--pass-dot)"}
-                  fillOpacity={trendMetric === "latency" ? 0.045 : 0.08}
-                />
-              )}
+                    <path
+                      d={chartData.areaPath}
+                      fill={trendMetric === "latency" ? "var(--text-primary)" : "var(--pass-dot)"}
+                      fillOpacity={trendMetric === "latency" ? 0.04 : 0.08}
+                    />
 
-              {/* Crisp 1.5px Trend Stroke */}
-              {chartData.linePath && (
-                <path
-                  d={chartData.linePath}
-                  fill="none"
-                  stroke={trendMetric === "latency" ? "var(--text-primary)" : "var(--pass-dot)"}
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
-
-              {/* Interactive Data Points & X-Axis Dates */}
-              {chartData.coords.map((pt, idx) => {
-                const isActive =
-                  hoveredIndex === idx ||
-                  (hoveredIndex === null && idx === chartData.coords.length - 1);
-                return (
-                  <g
-                    key={pt.date}
-                    onMouseEnter={() => setHoveredIndex(idx)}
-                    onMouseLeave={() => setHoveredIndex(null)}
-                    className="cursor-pointer"
-                  >
-                    <circle cx={pt.x} cy={pt.y} r={14} fill="transparent" />
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={isActive ? 4 : 2.75}
-                      fill={
-                        isActive
-                          ? trendMetric === "latency"
-                            ? "var(--text-primary)"
-                            : "var(--pass-dot)"
-                          : "var(--bg-surface)"
-                      }
+                    <path
+                      d={chartData.linePath}
+                      fill="none"
                       stroke={trendMetric === "latency" ? "var(--text-primary)" : "var(--pass-dot)"}
                       strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
-                    <text
-                      x={pt.x}
-                      y={chartData.svgH - 8}
-                      textAnchor="middle"
-                      fontSize={11}
-                      fill={isActive ? "var(--text-primary)" : "var(--text-tertiary)"}
-                      fontFamily="var(--font-mono)"
-                    >
-                      {formatShortDate(pt.date)}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
 
-          {/* Chart Summary Strip */}
-          <div className="pt-4 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-4 text-[13px]">
-            <div className="flex items-center gap-5">
-              <div>
-                <span className="text-[var(--text-tertiary)] me-1.5">{extra.minLabel}</span>
-                <span dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
-                  {trendMetric === "latency"
-                    ? `${chartData.minVal}ms`
-                    : `${chartData.minVal.toFixed(2)}%`}
-                </span>
+                    {chartData.coords.map((pt, idx) => {
+                      const isActive =
+                        hoveredIndex === idx ||
+                        (hoveredIndex === null && idx === chartData.coords.length - 1);
+                      return (
+                        <g
+                          key={pt.date}
+                          onMouseEnter={() => setHoveredIndex(idx)}
+                          onMouseLeave={() => setHoveredIndex(null)}
+                          className="cursor-pointer"
+                        >
+                          <circle cx={pt.x} cy={pt.y} r={14} fill="transparent" />
+                          <circle
+                            cx={pt.x}
+                            cy={pt.y}
+                            r={isActive ? 3.5 : 2.25}
+                            fill={
+                              isActive
+                                ? trendMetric === "latency"
+                                  ? "var(--text-primary)"
+                                  : "var(--pass-dot)"
+                                : "var(--bg-surface)"
+                            }
+                            stroke={
+                              trendMetric === "latency" ? "var(--text-primary)" : "var(--pass-dot)"
+                            }
+                            strokeWidth={1.5}
+                          />
+                          <text
+                            x={pt.x}
+                            y={chartData.svgH - 6}
+                            textAnchor="middle"
+                            fontSize={10.5}
+                            fill={isActive ? "var(--text-primary)" : "var(--text-tertiary)"}
+                            fontFamily="var(--font-mono)"
+                          >
+                            {formatShortDate(pt.date)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
               </div>
-              <div>
-                <span className="text-[var(--text-tertiary)] me-1.5">{extra.maxLabel}</span>
-                <span dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
-                  {trendMetric === "latency"
-                    ? `${chartData.maxVal}ms`
-                    : `${chartData.maxVal.toFixed(2)}%`}
-                </span>
-              </div>
-            </div>
-            <div className="text-[var(--text-tertiary)] font-normal">
-              {extra.latestLabel}:{" "}
-              <span dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
-                {trendMetric === "latency"
-                  ? `${chartData.latestVal}ms`
-                  : `${chartData.latestVal.toFixed(2)}%`}
-              </span>
-            </div>
+            )}
           </div>
-        </div>
+        )}
 
-        {/* Right Card: Expandable 6-Pillar Breakdown */}
-        <div className="p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col gap-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              {messages.report.pillarsTitle}
-            </h2>
-            <span className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
-              {messages.hero.trustRubric}
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            {pillars.map((pillar) => {
-              const isSelected = expandedPillar === pillar.key;
-              return (
-                <div key={pillar.key} className="rounded-xl">
+        {/* ===============================================================
+         * TAB 3: INTEGRATION & CARD
+         * =============================================================== */}
+        {activeTab === "integration" && (
+          <div className="space-y-8">
+            {/* Quick cURL / A2A JSON-RPC Invocation Snippet */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  {t.quickInvokeTitle}
+                </h2>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    aria-expanded={isSelected}
-                    onClick={() => setExpandedPillar(isSelected ? null : pillar.key)}
-                    className={`w-full text-start px-3.5 py-3 rounded-xl transition-colors cursor-pointer ${
-                      isSelected ? "bg-[var(--bg-subtle)]" : "hover:bg-[var(--bg-subtle)]"
-                    }`}
+                    onClick={() => copyText("cardUrlInt", liveAgent.cardUrl)}
+                    className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] cursor-pointer"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[14px] font-medium text-[var(--text-primary)] truncate">
-                          {pillar.label}
-                        </span>
-                        <span dir="ltr" className="text-[12px] font-light text-[var(--text-tertiary)] num-tabular ltr-isolate">
-                          ({pillar.weightPct}%)
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <span dir="ltr" className="text-[14.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
-                          {pillar.score.toFixed(0)}
-                          <span className="ms-0.5 text-[12px] font-extralight text-[var(--text-tertiary)]">
-                            /100
-                          </span>
-                        </span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-[var(--text-tertiary)] transition-transform duration-150 ${
-                            isSelected ? "rotate-180 text-[var(--text-primary)]" : ""
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Borderless 5px Hairline Track — Sleek Ink Fill (Meituan Yellow when selected!) */}
-                    <div className="mt-2.5 h-[5px] w-full rounded-full bg-[var(--border-hairline)] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          isSelected ? "bg-[var(--brand-yellow)]" : "bg-[var(--text-primary)]"
-                        }`}
-                        style={{ width: `${Math.max(0, Math.min(100, pillar.score))}%` }}
-                      />
-                    </div>
+                    {copiedKey === "cardUrlInt" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
+                        <span>{t.copied}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                        <span>{t.copyCardBtn}</span>
+                      </>
+                    )}
                   </button>
-
-                  {/* Inline Expanded Audit Evidence Panel */}
-                  {isSelected && (
-                    <div className="mt-2 mb-2 px-4 py-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-                        <span className="font-medium text-[var(--text-primary)]">
-                          {extra.auditEvidence}
-                        </span>
-                        <span dir="ltr" className="font-normal text-[var(--text-secondary)] num-tabular ltr-isolate">
-                          {pillar.weightPct}% → +{pillar.contribution.toFixed(1)} pts
-                        </span>
-                      </div>
-                      <ul className="space-y-1.5 text-[13.5px] leading-[1.65] text-[var(--text-body)]">
-                        {pillar.evidence.map((line, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <span className="mt-2 w-1 h-1 rounded-full bg-[var(--text-tertiary)] shrink-0" />
-                            <span className="break-all">{line}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="pt-2 border-t border-[var(--border-hairline)] text-[13px] leading-[1.65] text-[var(--text-secondary)]">
-                        {pillar.note}
-                      </p>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => copyText("curl", curlSnippet)}
+                    className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] cursor-pointer"
+                  >
+                    {copiedKey === "curl" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
+                        <span>{t.copied}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                        <span>{t.copySnippet}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+              </div>
 
-      {/* 4. Skills & Quick Facts + Live SVG Badge Card */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Skills & Technical Facts (7 cols) */}
-        <div className="lg:col-span-7 p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              {messages.report.skillsTitle}
-            </h2>
-            <span dir="ltr" className="text-[13px] font-light text-[var(--text-tertiary)] num-tabular ltr-isolate">
-              ({agent.skills.length})
-            </span>
-          </div>
+              <pre
+                dir="ltr"
+                className="p-4 sm:p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[12.5px] font-mono leading-[1.68] text-[var(--text-body)] overflow-x-auto"
+              >
+                <code>{curlSnippet}</code>
+              </pre>
+            </div>
 
-          <div className="divide-y divide-[var(--border-hairline)]">
-            {agent.skills.map((skill) => (
-              <div key={skill.id} className="py-4 first:pt-0 last:pb-0 space-y-1.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
-                    {skill.name}
-                  </h3>
+            {/* Raw agent-card.json Viewer */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-baseline gap-2.5">
+                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                    agent-card.json
+                  </h2>
                   <code
                     dir="ltr"
-                    className="text-[12.5px] font-mono text-[var(--text-tertiary)] ltr-isolate"
+                    className="text-[12px] font-mono text-[var(--text-tertiary)] hidden sm:inline truncate max-w-md ltr-isolate"
                   >
-                    {skill.id}
+                    {liveAgent.cardUrl}
                   </code>
                 </div>
-                <p className="text-[14.5px] leading-[1.72] font-normal text-[var(--text-body)]">
-                  {skill.description}
-                </p>
-                {skill.tags && skill.tags.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[12.5px] text-[var(--text-tertiary)]">
-                    {skill.tags.map((tag) => (
-                      <span key={tag} className="ltr-isolate">
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`/agents/${liveAgent.slug}.md`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-subtle inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12.5px]"
+                  >
+                    <span>{t.compactMd}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText("rawJson", JSON.stringify(liveAgent.sampleCard, null, 2))
+                    }
+                    className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] cursor-pointer"
+                  >
+                    {copiedKey === "rawJson" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
+                        <span>{t.copied}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                        <span>{t.copyJson}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
-            ))}
-          </div>
 
-          {/* Technical Quick Facts */}
-          <div className="pt-6 border-t border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <span className="text-[12.5px] font-medium text-[var(--text-tertiary)]">
-                {messages.report.endpointUrl}
-              </span>
-              <div className="flex items-center gap-2">
-                <code
-                  dir="ltr"
-                  className="text-[13px] font-mono text-[var(--text-primary)] truncate ltr-isolate"
-                  title={agent.endpointUrl}
-                >
-                  {agent.endpointUrl}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => copyText("endpoint", agent.endpointUrl)}
-                  className="shrink-0 p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
-                  aria-label={messages.report.copyEndpoint}
-                >
-                  {copiedKey === "endpoint" ? (
-                    <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </button>
+              <pre
+                dir="ltr"
+                className="p-4 sm:p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[12.5px] font-mono leading-[1.68] overflow-x-auto max-h-[420px]"
+              >
+                <code>{highlightedJson}</code>
+              </pre>
+            </div>
+
+            {/* Compact CC BY 4.0 Attribution Copy Bar */}
+            <div className="px-4 py-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12.5px]">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {t.attributionLabel}:
+                </span>
+                <span dir="ltr" className="font-mono text-[var(--text-tertiary)] truncate ltr-isolate">
+                  Source: A2ABench ({SITE_URL}) · CC BY 4.0
+                </span>
               </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="text-[12.5px] font-medium text-[var(--text-tertiary)]">
-                {messages.compare.rowAuth}
-              </span>
-              <p className="text-[14px] font-normal text-[var(--text-primary)]">
-                {agent.authSchemes.length > 0 ? agent.authSchemes.join(" · ") : "None"}
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="text-[12.5px] font-medium text-[var(--text-tertiary)]">
-                {messages.payments.railsLabel}
-              </span>
-              <p className="text-[14px] font-normal text-[var(--text-primary)] ltr-isolate">
-                {agent.payment.settlementRails.length > 0
-                  ? agent.payment.settlementRails.join(" · ")
-                  : "—"}
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="text-[12.5px] font-medium text-[var(--text-tertiary)]">
-                {extra.protocolControls}
-              </span>
-              <p className="text-[13.5px] font-normal text-[var(--text-body)]">
-                {agent.supportsStreaming ? "SSE Streaming" : "Sync HTTP"} ·{" "}
-                {agent.supportsExtendedCard ? "Extended Card" : "Standard Card"} ·{" "}
-                {agent.payment.refundIdempotent ? "Idempotent Refund" : "Standard Settlement"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Live SVG Badge Card (5 cols) */}
-        <div className="lg:col-span-5 p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-5">
-          <div className="space-y-1.5">
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              {messages.report.badgeTitle}
-            </h2>
-            <p className="text-[14px] leading-[1.7] font-normal text-[var(--text-secondary)]">
-              {messages.report.badgeDesc}
-            </p>
-          </div>
-
-          <div className="p-6 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex flex-col items-center justify-center gap-3">
-            {!badgeImgError ? (
-              <img
-                src={`/badge/${agent.slug}.svg`}
-                alt={`A2ABench ${agent.name} ${agent.grade} ${agent.compositeScore.toFixed(1)}`}
-                className="h-[24px] w-auto"
-                onError={() => setBadgeImgError(true)}
-              />
-            ) : (
-              <InlineFallbackBadge grade={agent.grade} score={agent.compositeScore} />
-            )}
-            <span className="text-[12px] font-mono text-[var(--text-tertiary)] ltr-isolate">
-              /badge/{agent.slug}.svg
-            </span>
-          </div>
-
-          {/* Copyable Markdown Snippet — Dedicated Header Row so Copy Button NEVER overlaps URL */}
-          <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-hairline)]">
-              <span className="text-[12px] font-medium text-[var(--text-secondary)]">
-                README Markdown
-              </span>
               <button
                 type="button"
-                onClick={() => copyText("badgeMd", badgeMarkdown)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                onClick={() => copyText("citation", attributionText)}
+                className="shrink-0 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:opacity-75 transition-opacity cursor-pointer"
               >
-                {copiedKey === "badgeMd" ? (
+                {copiedKey === "citation" ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
-                    <span>{messages.cite.copiedBtn}</span>
+                    <span>{t.copied}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                    <span>{messages.cite.copyBtn}</span>
+                    <span>{t.copyAttribution}</span>
                   </>
                 )}
               </button>
             </div>
-            <pre
-              dir="ltr"
-              className="p-4 text-[12.5px] font-mono leading-[1.68] text-[var(--text-body)] overflow-x-auto"
-            >
-              <code>{badgeMarkdown}</code>
-            </pre>
-          </div>
-
-          <div className="flex items-center gap-2 text-[12.5px] text-[var(--text-tertiary)]">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--text-secondary)]" />
-            <span>CC BY 4.0 · Source: A2ABench (https://a2abench.com)</span>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Raw agent-card.json Viewer */}
-      <section className="p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Code2 className="w-4 h-4 text-[var(--text-secondary)]" />
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              {messages.report.rawCardTitle}
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <a
-              href={`/agents/${agent.slug}.md`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[13px]"
-            >
-              <span>Compact .md</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-            </a>
-            <button
-              type="button"
-              onClick={() => copyText("rawJson", JSON.stringify(agent.sampleCard, null, 2))}
-              className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[13px] cursor-pointer"
-            >
-              {copiedKey === "rawJson" ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
-                  <span>{messages.table.copied}</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                  <span>{extra.copyJson}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <pre
-          dir="ltr"
-          className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[13px] font-mono leading-[1.68] overflow-x-auto"
-        >
-          <code>{highlightedJson}</code>
-        </pre>
-
-        {/* Bottom quick link to explore peer comparison */}
-        {peerSlugs.length > 0 && (
-          <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-[13.5px]">
-            <span className="text-[var(--text-secondary)]">{messages.report.compareWith}</span>
-            <a
-              href={compareHref}
-              className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:underline"
-            >
-              <span>{messages.table.openCompare}</span>
-              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-            </a>
           </div>
         )}
       </section>
