@@ -29,6 +29,7 @@
       "/index.md",
       "/compare.md",
       "/agents/*.md",
+      "/audits/*.md",
       "/api/*",
       "/.well-known/*",
       "/a2a/*",
@@ -74,6 +75,6 @@
     }
   ],
   "triggers": {
-    "crons": ["0 */6 * * *"]
+    "crons": ["0 2 * * 1", "0 */6 * * *"]
   }
 }

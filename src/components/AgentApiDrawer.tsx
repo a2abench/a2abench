@@ -57,7 +57,7 @@ const ENDPOINT_SHORTCUTS: ReadonlyArray<{
 ];
 
 function buildSnippets(slug?: string): Record<DrawerSnippetMode, string> {
-  const targetSlug = slug || "stripe-treasury-a2a";
+  const targetSlug = slug || "a2abench-live-evaluator";
   const mdPath = slug ? `/agents/${slug}.md` : "/index.md";
 
   const rpcPayload = slug

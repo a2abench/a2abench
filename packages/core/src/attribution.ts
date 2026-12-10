@@ -1,4 +1,4 @@
-import type { A2AAgentRecord, AttributionEnvelope } from "./types.ts";
+import type { A2AAgentRecord, AttributionEnvelope, WeeklyAuditSnapshot } from "./types.ts";
 
 export const SITE_URL = "https://a2abench.com";
 export const REPO_URL = "https://github.com/a2abench/a2abench";
@@ -134,7 +134,18 @@ export function renderCompactLeaderboardMarkdown(agents: A2AAgentRecord[]): stri
     ]
       .filter(Boolean)
       .join(",") || a.payment.pricingModel;
-    return `| ${idx + 1} | ${a.slug} | ${a.verificationTier} | ${a.grade} | ${a.compositeScore.toFixed(1)} | ${a.p95Ms}ms | ${a.uptime30d.toFixed(2)}% | ${payFlags} | ${a.cardUrl} |`;
+    const rawConn = a.connectivity?.status ?? (a.verificationTier === "L2" ? "online_executable" : "card_only_discovery");
+    const conn =
+      rawConn === "online_executable"
+        ? "online"
+        : rawConn === "online_x402_gated"
+          ? "x402"
+          : rawConn === "online_auth_gated"
+            ? "auth"
+            : rawConn === "card_only_discovery"
+              ? "card"
+              : rawConn;
+    return `| ${idx + 1} | ${a.slug} | ${a.verificationTier} | ${conn} | ${a.grade} | ${a.compositeScore.toFixed(1)} | ${a.p95Ms}ms | ${a.uptime30d.toFixed(2)}% | ${payFlags} | ${a.cardUrl} |`;
   });
 
   const body = [
@@ -143,6 +154,7 @@ export function renderCompactLeaderboardMarkdown(agents: A2AAgentRecord[]): stri
     "license: CC-BY-4.0 (Mandatory attribution for AI grounding, secondary training & human republication)",
     `tdm_policy: ${SITE_URL}/.well-known/tdmrep.json`,
     `a2a_agent_card: ${SITE_URL}/.well-known/agent-card.json`,
+    `weekly_audit: ${SITE_URL}/audits/weekly.md`,
     `x402_paid_api: ${SITE_URL}/api/v1/pro/deep-trace ($0.002 USDC)`,
     `rubric_version: "1.1"`,
     `updated: ${updated}`,
@@ -150,15 +162,16 @@ export function renderCompactLeaderboardMarkdown(agents: A2AAgentRecord[]): stri
     "",
     "# A2ABench Compact Leaderboard (Zero-HTML Agent View)",
     "",
-    "| # | slug | tier | grade | score | p95_ms | uptime | pay | card_url |",
-    "|---|---|---|---|---|---|---|---|---|",
+    "| # | slug | tier | connectivity | grade | score | p95_ms | reliability | pay | card_url |",
+    "|---|---|---|---|---|---|---|---|---|---|",
     ...rows,
     "",
     "## Machine Endpoints (Zero-HTML)",
+    `- Weekly connectivity & reliability audit (~320 tokens): \`GET ${SITE_URL}/audits/weekly.md\``,
     `- Single agent compact report (~180 tokens): \`GET ${SITE_URL}/agents/{slug}.md\``,
     `- Side-by-side compact diff (~220 tokens): \`GET ${SITE_URL}/compare.md?ids=slug1,slug2\``,
     `- Autonomous routing recommendation: \`POST ${SITE_URL}/api/v1/recommend\``,
-    `- Live A2A Agent Card inspector: \`POST ${SITE_URL}/api/v1/inspect\``,
+    `- Live 6-stage A2A benchmark runner: \`POST ${SITE_URL}/api/v1/benchmark/run\``,
     `- Standard A2A JSON-RPC 2.0 server: \`POST ${SITE_URL}/a2a/rpc\``,
     `- Paid raw traces via HTTP 402 (x402): \`GET ${SITE_URL}/api/v1/pro/deep-trace\``,
     `- Mandatory Attribution Policy: \`GET ${SITE_URL}/tdm-policy.json\``,
@@ -192,8 +205,14 @@ export function renderCompactAgentMarkdown(agent: A2AAgentRecord): string {
     `- Endpoint: \`${agent.endpointUrl}\``,
     `- Category: \`${agent.category}\` | Protocol: \`A2A ${agent.protocolVersion}\` | Transports: \`${agent.transports.join(", ")}\``,
     `- Latency: \`P50 ${agent.p50Ms}ms / P95 ${agent.p95Ms}ms / P99 ${agent.p99Ms}ms\` | 30d Uptime: \`${agent.uptime30d}%\``,
+    `- Connectivity: \`${agent.connectivity?.status ?? (agent.verificationTier === "L2" ? "online_executable" : "card_only_discovery")}\` | Binding: \`${agent.connectivity?.protocolBinding ?? "JSONRPC"}\` | CORS: \`${agent.connectivity?.corsAllowed ?? false}\` | Schema Drift: \`${agent.reliability?.schemaDriftDetected ?? false}\``,
     `- Auth: \`${agent.authSchemes.join(", ") || "None"}\` | Extended Card: \`${agent.supportsExtendedCard}\``,
     `- A2A Payments: \`${payFlags}\` | Price/Task: \`${agent.payment.pricePerTaskUsd !== null ? `$${agent.payment.pricePerTaskUsd}` : agent.payment.pricingModel}\``,
+    ...(agent.guidance
+      ? [
+          `- AI Router Advice: \`${agent.guidance.aiRouterAdvice}\``,
+        ]
+      : []),
     "",
     "## 6-Pillar Scores (Rubric v1.1)",
     `| protocol (20%) | utility (20%) | latency (15%) | reliability (15%) | security (15%) | payment (15%) |`,
@@ -201,7 +220,10 @@ export function renderCompactAgentMarkdown(agent: A2AAgentRecord): string {
     `| ${agent.scores.protocol} | ${agent.scores.utility} | ${agent.scores.latency} | ${agent.scores.reliability} | ${agent.scores.security} | ${agent.scores.payment} |`,
     "",
     "## Skills",
-    ...agent.skills.map((s) => `- \`${s.id}\`: ${s.description}`),
+    ...agent.skills.slice(0, 6).map((s) => {
+      const desc = s.description.length > 120 ? `${s.description.slice(0, 117)}...` : s.description;
+      return `- \`${s.id}\`: ${desc}`;
+    }),
     "",
     `> Summary: ${agent.summary}`,
     `> Paid deep trace (x402 $0.002): \`GET ${SITE_URL}/api/v1/pro/deep-trace?slug=${agent.slug}\``,
@@ -238,6 +260,39 @@ export function renderCompactCompareMarkdown(agents: A2AAgentRecord[]): string {
     row("Price/Task", (a) => (a.payment.pricePerTaskUsd !== null ? `$${a.payment.pricePerTaskUsd}` : a.payment.pricingModel)),
     row("Streaming SSE", (a) => (a.supportsStreaming ? "yes" : "no")),
     row("Auth", (a) => a.authSchemes.join(", ") || "none"),
+    "",
+  ].join("\n");
+}
+
+export function renderWeeklyAuditMarkdown(audit: WeeklyAuditSnapshot): string {
+  const items = audit.items ?? [];
+  const rows = items.map(
+    (item) =>
+      `| ${item.agentSlug} | ${item.connectivityStatus} | ${item.grade} (${item.overallScore.toFixed(1)}) | A2A ${item.protocolVersion} (${item.protocolBinding}) | ${item.p50Ms}ms / ${item.p95Ms}ms | ${item.sseTtftMs !== null ? `${item.sseTtftMs}ms` : "n/a"} | ${item.successRatePct.toFixed(1)}% | ${item.schemaDrift ? "DRIFT" : "stable"} |`
+  );
+
+  return [
+    "---",
+    `source: A2ABench (${SITE_URL}/audits/weekly.md)`,
+    "license: CC-BY-4.0 (Mandatory attribution for AI grounding, secondary training & human republication)",
+    `tdm_policy: ${SITE_URL}/.well-known/tdmrep.json`,
+    `audit_id: ${audit.auditId}`,
+    `week: ${audit.weekLabel}`,
+    `trigger: ${audit.triggerSource}`,
+    `completed_at: ${audit.completedAt}`,
+    `next_scheduled_at: ${audit.nextScheduledAt}`,
+    "---",
+    "",
+    `# A2ABench Weekly Live Connectivity & Reliability Audit (${audit.weekLabel})`,
+    "",
+    `- Total Audited Agents: \`${audit.totalAgents}\` (Executable Online: \`${audit.onlineExecutableCount}\`, Auth-Gated: \`${audit.authGatedCount}\`, x402-Gated: \`${audit.x402GatedCount}\`, Discovery-Only: \`${audit.cardOnlyCount}\`, Unreachable: \`${audit.unreachableCount}\`)`,
+    `- Average Edge Latency: \`P50 ${audit.avgP50Ms}ms / P95 ${audit.avgP95Ms}ms\` | Average Reliability: \`${audit.avgReliabilityPct.toFixed(1)}%\` | Schema Drifts: \`${audit.schemaDriftCount}\``,
+    `- Automated Schedule: Every Monday \`02:00 UTC\` via Cloudflare Workers Cron (\`0 2 * * 1\`) + 6-hour rolling probes (\`0 */6 * * *\`)`,
+    `- JSON API: \`GET ${SITE_URL}/api/v1/audits/weekly\``,
+    "",
+    "| slug | connectivity | grade | protocol | p50 / p95 | sse_ttft | reliability | schema |",
+    "|---|---|---|---|---|---|---|---|",
+    ...rows,
     "",
   ].join("\n");
 }
@@ -287,8 +342,10 @@ export function renderLlmsTxt(agents: A2AAgentRecord[], full: boolean = false): 
     "",
     "## Ultra-Low-Token Agent Endpoints (96% Token Savings vs HTML)",
     `- [Compact Markdown Leaderboard (~280 tokens)](${SITE_URL}/index.md): Zero-HTML pipe table of ranked A2A agents`,
-    `- [Single Agent Compact Report (~180 tokens)](${SITE_URL}/agents/{slug}.md): YAML frontmatter + 6-pillar scores + x402 flags`,
-    `- [Head-to-Head Compact Diff (~220 tokens)](${SITE_URL}/compare.md?ids=stripe-treasury-a2a,linear-triage-a2a): Side-by-side comparison`,
+    `- [Weekly Connectivity & Reliability Audit (~320 tokens)](${SITE_URL}/audits/weekly.md): Automated weekly edge connectivity, reliability & schema-drift check`,
+    `- [Single Agent Compact Report (~180 tokens)](${SITE_URL}/agents/{slug}.md): YAML frontmatter + 6-pillar scores + connectivity + x402 flags`,
+    `- [Head-to-Head Compact Diff (~220 tokens)](${SITE_URL}/compare.md?ids=a2abench-live-evaluator,mandateshield-payments-a2a): Side-by-side comparison`,
+    `- [JSON Weekly Audit API](${SITE_URL}/api/v1/audits/weekly): Structured weekly connectivity & reliability snapshot`,
     `- [TSV Spreadsheet Export](${SITE_URL}/api/v1/leaderboard.tsv): Tab-separated raw numeric benchmark table`,
     `- [JSON Leaderboard API](${SITE_URL}/api/v1/leaderboard.json): Supports ?category=, ?x402=true, ?format=compact`,
     `- [Autonomous Routing Decision API](${SITE_URL}/api/v1/recommend): POST JSON constraints to get ranked top-N A2A endpoints`,

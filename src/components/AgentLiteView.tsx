@@ -11,10 +11,16 @@ import {
   SITE_URL,
   estimateTokens,
   renderCompactAgentMarkdown,
+  renderWeeklyAuditMarkdown,
 } from "../../packages/core/src/attribution";
-import type { A2AAgentRecord } from "../../packages/core/src/types";
+import type {
+  A2AAgentRecord,
+  ConnectivityStatus,
+  WeeklyAuditAgentEntry,
+  WeeklyAuditSnapshot,
+} from "../../packages/core/src/types";
 
-export type AgentFormatKey = "md" | "json" | "tsv" | "card" | "llms";
+export type AgentFormatKey = "md" | "audit" | "json" | "tsv" | "card" | "llms";
 
 export interface AgentLiteViewProps {
   leaderboardMd: string;
@@ -216,6 +222,95 @@ function renderMarkdownFormatted(markdown: string) {
   );
 }
 
+function computeIsoWeekLabel(date: Date): string {
+  const target = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+  );
+  const dayNum = target.getUTCDay() || 7;
+  target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(
+    ((target.getTime() - yearStart.getTime()) / 86400000 + 1) / 7
+  );
+  return `${target.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+function buildFallbackWeeklyAuditMarkdown(agents: A2AAgentRecord[]): string {
+  const latestProbed =
+    agents.reduce((latest, a) => (a.lastProbedAt > latest ? a.lastProbedAt : latest), "") ||
+    "2026-12-10T06:00:00Z";
+  const parsedDate = new Date(latestProbed);
+  const safeDate = Number.isNaN(parsedDate.getTime())
+    ? new Date("2026-12-10T06:00:00Z")
+    : parsedDate;
+  const weekLabel = computeIsoWeekLabel(safeDate);
+
+  const items: WeeklyAuditAgentEntry[] = agents.map((a) => {
+    const status: ConnectivityStatus =
+      a.connectivity?.status ??
+      (a.verificationTier === "L2" ? "online_executable" : "card_only_discovery");
+    return {
+      agentSlug: a.slug,
+      agentName: a.name,
+      provider: a.provider,
+      category: a.category,
+      cardUrl: a.cardUrl,
+      rpcEndpointUrl: a.endpointUrl,
+      connectivityStatus: status,
+      cardHttpStatus: a.connectivity?.cardHttpStatus ?? 200,
+      rpcHttpStatus: a.connectivity?.rpcHttpStatus ?? (status === "online_executable" ? 200 : 0),
+      tlsValid: a.connectivity?.tlsValid ?? a.cardUrl.startsWith("https://"),
+      protocolVersion: a.protocolVersion,
+      protocolBinding: a.connectivity?.protocolBinding ?? "JSONRPC",
+      overallScore: a.compositeScore,
+      grade: a.grade,
+      p50Ms: a.p50Ms,
+      p95Ms: a.p95Ms,
+      jitterMs: a.reliability?.jitterMs ?? Math.max(0, a.p95Ms - a.p50Ms),
+      sseTtftMs: null,
+      successRatePct: a.reliability?.successRatePct ?? a.uptime30d,
+      cardSha256: a.cardSha256 ?? a.connectivity?.cardSha256 ?? "",
+      schemaDrift: Boolean(a.reliability?.schemaDriftDetected),
+      runId: null,
+      checkedAt: a.lastProbedAt,
+    };
+  });
+
+  const avgP50Ms = items.length
+    ? Math.round(items.reduce((sum, i) => sum + i.p50Ms, 0) / items.length)
+    : 0;
+  const avgP95Ms = items.length
+    ? Math.round(items.reduce((sum, i) => sum + i.p95Ms, 0) / items.length)
+    : 0;
+  const avgReliabilityPct = items.length
+    ? Math.round((items.reduce((sum, i) => sum + i.successRatePct, 0) / items.length) * 10) / 10
+    : 0;
+
+  const snapshot: WeeklyAuditSnapshot = {
+    auditId: `audit_${weekLabel.replace(/[^0-9A-Za-z]/g, "_")}_baseline`,
+    weekLabel,
+    triggerSource: "seed_initial",
+    totalAgents: items.length,
+    onlineExecutableCount: items.filter((i) => i.connectivityStatus === "online_executable").length,
+    authGatedCount: items.filter((i) => i.connectivityStatus === "online_auth_gated").length,
+    x402GatedCount: items.filter((i) => i.connectivityStatus === "online_x402_gated").length,
+    cardOnlyCount: items.filter((i) => i.connectivityStatus === "card_only_discovery").length,
+    unreachableCount: items.filter(
+      (i) => i.connectivityStatus === "unreachable" || i.connectivityStatus === "degraded"
+    ).length,
+    schemaDriftCount: items.filter((i) => i.schemaDrift).length,
+    avgP50Ms,
+    avgP95Ms,
+    avgReliabilityPct,
+    startedAt: latestProbed,
+    completedAt: latestProbed,
+    nextScheduledAt: latestProbed,
+    items,
+  };
+
+  return renderWeeklyAuditMarkdown(snapshot);
+}
+
 export default function AgentLiteView({
   leaderboardMd,
   compactJson,
@@ -228,6 +323,13 @@ export default function AgentLiteView({
   const [humanBackHref, setHumanBackHref] = useState<string>("/en");
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<"raw" | "curl" | null>(null);
+  const [liveWeeklyAuditMd, setLiveWeeklyAuditMd] = useState<string | null>(null);
+  const [weeklyAuditLoading, setWeeklyAuditLoading] = useState<boolean>(false);
+
+  const fallbackWeeklyAuditMd = useMemo(
+    () => buildFallbackWeeklyAuditMarkdown(agents),
+    [agents]
+  );
 
   useEffect(() => {
     try {
@@ -240,6 +342,7 @@ export default function AgentLiteView({
       const formatParam = params.get("format") as AgentFormatKey | null;
       if (
         formatParam === "md" ||
+        formatParam === "audit" ||
         formatParam === "json" ||
         formatParam === "tsv" ||
         formatParam === "card" ||
@@ -251,6 +354,35 @@ export default function AgentLiteView({
       // Ignore query parsing errors
     }
   }, []);
+
+  // Load live Zero-HTML weekly connectivity & reliability audit from /audits/weekly.md when selected
+  useEffect(() => {
+    if (format !== "audit" || liveWeeklyAuditMd !== null) return;
+    let cancelled = false;
+    setWeeklyAuditLoading(true);
+    void (async () => {
+      try {
+        const res = await fetch("/audits/weekly.md", {
+          headers: { Accept: "text/markdown, text/plain;q=0.9" },
+        });
+        const ct = res.headers.get("content-type") ?? "";
+        if (!res.ok || ct.includes("text/html")) return;
+        const text = await res.text();
+        if (!cancelled && text.trim().length > 0 && !text.trimStart().startsWith("<!")) {
+          setLiveWeeklyAuditMd(text);
+        }
+      } catch {
+        // Keep synthesized fallback markdown in static previews
+      } finally {
+        if (!cancelled) {
+          setWeeklyAuditLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [format, liveWeeklyAuditMd]);
 
   const matchedAgent = useMemo(() => {
     if (!activeSlug) return null;
@@ -276,6 +408,15 @@ export default function AgentLiteView({
         rawPath: "/index.md",
         acceptHeader: "text/markdown",
         content: leaderboardMd,
+      };
+    }
+
+    if (format === "audit") {
+      return {
+        filename: "audits/weekly.md",
+        rawPath: "/audits/weekly.md",
+        acceptHeader: "text/markdown",
+        content: liveWeeklyAuditMd ?? fallbackWeeklyAuditMd,
       };
     }
 
@@ -337,6 +478,8 @@ export default function AgentLiteView({
     format,
     matchedAgent,
     leaderboardMd,
+    liveWeeklyAuditMd,
+    fallbackWeeklyAuditMd,
     compactJson,
     leaderboardTsv,
     agentCardJson,
@@ -386,6 +529,7 @@ export default function AgentLiteView({
 
   const formatTabs: ReadonlyArray<{ key: AgentFormatKey; label: string }> = [
     { key: "md", label: "Markdown (.md)" },
+    { key: "audit", label: "Weekly Audit .md" },
     { key: "json", label: "Compact JSON" },
     { key: "tsv", label: "TSV" },
     { key: "card", label: "A2A Card" },
@@ -493,13 +637,21 @@ export default function AgentLiteView({
                       setFormat(tab.key);
                       setCopiedKey(null);
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-[12.5px] transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] transition-colors cursor-pointer ${
                       isSelected
                         ? "bg-[var(--text-primary)] text-[var(--bg-surface)] font-medium"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] font-normal"
                     }`}
                   >
-                    {tab.label}
+                    {tab.key === "audit" && (
+                      <span
+                        aria-hidden="true"
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          isSelected ? "bg-[var(--brand-yellow)]" : "bg-[var(--pass-dot)]"
+                        }`}
+                      />
+                    )}
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}
@@ -583,8 +735,21 @@ export default function AgentLiteView({
           aria-label={`Agent readable ${activeSpec.filename}`}
           className="bg-[#FFFFFF] dark:bg-[#141416] border border-[var(--border-hairline)] rounded-2xl p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         >
-          {format === "md" ? (
-            renderMarkdownFormatted(activeSpec.content)
+          {format === "md" || format === "audit" ? (
+            <>
+              {format === "audit" && weeklyAuditLoading && (
+                <div className="mb-3 flex items-center gap-2 text-[11.5px] font-mono text-[var(--text-tertiary)]">
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] animate-pulse"
+                  />
+                  <span dir="ltr" className="ltr-isolate">
+                    Syncing live /audits/weekly.md...
+                  </span>
+                </div>
+              )}
+              {renderMarkdownFormatted(activeSpec.content)}
+            </>
           ) : (
             <pre
               dir="ltr"

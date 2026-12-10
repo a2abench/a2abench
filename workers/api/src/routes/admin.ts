@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { buildAttributionEnvelope } from "../../../../packages/core/src/attribution";
 import { getSiteUrl, listSubmissions, reviewSubmission, type WorkerEnv } from "../lib/store";
 
@@ -32,7 +32,7 @@ async function constantTimeTokenEqual(provided: string, expected: string): Promi
   return diff === 0;
 }
 
-adminRoutes.use("/api/v1/admin/*", async (c, next) => {
+export const adminAuthMiddleware: MiddlewareHandler<{ Bindings: WorkerEnv }> = async (c, next) => {
   const siteUrl = getSiteUrl(c.env);
   const attribution = buildAttributionEnvelope(`${siteUrl}/api/v1/admin`);
   const configuredToken = c.env?.ADMIN_TOKEN?.trim();
@@ -89,7 +89,9 @@ adminRoutes.use("/api/v1/admin/*", async (c, next) => {
   }
 
   return next();
-});
+};
+
+adminRoutes.use("/api/v1/admin/*", adminAuthMiddleware);
 
 adminRoutes.get("/api/v1/admin/submissions", async (c) => {
   const siteUrl = getSiteUrl(c.env);

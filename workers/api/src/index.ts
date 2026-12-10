@@ -22,8 +22,10 @@ import {
 import { createA2ARoutes } from "./routes/a2a";
 import { adminRoutes } from "./routes/admin";
 import { agentMdRoutes, createMarkdownResponse, selectAgentsForCompare } from "./routes/agent-md";
+import { createAuditRoutes } from "./routes/audits";
 import { badgeRoutes } from "./routes/badge";
 import { createBenchmarkRoutes, createEdgeFetcher, type SelfDispatchFn } from "./routes/benchmark";
+import { executeWeeklyAuditSweep } from "./lib/weekly-audit";
 import { metaRoutes } from "./routes/meta";
 import { proX402Routes } from "./routes/pro-x402";
 import { v1Routes } from "./routes/v1";
@@ -43,6 +45,7 @@ function isCorsPath(pathname: string): boolean {
     pathname.startsWith("/api/") ||
     pathname.startsWith("/.well-known/") ||
     pathname.startsWith("/a2a/") ||
+    pathname.startsWith("/audits/") ||
     pathname.startsWith("/badge/") ||
     pathname === "/index.md" ||
     pathname === "/compare.md" ||
@@ -216,6 +219,7 @@ app.onError((err, c) => {
 const selfDispatch: SelfDispatchFn = (request, env, ctx) => app.fetch(request, env, ctx);
 const a2aRoutes = createA2ARoutes(() => selfDispatch);
 const benchmarkRoutes = createBenchmarkRoutes(() => selfDispatch);
+const auditRoutes = createAuditRoutes(() => selfDispatch);
 
 // Mount structured edge route groups
 app.route("/", metaRoutes);
@@ -226,6 +230,7 @@ app.route("/", v1Routes);
 app.route("/", benchmarkRoutes);
 app.route("/", proX402Routes);
 app.route("/", adminRoutes);
+app.route("/", auditRoutes);
 
 // Root `/` — Agent Markdown negotiation OR Accept-Language 302 redirect for humans
 app.get("/", async (c) => {
@@ -335,10 +340,23 @@ async function runScheduledProbes(
   env: Env,
   ctx?: ExecutionContext
 ): Promise<void> {
+  // Full-catalog weekly connectivity, reliability & schema-drift audit (Every Monday 02:00 UTC)
+  if (controller.cron === "0 2 * * 1") {
+    await executeWeeklyAuditSweep(env as WorkerEnv, {
+      triggerSource: "cron_weekly",
+      rounds: 2,
+      concurrency: 4,
+      timeoutMs: 5500,
+      selfDispatch,
+      ctx,
+    });
+    return;
+  }
+
   const agents = await loadAgents(env);
   if (agents.length === 0) return;
 
-  const batchSize = Math.min(5, agents.length);
+  const batchSize = Math.min(6, agents.length);
   const rotationBucket = Math.floor((controller.scheduledTime || Date.now()) / 3_600_000);
   const startIndex = (rotationBucket * batchSize) % agents.length;
 

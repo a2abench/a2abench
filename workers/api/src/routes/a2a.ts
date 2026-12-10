@@ -901,7 +901,8 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
         return c.json(rpcSuccess(reqId, outcome.task, siteUrl), 200);
       }
 
-      case "tasks/get": {
+      case "tasks/get":
+      case "GetTask": {
         const taskId = typeof params.id === "string" ? params.id.trim() : "";
         if (!taskId) {
           return c.json(
@@ -916,7 +917,8 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
         return c.json(rpcSuccess(reqId, stored, siteUrl), 200);
       }
 
-      case "tasks/cancel": {
+      case "tasks/cancel":
+      case "CancelTask": {
         const taskId = typeof params.id === "string" ? params.id.trim() : "";
         if (!taskId) {
           return c.json(
@@ -932,6 +934,7 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
       }
 
       case "message/send":
+      case "SendMessage":
       case "tasks/send": {
         const outcome = await resolveMessageTask();
         if (!outcome.ok) {
@@ -942,6 +945,7 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
       }
 
       case "message/stream":
+      case "SendStreamingMessage":
       case "tasks/sendSubscribe": {
         const outcome = await resolveMessageTask();
         if (!outcome.ok) {
@@ -956,7 +960,7 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
           rpcError(
             reqId,
             -32601,
-            `Method not found: ${method}. Supported methods: message/send, message/stream, tasks/send, tasks/sendSubscribe, tasks/get, tasks/cancel, a2abench/benchmark, a2abench/recommend, a2abench/inspect, a2abench/compare, a2abench/leaderboard.`,
+            `Method not found: ${method}. Supported methods: SendMessage, SendStreamingMessage, GetTask, CancelTask, message/send, message/stream, tasks/send, tasks/sendSubscribe, tasks/get, tasks/cancel, a2abench/benchmark, a2abench/recommend, a2abench/inspect, a2abench/compare, a2abench/leaderboard.`,
             siteUrl
           ),
           200

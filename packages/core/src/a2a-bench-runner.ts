@@ -3,10 +3,15 @@ import { clampScore, computeCompositeScore, latencyToScore, scoreToGrade } from 
 import { isBlockedIpOrHost, readBodyWithByteLimit, resolveSafeCardTargets } from "./ssrf-guard.ts";
 import type {
   A2ACardInspectionResult,
+  AgentDecisionGuidance,
   BenchmarkStageResult,
+  ConnectivityStatus,
+  ConnectivityTelemetry,
   FunctionalityTelemetry,
   LiveBenchmarkResult,
   PerformanceTelemetry,
+  ProtocolBindingType,
+  ReliabilityTelemetry,
   RubricScores,
   UsageTelemetry,
   WireTranscript,
@@ -193,25 +198,192 @@ function extractTextFromA2AResult(result: unknown): {
   };
 }
 
+async function sha256Hex(input: string): Promise<string> {
+  try {
+    const encoded = new TextEncoder().encode(input);
+    const digest = await crypto.subtle.digest("SHA-256", encoded);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  } catch {
+    return "";
+  }
+}
+
+function detectBindingAndProtocol(
+  card: Record<string, unknown> | null,
+  resolvedCardUrl: string,
+  rpcEndpointUrl: string
+): { binding: ProtocolBindingType; protocolVersion: string } {
+  if (!card) return { binding: "UNKNOWN", protocolVersion: "unknown" };
+
+  const supportedInterfaces = Array.isArray(card.supportedInterfaces)
+    ? card.supportedInterfaces.filter((x): x is Record<string, unknown> => isRecord(x))
+    : [];
+  const jsonRpcIface = supportedInterfaces.find(
+    (x) => asString(x.protocolBinding).toUpperCase() === "JSONRPC" && asString(x.url)
+  );
+  const httpJsonIface = supportedInterfaces.find(
+    (x) =>
+      ["HTTP+JSON", "HTTP_JSON", "REST"].includes(asString(x.protocolBinding).toUpperCase()) &&
+      asString(x.url)
+  );
+  const preferred = asString(card.preferredTransport).toUpperCase();
+
+  let protocolVersion =
+    asString(card.protocolVersion) ||
+    (jsonRpcIface ? asString(jsonRpcIface.protocolVersion) : "") ||
+    (httpJsonIface ? asString(httpJsonIface.protocolVersion) : "") ||
+    (supportedInterfaces.length > 0 ? "1.0" : "0.3.0");
+
+  if (!protocolVersion) protocolVersion = "0.3.0";
+
+  // Detect discovery-only static cards pointing back to their own JSON file
+  const lowerRpc = rpcEndpointUrl.toLowerCase();
+  const lowerCard = resolvedCardUrl.toLowerCase();
+  if (
+    !rpcEndpointUrl ||
+    lowerRpc === lowerCard ||
+    lowerRpc.endsWith(".well-known/agent.json") ||
+    lowerRpc.endsWith(".well-known/agent-card.json")
+  ) {
+    return { binding: "DISCOVERY_ONLY", protocolVersion };
+  }
+
+  if (jsonRpcIface) {
+    return { binding: "JSONRPC", protocolVersion };
+  }
+  if (httpJsonIface || preferred === "HTTP+JSON" || preferred === "HTTP_JSON") {
+    return { binding: "HTTP+JSON", protocolVersion };
+  }
+  return { binding: "JSONRPC", protocolVersion };
+}
+
+function buildDecisionGuidance(params: {
+  connectivityStatus: ConnectivityStatus;
+  agentName: string;
+  p50Ms: number;
+  p95Ms: number;
+  successRatePct: number;
+  streamingVerified: boolean;
+  x402Detected: boolean;
+  ap2Declared: boolean;
+  protocolVersion: string;
+  binding: ProtocolBindingType;
+}): AgentDecisionGuidance {
+  const {
+    connectivityStatus,
+    agentName,
+    p50Ms,
+    p95Ms,
+    successRatePct,
+    streamingVerified,
+    x402Detected,
+    ap2Declared,
+    protocolVersion,
+    binding,
+  } = params;
+
+  if (connectivityStatus === "online_executable") {
+    const extras = [
+      streamingVerified ? "SSE streaming verified" : null,
+      x402Detected ? "x402 payment-aware" : null,
+      ap2Declared ? "AP2 mandate-ready" : null,
+    ].filter(Boolean);
+    return {
+      suitability: "production_ready",
+      humanSummary: `${agentName} is live and executable over A2A ${protocolVersion} (${binding}), answering in P50 ${p50Ms}ms / P95 ${p95Ms}ms with ${successRatePct}% reliability${extras.length ? ` (${extras.join(", ")})` : ""}.`,
+      aiRouterAdvice: `ROUTE_OK: Direct invocation supported via ${binding} (A2A ${protocolVersion}). Expect ~${p95Ms}ms P95 latency.${x402Detected ? " Budget x402 settlement for metered skills." : ""}`,
+    };
+  }
+  if (connectivityStatus === "online_x402_gated") {
+    return {
+      suitability: "payment_gated",
+      humanSummary: `${agentName} is live and actively enforces HTTP 402 (x402) machine micropayments before executing tasks (P95 ${p95Ms}ms).`,
+      aiRouterAdvice: `ROUTE_WITH_X402: Attach PAYMENT-SIGNATURE${ap2Declared ? " and X-AP2-Mandate spend cap" : ""} after inspecting HTTP 402 PAYMENT-REQUIRED terms.`,
+    };
+  }
+  if (connectivityStatus === "online_auth_gated") {
+    return {
+      suitability: "auth_required",
+      humanSummary: `${agentName} publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 ${p95Ms}ms).`,
+      aiRouterAdvice: `ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC.`,
+    };
+  }
+  if (connectivityStatus === "card_only_discovery") {
+    return {
+      suitability: "discovery_only",
+      humanSummary: `${agentName} exposes a live Agent Card for capability/documentation discovery, but does not expose a public JSON-RPC/HTTP+JSON task execution endpoint.`,
+      aiRouterAdvice: `DISCOVERY_ONLY: Parse skills, docs, or linked MCP/REST endpoints from Agent Card; do not route direct A2A SendMessage tasks.`,
+    };
+  }
+  return {
+    suitability: "unverified",
+    humanSummary: `${agentName} failed live connectivity or task execution checks during the latest probe.`,
+    aiRouterAdvice: `AVOID_OR_FALLBACK: Endpoint unreachable or returned non-compliant RPC errors; route to an L2 online_executable alternative.`,
+  };
+}
+
 async function timedFetch(
   fetcher: BenchmarkFetchFn,
   url: string,
   init: RequestInit,
-  timeoutMs: number
-): Promise<{ response: Response; latencyMs: number }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  timeoutMs: number,
+  allowLocalhost: boolean = false,
+  maxRedirects: number = 3
+): Promise<{ response: Response; latencyMs: number; finalUrl: string; redirectHops: number }> {
+  let currentUrl = url;
+  let redirectHops = 0;
   const started = Date.now();
-  try {
-    const response = await fetcher(url, {
-      ...init,
-      redirect: "manual",
-      signal: controller.signal,
-    });
-    const latencyMs = Math.max(1, Date.now() - started);
-    return { response, latencyMs };
-  } finally {
-    clearTimeout(timer);
+
+  while (true) {
+    const controller = new AbortController();
+    const elapsed = Date.now() - started;
+    const remaining = Math.max(500, timeoutMs - elapsed);
+    const timer = setTimeout(() => controller.abort(), remaining);
+    try {
+      const response = await fetcher(currentUrl, {
+        ...init,
+        redirect: "manual",
+        signal: controller.signal,
+      });
+
+      if (
+        response.status >= 300 &&
+        response.status < 400 &&
+        redirectHops < maxRedirects &&
+        (init.method === "GET" || init.method === "HEAD" || !init.method)
+      ) {
+        const location = response.headers.get("location");
+        if (location) {
+          let nextUrl: string;
+          try {
+            nextUrl = new URL(location, currentUrl).toString();
+          } catch {
+            return {
+              response,
+              latencyMs: Math.max(1, Date.now() - started),
+              finalUrl: currentUrl,
+              redirectHops,
+            };
+          }
+          const guard = isRpcUrlAllowed(nextUrl, allowLocalhost);
+          if (!guard.ok) {
+            await response.body?.cancel().catch(() => {});
+            throw new Error(`Redirect target blocked by SSRF policy: ${guard.error}`);
+          }
+          await response.body?.cancel().catch(() => {});
+          currentUrl = nextUrl;
+          redirectHops++;
+          continue;
+        }
+      }
+
+      const latencyMs = Math.max(1, Date.now() - started);
+      return { response, latencyMs, finalUrl: currentUrl, redirectHops };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -333,6 +505,9 @@ export async function runLiveA2ABenchmark(
   let cardInspection: A2ACardInspectionResult | null = null;
   let resolvedCardUrl = options.targetUrl;
   let discoveryTtfbMs = 0;
+  let discoveryHttpStatus = 0;
+  let discoveryRedirectHops = 0;
+  let cardSha256 = "";
   let discoveryError = "";
 
   if (!targets.ok) {
@@ -340,7 +515,7 @@ export async function runLiveA2ABenchmark(
   } else {
     for (const candidate of targets.candidateUrls) {
       try {
-        const { response, latencyMs } = await timedFetch(
+        const { response, latencyMs, finalUrl, redirectHops } = await timedFetch(
           fetcher,
           candidate,
           {
@@ -350,22 +525,26 @@ export async function runLiveA2ABenchmark(
               "User-Agent": "A2ABench-Runner/2.0 (+https://a2abench.com/en/methodology)",
             },
           },
-          timeoutMs
+          timeoutMs,
+          allowLocalhost,
+          3
         );
         discoveryTtfbMs = latencyMs;
+        discoveryHttpStatus = response.status;
+        discoveryRedirectHops = redirectHops;
         if (!response.ok) {
           const preview = await readBodyWithByteLimit(response, 4096).catch(() => "");
           transcripts.push({
             stage: "discovery",
             method: "GET",
-            url: candidate,
+            url: finalUrl,
             httpStatus: response.status,
             latencyMs,
             ok: false,
             responsePreview: truncatePreview(preview || `HTTP ${response.status}`),
             error: `HTTP ${response.status}`,
           });
-          discoveryError = `HTTP ${response.status} from ${candidate}`;
+          discoveryError = `HTTP ${response.status} from ${finalUrl}`;
           continue;
         }
         const rawText = await readBodyWithByteLimit(response, MAX_RESPONSE_BYTES);
@@ -376,31 +555,32 @@ export async function runLiveA2ABenchmark(
           transcripts.push({
             stage: "discovery",
             method: "GET",
-            url: candidate,
+            url: finalUrl,
             httpStatus: response.status,
             latencyMs,
             ok: false,
             responsePreview: truncatePreview(rawText),
             error: "Non-JSON response",
           });
-          discoveryError = `Non-JSON payload from ${candidate}`;
+          discoveryError = `Non-JSON payload from ${finalUrl}`;
           continue;
         }
 
-        resolvedCardUrl = candidate;
+        resolvedCardUrl = finalUrl;
+        cardSha256 = await sha256Hex(rawText);
         cardInspection = inspectAgentCardObject({
           inputUrl: options.targetUrl,
-          resolvedCardUrl: candidate,
+          resolvedCardUrl: finalUrl,
           card: parsed,
           fetchedLive: true,
           httpStatus: response.status,
           ttfbMs: latencyMs,
-          tlsValid: candidate.startsWith("https://"),
+          tlsValid: finalUrl.startsWith("https://"),
         });
         transcripts.push({
           stage: "discovery",
           method: "GET",
-          url: candidate,
+          url: finalUrl,
           httpStatus: response.status,
           latencyMs,
           ok: true,
@@ -435,6 +615,43 @@ export async function runLiveA2ABenchmark(
       details: targets.candidateUrls.length
         ? [`Tried: ${targets.candidateUrls.join(", ")}`, discoveryError]
         : [discoveryError],
+    });
+
+    const failConnectivity: ConnectivityTelemetry = {
+      status: "unreachable",
+      cardReachable: false,
+      cardHttpStatus: discoveryHttpStatus,
+      tlsValid: resolvedCardUrl.startsWith("https://"),
+      redirectHops: discoveryRedirectHops,
+      rpcReachable: false,
+      rpcHttpStatus: 0,
+      protocolBinding: "UNKNOWN",
+      negotiatedProtocolVersion: "unknown",
+      negotiatedMethod: null,
+      corsAllowed: false,
+      authRequired: false,
+      paymentRequired: false,
+      cardSha256: "",
+    };
+    const failReliability: ReliabilityTelemetry = {
+      successRatePct: 0,
+      roundsPassed: 0,
+      roundsTotal: 0,
+      jitterMs: 0,
+      coldStartPenaltyMs: 0,
+      lastCheckedAt: executedAt,
+    };
+    const failGuidance = buildDecisionGuidance({
+      connectivityStatus: "unreachable",
+      agentName: options.targetUrl,
+      p50Ms: 0,
+      p95Ms: 0,
+      successRatePct: 0,
+      streamingVerified: false,
+      x402Detected: false,
+      ap2Declared: false,
+      protocolVersion: "unknown",
+      binding: "UNKNOWN",
     });
 
     return {
@@ -508,12 +725,26 @@ export async function runLiveA2ABenchmark(
         protocolVersion: "unknown",
         declaredSkillsCount: 0,
       },
+      connectivity: failConnectivity,
+      reliability: failReliability,
+      guidance: failGuidance,
+      cardSha256: "",
       cardInspection: null,
       transcripts,
     };
   }
 
   const rpcEndpointUrl = cardInspection.extracted.endpointUrl;
+  const { binding: protocolBinding, protocolVersion: negotiatedProtocolVersion } =
+    detectBindingAndProtocol(cardInspection.rawCard, resolvedCardUrl, rpcEndpointUrl);
+  const prefersV1 = negotiatedProtocolVersion.startsWith("1.");
+  // Adapt A2A-Version header to the server's declared protocol version (avoids 0.3 servers rejecting 1.0)
+  if (prefersV1) {
+    commonHeaders["A2A-Version"] = "1.0";
+  } else if (negotiatedProtocolVersion.startsWith("0.")) {
+    commonHeaders["A2A-Version"] = negotiatedProtocolVersion.startsWith("0.3") ? "0.3" : negotiatedProtocolVersion;
+  }
+
   const agentName = cardInspection.extracted.name || options.targetUrl;
   const provider = cardInspection.extracted.provider || "Unknown Provider";
   const defaultSkill = cardInspection.extracted.skills[0];
@@ -530,17 +761,22 @@ export async function runLiveA2ABenchmark(
     status: cardInspection.protocolScore >= 80 ? "pass" : "warn",
     score: cardInspection.protocolScore,
     latencyMs: discoveryTtfbMs,
-    summary: `Fetched ${resolvedCardUrl} in ${discoveryTtfbMs}ms (${discoveryPassCount}/${cardInspection.checks.length} schema checks passed).`,
+    summary: `Fetched ${resolvedCardUrl} in ${discoveryTtfbMs}ms${discoveryRedirectHops > 0 ? ` (${discoveryRedirectHops} redirect hop${discoveryRedirectHops > 1 ? "s" : ""})` : ""} (${discoveryPassCount}/${cardInspection.checks.length} schema checks passed).`,
     details: [
-      `Agent: ${agentName} v${cardInspection.extracted.version || "unknown"}`,
+      `Agent: ${agentName} v${cardInspection.extracted.version || "unknown"} (A2A ${negotiatedProtocolVersion} / ${protocolBinding})`,
       `RPC Endpoint: ${rpcEndpointUrl || "missing"}`,
       `Skills: ${cardInspection.extracted.skillsCount} | Streaming: ${cardInspection.extracted.supportsStreaming} | x402: ${cardInspection.extracted.supportsX402} | AP2: ${cardInspection.extracted.supportsAP2}`,
     ],
   });
 
-  const rpcGuard = rpcEndpointUrl
-    ? isRpcUrlAllowed(rpcEndpointUrl, allowLocalhost)
-    : { ok: false, error: "No A2A RPC endpoint declared in Agent Card." };
+  const rpcGuard =
+    protocolBinding === "DISCOVERY_ONLY"
+      ? { ok: false, error: "Discovery-only Agent Card (no dedicated JSON-RPC/HTTP+JSON execution endpoint)." }
+      : rpcEndpointUrl
+        ? isRpcUrlAllowed(rpcEndpointUrl, allowLocalhost)
+        : { ok: false, error: "No A2A RPC endpoint declared in Agent Card." };
+
+  let rpcLastHttpStatus = 0;
 
   let jsonRpcValidEnvelope = false;
   let negativeMethodErrorCode: number | null = null;
@@ -556,7 +792,64 @@ export async function runLiveA2ABenchmark(
   let wireLatencyMs = 0;
   const wireDetails: string[] = [];
 
-  if (rpcGuard.ok) {
+  if (rpcGuard.ok && protocolBinding === "HTTP+JSON") {
+    const httpSendUrl = `${rpcEndpointUrl.replace(/\/+$/, "")}/message:send`;
+    try {
+      const { response, latencyMs } = await timedFetch(
+        fetcher,
+        httpSendUrl,
+        {
+          method: "POST",
+          headers: commonHeaders,
+          body: JSON.stringify({}),
+        },
+        timeoutMs,
+        allowLocalhost
+      );
+      wireLatencyMs = latencyMs;
+      rpcLastHttpStatus = response.status;
+      const bodyText = await readBodyWithByteLimit(response, 32_768).catch(() => "");
+      if (LEAKAGE_PATTERNS.some((re) => re.test(bodyText))) {
+        opaqueExecutionClean = false;
+      }
+      const wwwAuth = response.headers.get("www-authenticate");
+      const payReq = response.headers.get("payment-required");
+      if (response.status === 401 || response.status === 403) {
+        authChallengeClean = Boolean(wwwAuth || bodyText.toLowerCase().includes("auth"));
+        wireScore = 85;
+        wireDetails.push(`HTTP+JSON endpoint enforced HTTP ${response.status} authentication cleanly.`);
+      } else if (response.status === 402) {
+        x402ChallengeDetected = true;
+        wireScore = 90;
+        wireDetails.push(`HTTP+JSON endpoint enforced HTTP 402 x402 Payment Required (${payReq ? "PAYMENT-REQUIRED header" : "JSON body"}).`);
+      } else if (response.status === 400 || response.status === 422) {
+        const isJson = bodyText.trim().startsWith("{");
+        jsonRpcValidEnvelope = isJson;
+        wireScore = isJson ? 95 : 70;
+        wireDetails.push(`HTTP+JSON binding cleanly rejected malformed payload with HTTP ${response.status}${isJson ? " JSON error" : ""}.`);
+      } else if (response.status === 404 || response.status === 405) {
+        wireScore = 30;
+        wireDetails.push(`HTTP+JSON endpoint ${httpSendUrl} returned HTTP ${response.status}.`);
+      } else {
+        wireScore = response.ok ? 80 : 40;
+        wireDetails.push(`HTTP+JSON probe returned HTTP ${response.status}.`);
+      }
+      transcripts.push({
+        stage: "wire_conformance",
+        method: "POST",
+        url: httpSendUrl,
+        rpcMethod: "HTTP+JSON message:send (malformed)",
+        httpStatus: response.status,
+        latencyMs,
+        ok: wireScore >= 75,
+        requestPreview: "{}",
+        responsePreview: truncatePreview(bodyText, 300),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      wireDetails.push(`HTTP+JSON wire probe failed: ${msg}`);
+    }
+  } else if (rpcGuard.ok) {
     const invalidMethodPayload = {
       jsonrpc: "2.0",
       id: `probe-neg-${runId}`,
@@ -572,9 +865,11 @@ export async function runLiveA2ABenchmark(
           headers: commonHeaders,
           body: JSON.stringify(invalidMethodPayload),
         },
-        timeoutMs
+        timeoutMs,
+        allowLocalhost
       );
       wireLatencyMs = latencyMs;
+      rpcLastHttpStatus = response.status;
       const bodyText = await readBodyWithByteLimit(response, 32_768).catch(() => "");
       if (LEAKAGE_PATTERNS.some((re) => re.test(bodyText))) {
         opaqueExecutionClean = false;
@@ -631,10 +926,11 @@ export async function runLiveA2ABenchmark(
 
       // Probe B: Invalid params error hygiene (only if not auth/402 gated)
       if (response.status !== 401 && response.status !== 402 && response.status !== 403) {
+        const probeMethod = prefersV1 ? "SendMessage" : "message/send";
         const badParamsPayload = {
           jsonrpc: "2.0",
           id: `probe-params-${runId}`,
-          method: "message/send",
+          method: probeMethod,
           params: { invalidFieldOnly: true },
         };
         try {
@@ -646,7 +942,8 @@ export async function runLiveA2ABenchmark(
               headers: commonHeaders,
               body: JSON.stringify(badParamsPayload),
             },
-            timeoutMs
+            timeoutMs,
+            allowLocalhost
           );
           const pText = await readBodyWithByteLimit(pRes, 16_384).catch(() => "");
           if (LEAKAGE_PATTERNS.some((re) => re.test(pText))) {
@@ -665,7 +962,7 @@ export async function runLiveA2ABenchmark(
             stage: "wire_conformance",
             method: "POST",
             url: rpcEndpointUrl,
-            rpcMethod: "message/send (malformed params)",
+            rpcMethod: `${probeMethod} (malformed params)`,
             httpStatus: pRes.status,
             latencyMs: pMs,
             ok: pRes.status < 500,
@@ -722,35 +1019,106 @@ export async function runLiveA2ABenchmark(
   const funcDetails: string[] = [];
   const assertionDetails: Array<{ rule: string; passed: boolean; detail: string }> = [];
 
-  const sendMessagePayload = (methodName: "message/send" | "tasks/send") => ({
-    jsonrpc: "2.0",
-    id: `func-${runId}`,
-    method: methodName,
-    params: {
-      message: {
-        role: "user",
-        messageId: `msg_${runId}`,
-        parts: [{ kind: "text", text: promptUsed }],
+  type SendMethod = "SendMessage" | "message/send" | "tasks/send" | "HTTP+JSON message:send";
+  const buildRpcHeaders = (methodName: SendMethod): Record<string, string> => {
+    const h = { ...commonHeaders };
+    if (methodName === "SendMessage" || methodName === "HTTP+JSON message:send") {
+      h["A2A-Version"] = "1.0";
+    } else if (methodName === "message/send") {
+      h["A2A-Version"] = "0.3";
+    } else {
+      delete h["A2A-Version"];
+    }
+    return h;
+  };
+
+  const sendMessagePayload = (methodName: SendMethod) => {
+    if (methodName === "HTTP+JSON message:send") {
+      return {
+        message: {
+          messageId: `msg_${runId}`,
+          role: "ROLE_USER",
+          parts: [{ text: promptUsed }],
+        },
+      };
+    }
+    if (methodName === "SendMessage") {
+      return {
+        jsonrpc: "2.0",
+        id: `func-${runId}`,
+        method: "SendMessage",
+        params: {
+          message: {
+            messageId: `msg_${runId}`,
+            role: "ROLE_USER",
+            parts: [{ text: promptUsed }],
+          },
+        },
+      };
+    }
+    return {
+      jsonrpc: "2.0",
+      id: `func-${runId}`,
+      method: methodName,
+      params: {
+        message: {
+          kind: "message",
+          role: "user",
+          messageId: `msg_${runId}`,
+          parts: [{ kind: "text", text: promptUsed }],
+        },
       },
-    },
-  });
+    };
+  };
+
+  const isRecognizedTaskState = (state: string | null): boolean => {
+    if (!state) return false;
+    const norm = state.toLowerCase();
+    return [
+      "completed",
+      "working",
+      "submitted",
+      "input-required",
+      "input_required",
+      "task_state_completed",
+      "task_state_working",
+      "task_state_submitted",
+      "task_state_input_required",
+    ].includes(norm);
+  };
 
   if (rpcGuard.ok) {
-    const methodsToTry: Array<"message/send" | "tasks/send"> = ["message/send", "tasks/send"];
-    for (const rpcMethod of methodsToTry) {
+    const methodsToTry: SendMethod[] =
+      protocolBinding === "HTTP+JSON"
+        ? ["HTTP+JSON message:send", "SendMessage", "message/send"]
+        : prefersV1
+          ? ["SendMessage", "message/send", "tasks/send"]
+          : ["message/send", "SendMessage", "tasks/send"];
+
+    for (let mIdx = 0; mIdx < methodsToTry.length; mIdx++) {
+      const rpcMethod = methodsToTry[mIdx];
       const payload = sendMessagePayload(rpcMethod);
+      const reqUrl =
+        rpcMethod === "HTTP+JSON message:send"
+          ? `${rpcEndpointUrl.replace(/\/+$/, "")}/message:send`
+          : rpcEndpointUrl;
+      const reqHeaders = buildRpcHeaders(rpcMethod);
+      const hasNextFallback = mIdx < methodsToTry.length - 1;
+
       try {
         const { response, latencyMs } = await timedFetch(
           fetcher,
-          rpcEndpointUrl,
+          reqUrl,
           {
             method: "POST",
-            headers: commonHeaders,
+            headers: reqHeaders,
             body: JSON.stringify(payload),
           },
-          timeoutMs
+          timeoutMs,
+          allowLocalhost
         );
         funcLatencyMs = latencyMs;
+        rpcLastHttpStatus = response.status;
         const bodyText = await readBodyWithByteLimit(response, MAX_RESPONSE_BYTES).catch(() => "");
         if (LEAKAGE_PATTERNS.some((re) => re.test(bodyText))) {
           opaqueExecutionClean = false;
@@ -768,7 +1136,7 @@ export async function runLiveA2ABenchmark(
           transcripts.push({
             stage: "functionality",
             method: "POST",
-            url: rpcEndpointUrl,
+            url: reqUrl,
             rpcMethod,
             httpStatus: response.status,
             latencyMs,
@@ -787,34 +1155,50 @@ export async function runLiveA2ABenchmark(
           parsed = null;
         }
 
-        // If message/send returns -32601, retry with v0.2 alias tasks/send
-        if (
-          rpcMethod === "message/send" &&
-          parsed &&
-          isRecord(parsed.error) &&
-          parsed.error.code === -32601
-        ) {
+        // Retry next protocol variant on method/version mismatch (-32601, -32009, -32603 version error, or HTTP+JSON 404/405)
+        const rpcErrCode = parsed && isRecord(parsed.error) ? parsed.error.code : null;
+        const rpcErrMsg = parsed && isRecord(parsed.error) ? asString(parsed.error.message).toLowerCase() : "";
+        const shouldRetryFallback =
+          hasNextFallback &&
+          ((rpcMethod === "HTTP+JSON message:send" && (response.status === 404 || response.status === 405)) ||
+            rpcErrCode === -32601 ||
+            rpcErrCode === -32009 ||
+            (rpcErrCode === -32603 && rpcErrMsg.includes("version")));
+
+        if (shouldRetryFallback) {
           transcripts.push({
             stage: "functionality",
             method: "POST",
-            url: rpcEndpointUrl,
+            url: reqUrl,
             rpcMethod,
             httpStatus: response.status,
             latencyMs,
             ok: false,
             requestPreview: truncatePreview(JSON.stringify(payload), 220),
             responsePreview: truncatePreview(bodyText, 240),
-            error: "Method -32601, retrying with tasks/send",
+            error: `Retrying with ${methodsToTry[mIdx + 1]}`,
           });
           continue;
         }
 
-        if (response.ok && parsed && parsed.result !== undefined) {
-          jsonRpcValidEnvelope = parsed.jsonrpc === "2.0" || jsonRpcValidEnvelope;
+        const effectiveResult =
+          rpcMethod === "HTTP+JSON message:send"
+            ? response.ok && parsed && (parsed.message !== undefined || parsed.task !== undefined || parsed.parts !== undefined || parsed.id !== undefined)
+              ? parsed
+              : undefined
+            : response.ok && parsed && parsed.result !== undefined
+              ? parsed.result
+              : undefined;
+
+        if (effectiveResult !== undefined) {
+          jsonRpcValidEnvelope =
+            (parsed !== null && parsed.jsonrpc === "2.0") ||
+            rpcMethod === "HTTP+JSON message:send" ||
+            jsonRpcValidEnvelope;
           rpcMethodUsed = rpcMethod;
           taskExecuted = true;
 
-          const extracted = extractTextFromA2AResult(parsed.result);
+          const extracted = extractTextFromA2AResult(effectiveResult);
           taskId = extracted.taskId;
           taskState = extracted.taskState;
           structuredArtifactsCount = extracted.artifactsCount;
@@ -822,22 +1206,20 @@ export async function runLiveA2ABenchmark(
           nonEmptyOutput = extracted.outputText.length > 0;
 
           // Score functional execution objectively
-          let score = 45; // Valid JSON-RPC 2.0 result
+          let score = 45; // Valid A2A execution result
           if (nonEmptyOutput) score += 25;
-          if (
-            taskState &&
-            ["completed", "working", "submitted", "input-required"].includes(taskState.toLowerCase())
-          ) {
+          if (isRecognizedTaskState(taskState) || (!taskState && nonEmptyOutput)) {
             score += 15;
           }
           if (structuredArtifactsCount > 0) score += 10;
 
-          // Verify stateful `tasks/get` if a task ID was returned
-          if (taskId) {
+          // Verify stateful `tasks/get` or `GetTask` if a task ID was returned (JSON-RPC)
+          if (taskId && rpcMethod !== "HTTP+JSON message:send") {
+            const getMethod = rpcMethod === "SendMessage" ? "GetTask" : "tasks/get";
             const getPayload = {
               jsonrpc: "2.0",
               id: `get-${runId}`,
-              method: "tasks/get",
+              method: getMethod,
               params: { id: taskId },
             };
             try {
@@ -846,10 +1228,11 @@ export async function runLiveA2ABenchmark(
                 rpcEndpointUrl,
                 {
                   method: "POST",
-                  headers: commonHeaders,
+                  headers: reqHeaders,
                   body: JSON.stringify(getPayload),
                 },
-                timeoutMs
+                timeoutMs,
+                allowLocalhost
               );
               const gText = await readBodyWithByteLimit(gRes, 65_536).catch(() => "");
               const gJson = (() => {
@@ -862,13 +1245,13 @@ export async function runLiveA2ABenchmark(
               if (gRes.ok && gJson && gJson.result !== undefined) {
                 tasksGetVerified = true;
                 score += 5;
-                funcDetails.push(`Stateful tasks/get verified for task ${taskId} in ${gMs}ms.`);
+                funcDetails.push(`Stateful ${getMethod} verified for task ${taskId} in ${gMs}ms.`);
               }
               transcripts.push({
                 stage: "functionality",
                 method: "POST",
                 url: rpcEndpointUrl,
-                rpcMethod: "tasks/get",
+                rpcMethod: getMethod,
                 httpStatus: gRes.status,
                 latencyMs: gMs,
                 ok: tasksGetVerified,
@@ -910,7 +1293,7 @@ export async function runLiveA2ABenchmark(
           transcripts.push({
             stage: "functionality",
             method: "POST",
-            url: rpcEndpointUrl,
+            url: reqUrl,
             rpcMethod,
             httpStatus: response.status,
             latencyMs,
@@ -922,11 +1305,11 @@ export async function runLiveA2ABenchmark(
         }
 
         funcScore = 20;
-        funcDetails.push(`HTTP ${response.status} from ${rpcMethod} without valid JSON-RPC result.`);
+        funcDetails.push(`HTTP ${response.status} from ${rpcMethod} without valid A2A result.`);
         transcripts.push({
           stage: "functionality",
           method: "POST",
-          url: rpcEndpointUrl,
+          url: reqUrl,
           rpcMethod,
           httpStatus: response.status,
           latencyMs,
@@ -942,7 +1325,7 @@ export async function runLiveA2ABenchmark(
         transcripts.push({
           stage: "functionality",
           method: "POST",
-          url: rpcEndpointUrl,
+          url: reqUrl,
           rpcMethod,
           httpStatus: 0,
           latencyMs: 0,
@@ -983,81 +1366,116 @@ export async function runLiveA2ABenchmark(
   let streamScore = streamingDeclared ? 0 : 75; // neutral if not declared
   const streamDetails: string[] = [];
 
-  if (shouldTestStream) {
-    const streamPayload = {
-      jsonrpc: "2.0",
-      id: `stream-${runId}`,
-      method: "message/stream",
-      params: {
-        message: {
-          role: "user",
-          messageId: `smsg_${runId}`,
-          parts: [{ kind: "text", text: promptUsed }],
-        },
-      },
-    };
-    try {
-      const { response, latencyMs } = await timedFetch(
-        fetcher,
-        rpcEndpointUrl,
-        {
-          method: "POST",
-          headers: {
-            ...commonHeaders,
-            Accept: "text/event-stream, application/json",
+  if (shouldTestStream && protocolBinding !== "HTTP+JSON") {
+    const streamMethods: Array<"SendStreamingMessage" | "message/stream"> =
+      rpcMethodUsed === "SendMessage" || (prefersV1 && rpcMethodUsed !== "message/send")
+        ? ["SendStreamingMessage", "message/stream"]
+        : ["message/stream", "SendStreamingMessage"];
+
+    for (let sIdx = 0; sIdx < streamMethods.length; sIdx++) {
+      const streamMethod = streamMethods[sIdx];
+      const streamPayload =
+        streamMethod === "SendStreamingMessage"
+          ? {
+              jsonrpc: "2.0",
+              id: `stream-${runId}`,
+              method: "SendStreamingMessage",
+              params: {
+                message: {
+                  role: "ROLE_USER",
+                  messageId: `smsg_${runId}`,
+                  parts: [{ text: promptUsed }],
+                },
+              },
+            }
+          : {
+              jsonrpc: "2.0",
+              id: `stream-${runId}`,
+              method: "message/stream",
+              params: {
+                message: {
+                  kind: "message",
+                  role: "user",
+                  messageId: `smsg_${runId}`,
+                  parts: [{ kind: "text", text: promptUsed }],
+                },
+              },
+            };
+      const streamHeaders: Record<string, string> = {
+        ...commonHeaders,
+        "A2A-Version": streamMethod === "SendStreamingMessage" ? "1.0" : "0.3",
+        Accept: "text/event-stream, application/json",
+      };
+      try {
+        const { response, latencyMs } = await timedFetch(
+          fetcher,
+          rpcEndpointUrl,
+          {
+            method: "POST",
+            headers: streamHeaders,
+            body: JSON.stringify(streamPayload),
           },
-          body: JSON.stringify(streamPayload),
-        },
-        timeoutMs
-      );
-      const ct = (response.headers.get("content-type") || "").toLowerCase();
-      if (response.ok && ct.includes("text/event-stream")) {
-        const sse = await readSseProbe(response);
-        sseEventCount = sse.eventCount;
-        sseTtftMs = latencyMs + sse.firstEventMsOffset;
-        streamingVerified = sse.eventCount > 0;
-        streamScore = sse.eventCount > 0 ? (sse.hasValidJsonRpcFrame ? 100 : 88) : 50;
-        streamDetails.push(
-          `SSE stream active: TTFT ${sseTtftMs}ms, received ${sse.eventCount} event frame(s), JSON-RPC frames=${sse.hasValidJsonRpcFrame}.`
+          timeoutMs,
+          allowLocalhost
         );
-        transcripts.push({
-          stage: "streaming_sse",
-          method: "POST",
-          url: rpcEndpointUrl,
-          rpcMethod: "message/stream",
-          httpStatus: response.status,
-          latencyMs: sseTtftMs,
-          ok: streamingVerified,
-          requestPreview: truncatePreview(JSON.stringify(streamPayload), 220),
-          responsePreview: sse.sampleData || "text/event-stream (0 data events)",
-        });
-      } else {
-        const fallbackBody = await readBodyWithByteLimit(response, 8192).catch(() => "");
-        if (response.status === 401 || response.status === 402 || response.status === 403) {
-          streamScore = 65;
-          streamDetails.push(`Streaming endpoint gated by HTTP ${response.status}.`);
-        } else {
-          streamScore = streamingDeclared ? 35 : 70;
+        const ct = (response.headers.get("content-type") || "").toLowerCase();
+        if (response.ok && ct.includes("text/event-stream")) {
+          const sse = await readSseProbe(response);
+          sseEventCount = sse.eventCount;
+          sseTtftMs = latencyMs + sse.firstEventMsOffset;
+          streamingVerified = sse.eventCount > 0;
+          streamScore = sse.eventCount > 0 ? (sse.hasValidJsonRpcFrame ? 100 : 88) : 50;
           streamDetails.push(
-            `Expected text/event-stream but got HTTP ${response.status} (${ct || "unknown content-type"}).`
+            `SSE stream active (${streamMethod}): TTFT ${sseTtftMs}ms, received ${sse.eventCount} event frame(s), JSON-RPC frames=${sse.hasValidJsonRpcFrame}.`
           );
+          transcripts.push({
+            stage: "streaming_sse",
+            method: "POST",
+            url: rpcEndpointUrl,
+            rpcMethod: streamMethod,
+            httpStatus: response.status,
+            latencyMs: sseTtftMs,
+            ok: streamingVerified,
+            requestPreview: truncatePreview(JSON.stringify(streamPayload), 220),
+            responsePreview: sse.sampleData || "text/event-stream (0 data events)",
+          });
+          break;
+        } else {
+          const fallbackBody = await readBodyWithByteLimit(response, 8192).catch(() => "");
+          const maybeRetry =
+            sIdx < streamMethods.length - 1 &&
+            (fallbackBody.includes("-32601") || fallbackBody.includes("-32009") || fallbackBody.includes("version"));
+          if (maybeRetry) {
+            continue;
+          }
+          if (response.status === 401 || response.status === 402 || response.status === 403) {
+            streamScore = 65;
+            streamDetails.push(`Streaming endpoint gated by HTTP ${response.status}.`);
+          } else {
+            streamScore = streamingDeclared ? 35 : 70;
+            streamDetails.push(
+              `Expected text/event-stream from ${streamMethod} but got HTTP ${response.status} (${ct || "unknown content-type"}).`
+            );
+          }
+          transcripts.push({
+            stage: "streaming_sse",
+            method: "POST",
+            url: rpcEndpointUrl,
+            rpcMethod: streamMethod,
+            httpStatus: response.status,
+            latencyMs,
+            ok: false,
+            requestPreview: truncatePreview(JSON.stringify(streamPayload), 220),
+            responsePreview: truncatePreview(fallbackBody, 260),
+          });
+          break;
         }
-        transcripts.push({
-          stage: "streaming_sse",
-          method: "POST",
-          url: rpcEndpointUrl,
-          rpcMethod: "message/stream",
-          httpStatus: response.status,
-          latencyMs,
-          ok: false,
-          requestPreview: truncatePreview(JSON.stringify(streamPayload), 220),
-          responsePreview: truncatePreview(fallbackBody, 260),
-        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        streamDetails.push(`SSE probe error: ${msg}`);
+        streamScore = streamingDeclared ? 25 : 70;
+        break;
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      streamDetails.push(`SSE probe error: ${msg}`);
-      streamScore = streamingDeclared ? 25 : 70;
     }
   } else {
     streamDetails.push("Agent Card does not declare SSE streaming (streaming=false).");
@@ -1086,28 +1504,35 @@ export async function runLiveA2ABenchmark(
   let successRounds = 0;
   const perfStarted = Date.now();
 
-  const probeTargetUrl = rpcGuard.ok ? rpcEndpointUrl : resolvedCardUrl;
+  const probeTargetUrl = rpcGuard.ok && taskExecuted ? rpcEndpointUrl : resolvedCardUrl;
   for (let i = 1; i <= rounds; i++) {
     try {
       if (rpcGuard.ok && taskExecuted && rpcMethodUsed) {
-        const perfPayload = taskId && tasksGetVerified
-          ? {
-              jsonrpc: "2.0",
-              id: `perf-${i}-${runId}`,
-              method: "tasks/get",
-              params: { id: taskId },
-            }
-          : sendMessagePayload(rpcMethodUsed as "message/send" | "tasks/send");
+        const usedMethod = rpcMethodUsed as SendMethod;
+        const isHttpJson = usedMethod === "HTTP+JSON message:send";
+        const perfUrl = isHttpJson
+          ? `${rpcEndpointUrl.replace(/\/+$/, "")}/message:send`
+          : rpcEndpointUrl;
+        const perfPayload =
+          !isHttpJson && taskId && tasksGetVerified
+            ? {
+                jsonrpc: "2.0",
+                id: `perf-${i}-${runId}`,
+                method: usedMethod === "SendMessage" ? "GetTask" : "tasks/get",
+                params: { id: taskId },
+              }
+            : sendMessagePayload(usedMethod);
 
         const { response, latencyMs } = await timedFetch(
           fetcher,
-          rpcEndpointUrl,
+          perfUrl,
           {
             method: "POST",
-            headers: commonHeaders,
+            headers: buildRpcHeaders(usedMethod),
             body: JSON.stringify(perfPayload),
           },
-          timeoutMs
+          timeoutMs,
+          allowLocalhost
         );
         await response.body?.cancel().catch(() => {});
         samplesMs.push(latencyMs);
@@ -1123,7 +1548,8 @@ export async function runLiveA2ABenchmark(
               "User-Agent": "A2ABench-Runner/2.0 (+https://a2abench.com/en/methodology)",
             },
           },
-          timeoutMs
+          timeoutMs,
+          allowLocalhost
         );
         await response.body?.cancel().catch(() => {});
         samplesMs.push(latencyMs);
@@ -1314,11 +1740,61 @@ export async function runLiveA2ABenchmark(
     x402ChallengeDetected,
     ap2MandateDeclared: cardInspection.extracted.supportsAP2,
     opaqueExecutionClean,
-    protocolVersion:
-      asString(cardInspection.rawCard?.protocolVersion) ||
-      (Array.isArray(cardInspection.rawCard?.supportedInterfaces) ? "1.0" : "0.3.0"),
+    protocolVersion: negotiatedProtocolVersion,
     declaredSkillsCount: cardInspection.extracted.skillsCount,
   };
+
+  const connectivityStatus: ConnectivityStatus =
+    taskExecuted && nonEmptyOutput
+      ? "online_executable"
+      : authOrPaymentGated && x402ChallengeDetected
+        ? "online_x402_gated"
+        : authOrPaymentGated
+          ? "online_auth_gated"
+          : protocolBinding === "DISCOVERY_ONLY" || !rpcGuard.ok || rpcLastHttpStatus === 404 || rpcLastHttpStatus === 405
+            ? "card_only_discovery"
+            : successRatePct > 0
+              ? "degraded"
+              : "unreachable";
+
+  const connectivity: ConnectivityTelemetry = {
+    status: connectivityStatus,
+    cardReachable: true,
+    cardHttpStatus: discoveryHttpStatus || 200,
+    tlsValid: resolvedCardUrl.startsWith("https://"),
+    redirectHops: discoveryRedirectHops,
+    rpcReachable: taskExecuted || authOrPaymentGated || (rpcLastHttpStatus >= 200 && rpcLastHttpStatus < 400),
+    rpcHttpStatus: rpcLastHttpStatus,
+    protocolBinding,
+    negotiatedProtocolVersion,
+    negotiatedMethod: rpcMethodUsed,
+    corsAllowed: corsPreflightSupported,
+    authRequired: authChallengeClean || (authOrPaymentGated && !x402ChallengeDetected),
+    paymentRequired: x402ChallengeDetected && authOrPaymentGated,
+    cardSha256,
+  };
+
+  const reliability: ReliabilityTelemetry = {
+    successRatePct,
+    roundsPassed: successRounds,
+    roundsTotal: rounds,
+    jitterMs,
+    coldStartPenaltyMs: Math.max(0, coldMs - warmAvgMs),
+    lastCheckedAt: executedAt,
+  };
+
+  const guidance = buildDecisionGuidance({
+    connectivityStatus,
+    agentName,
+    p50Ms,
+    p95Ms,
+    successRatePct,
+    streamingVerified,
+    x402Detected: x402ChallengeDetected,
+    ap2Declared: cardInspection.extracted.supportsAP2,
+    protocolVersion: negotiatedProtocolVersion,
+    binding: protocolBinding,
+  });
 
   return {
     runId,
@@ -1345,6 +1821,10 @@ export async function runLiveA2ABenchmark(
     performance,
     functionality,
     usage,
+    connectivity,
+    reliability,
+    guidance,
+    cardSha256,
     cardInspection,
     transcripts,
   };

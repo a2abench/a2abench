@@ -14,10 +14,14 @@ import type {
   AgentPaymentProfile,
   AgentSkillSummary,
   BenchmarkReportRecord,
+  ConnectivityStatus,
   Grade,
   LiveBenchmarkResult,
   LocaleCode,
+  ProtocolBindingType,
   VerificationTier,
+  WeeklyAuditAgentEntry,
+  WeeklyAuditSnapshot,
 } from "../../../../packages/core/src/types";
 import type { VerifiedPaymentReceipt, X402RuntimeConfig } from "../../../../packages/core/src/x402";
 
@@ -322,13 +326,34 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
             Math.round(computePercentile(p99Samples, 99) || measuredP95)
           );
 
+          const avgSuccess =
+            runs.reduce((acc, r) => acc + (Number(r.success_rate_pct) || 0), 0) / runs.length;
+          const blendedUptime =
+            runs.length >= 3
+              ? Math.round(avgSuccess * 100) / 100
+              : Math.round((existing.uptime30d * 0.5 + avgSuccess * 0.5) * 100) / 100;
+
           bySlug.set(slug, {
             ...existing,
             p50Ms: measuredP50,
             p95Ms: measuredP95,
             p99Ms: measuredP99,
+            uptime30d: Math.min(100, Math.max(0, blendedUptime)),
             lastProbedAt: normalizeTimestampIso(runs[0].created_at),
             dataSource: "automated_probe",
+            reliability: {
+              ...(existing.reliability ?? {
+                successRatePct: avgSuccess,
+                roundsPassed: runs.length,
+                roundsTotal: runs.length,
+                jitterMs: Math.max(0, measuredP95 - measuredP50),
+                coldStartPenaltyMs: 0,
+                lastCheckedAt: normalizeTimestampIso(runs[0].created_at),
+              }),
+              uptime30dPct: Math.min(100, Math.max(0, blendedUptime)),
+              weeklyChecksCount: runs.length,
+              lastCheckedAt: normalizeTimestampIso(runs[0].created_at),
+            },
           });
         }
       }
@@ -340,6 +365,96 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
           error: err instanceof Error ? err.message : String(err),
         })
       );
+    }
+
+    // Overlay latest weekly audit connectivity & schema drift telemetry if available
+    try {
+      const latestAuditRow = await env.DB.prepare(
+        "SELECT audit_id FROM weekly_audits ORDER BY completed_at DESC LIMIT 1"
+      ).first<{ audit_id: string }>();
+
+      if (latestAuditRow?.audit_id) {
+        const auditItems = await env.DB.prepare(
+          `SELECT agent_slug, connectivity_status, card_http_status, rpc_http_status, tls_valid,
+                  protocol_version, protocol_binding, overall_score, grade, p50_ms, p95_ms,
+                  jitter_ms, success_rate_pct, card_sha256, schema_drift, checked_at
+           FROM weekly_audit_items
+           WHERE audit_id = ?`
+        )
+          .bind(latestAuditRow.audit_id)
+          .all<{
+            agent_slug: string;
+            connectivity_status: string;
+            card_http_status: number;
+            rpc_http_status: number;
+            tls_valid: number;
+            protocol_version: string;
+            protocol_binding: string;
+            overall_score: number;
+            grade: string;
+            p50_ms: number;
+            p95_ms: number;
+            jitter_ms: number;
+            success_rate_pct: number;
+            card_sha256: string;
+            schema_drift: number;
+            checked_at: string;
+          }>();
+
+        for (const item of auditItems.results ?? []) {
+          const existing = bySlug.get(item.agent_slug);
+          if (!existing) continue;
+          const status = item.connectivity_status as ConnectivityStatus;
+          const binding = item.protocol_binding as ProtocolBindingType;
+          const checkedAt = normalizeTimestampIso(item.checked_at);
+          bySlug.set(item.agent_slug, {
+            ...existing,
+            protocolVersion: item.protocol_version && item.protocol_version !== "unknown"
+              ? item.protocol_version
+              : existing.protocolVersion,
+            cardSha256: item.card_sha256 || existing.cardSha256,
+            connectivity: {
+              ...(existing.connectivity ?? {
+                status,
+                cardReachable: item.card_http_status >= 200 && item.card_http_status < 400,
+                cardHttpStatus: item.card_http_status,
+                tlsValid: Boolean(item.tls_valid),
+                redirectHops: 0,
+                rpcReachable: status === "online_executable" || status === "online_auth_gated" || status === "online_x402_gated",
+                rpcHttpStatus: item.rpc_http_status,
+                protocolBinding: binding,
+                negotiatedProtocolVersion: item.protocol_version,
+                negotiatedMethod: null,
+                corsAllowed: false,
+                authRequired: status === "online_auth_gated",
+                paymentRequired: status === "online_x402_gated",
+                cardSha256: item.card_sha256,
+              }),
+              status,
+              cardHttpStatus: item.card_http_status || existing.connectivity?.cardHttpStatus || 200,
+              rpcHttpStatus: item.rpc_http_status ?? existing.connectivity?.rpcHttpStatus ?? 0,
+              tlsValid: Boolean(item.tls_valid),
+              protocolBinding: binding,
+              negotiatedProtocolVersion: item.protocol_version || existing.protocolVersion,
+              cardSha256: item.card_sha256 || existing.cardSha256 || "",
+            },
+            reliability: {
+              ...(existing.reliability ?? {
+                successRatePct: Number(item.success_rate_pct) || existing.uptime30d,
+                roundsPassed: 1,
+                roundsTotal: 1,
+                jitterMs: Number(item.jitter_ms) || 0,
+                coldStartPenaltyMs: 0,
+                lastCheckedAt: checkedAt,
+              }),
+              schemaDriftDetected: Boolean(item.schema_drift),
+              lastCheckedAt: checkedAt,
+            },
+          });
+        }
+      }
+    } catch {
+      // Non-fatal before Migration 0003 is applied
     }
   }
 
@@ -1328,4 +1443,402 @@ export async function cancelA2ATask(
   }
 
   return canceled;
+}
+
+
+// =============================================================================
+// Migration 0003: Weekly Connectivity, Reliability & Schema-Drift Audits
+// =============================================================================
+
+export function computeIsoWeekLabel(date: Date = new Date()): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+export function computeNextWeeklyAuditIso(from: Date = new Date()): string {
+  const next = new Date(from.getTime());
+  next.setUTCHours(2, 0, 0, 0);
+  const day = next.getUTCDay(); // 0=Sun, 1=Mon
+  let daysUntilMon = (1 - day + 7) % 7;
+  if (daysUntilMon === 0 && next.getTime() <= from.getTime()) {
+    daysUntilMon = 7;
+  }
+  next.setUTCDate(next.getUTCDate() + daysUntilMon);
+  return next.toISOString();
+}
+
+export async function getPreviousCardHashes(
+  env: Partial<WorkerEnv>
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (!env.DB) return map;
+  try {
+    const res = await env.DB.prepare(
+      `SELECT agent_slug, card_sha256
+       FROM weekly_audit_items
+       WHERE card_sha256 != ''
+       ORDER BY checked_at DESC
+       LIMIT 300`
+    ).all<{ agent_slug: string; card_sha256: string }>();
+
+    for (const row of res.results ?? []) {
+      if (row.agent_slug && row.card_sha256 && !map.has(row.agent_slug)) {
+        map.set(row.agent_slug, row.card_sha256);
+      }
+    }
+  } catch {
+    // Gracefully return empty map if migration 0003 is not yet applied
+  }
+  return map;
+}
+
+export async function insertWeeklyAudit(
+  env: Partial<WorkerEnv>,
+  audit: WeeklyAuditSnapshot
+): Promise<{ persisted: boolean; error?: string }> {
+  if (!env.DB) return { persisted: false, error: "DB binding not configured." };
+
+  try {
+    await env.DB.prepare(
+      `INSERT INTO weekly_audits (
+        audit_id, week_label, trigger_source, total_agents,
+        online_executable_count, auth_gated_count, x402_gated_count,
+        card_only_count, unreachable_count, schema_drift_count,
+        avg_p50_ms, avg_p95_ms, avg_reliability_pct,
+        summary_json, started_at, completed_at, next_scheduled_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(audit_id) DO UPDATE SET
+        total_agents = excluded.total_agents,
+        online_executable_count = excluded.online_executable_count,
+        auth_gated_count = excluded.auth_gated_count,
+        x402_gated_count = excluded.x402_gated_count,
+        card_only_count = excluded.card_only_count,
+        unreachable_count = excluded.unreachable_count,
+        schema_drift_count = excluded.schema_drift_count,
+        avg_p50_ms = excluded.avg_p50_ms,
+        avg_p95_ms = excluded.avg_p95_ms,
+        avg_reliability_pct = excluded.avg_reliability_pct,
+        summary_json = excluded.summary_json,
+        completed_at = excluded.completed_at,
+        next_scheduled_at = excluded.next_scheduled_at`
+    )
+      .bind(
+        audit.auditId,
+        audit.weekLabel,
+        audit.triggerSource,
+        audit.totalAgents,
+        audit.onlineExecutableCount,
+        audit.authGatedCount,
+        audit.x402GatedCount,
+        audit.cardOnlyCount,
+        audit.unreachableCount,
+        audit.schemaDriftCount,
+        Math.round(audit.avgP50Ms),
+        Math.round(audit.avgP95Ms),
+        audit.avgReliabilityPct,
+        JSON.stringify({
+          auditId: audit.auditId,
+          weekLabel: audit.weekLabel,
+          triggerSource: audit.triggerSource,
+          totalAgents: audit.totalAgents,
+          onlineExecutableCount: audit.onlineExecutableCount,
+          authGatedCount: audit.authGatedCount,
+          x402GatedCount: audit.x402GatedCount,
+          cardOnlyCount: audit.cardOnlyCount,
+          unreachableCount: audit.unreachableCount,
+          schemaDriftCount: audit.schemaDriftCount,
+        }),
+        audit.startedAt,
+        audit.completedAt,
+        audit.nextScheduledAt
+      )
+      .run();
+
+    for (const item of audit.items ?? []) {
+      await env.DB.prepare(
+        `INSERT INTO weekly_audit_items (
+          audit_id, agent_slug, agent_name, provider, category,
+          card_url, rpc_endpoint_url, connectivity_status,
+          card_http_status, rpc_http_status, tls_valid,
+          protocol_version, protocol_binding, overall_score, grade,
+          p50_ms, p95_ms, jitter_ms, sse_ttft_ms, success_rate_pct,
+          card_sha256, schema_drift, run_id, checked_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          audit.auditId,
+          item.agentSlug,
+          item.agentName,
+          item.provider,
+          item.category,
+          item.cardUrl,
+          item.rpcEndpointUrl,
+          item.connectivityStatus,
+          item.cardHttpStatus,
+          item.rpcHttpStatus,
+          item.tlsValid ? 1 : 0,
+          item.protocolVersion,
+          item.protocolBinding,
+          item.overallScore,
+          item.grade,
+          Math.round(item.p50Ms),
+          Math.round(item.p95Ms),
+          Math.round(item.jitterMs),
+          item.sseTtftMs !== null ? Math.round(item.sseTtftMs) : null,
+          item.successRatePct,
+          item.cardSha256,
+          item.schemaDrift ? 1 : 0,
+          item.runId,
+          item.checkedAt
+        )
+        .run();
+    }
+
+    return { persisted: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(
+      JSON.stringify({ level: "warn", event: "d1_insert_weekly_audit_skipped", error: message })
+    );
+    return { persisted: false, error: message };
+  }
+}
+
+interface D1WeeklyAuditRow {
+  audit_id: string;
+  week_label: string;
+  trigger_source: string;
+  total_agents: number;
+  online_executable_count: number;
+  auth_gated_count: number;
+  x402_gated_count: number;
+  card_only_count: number;
+  unreachable_count: number;
+  schema_drift_count: number;
+  avg_p50_ms: number;
+  avg_p95_ms: number;
+  avg_reliability_pct: number;
+  started_at: string;
+  completed_at: string;
+  next_scheduled_at: string;
+}
+
+interface D1WeeklyAuditItemRow {
+  agent_slug: string;
+  agent_name: string;
+  provider: string;
+  category: string;
+  card_url: string;
+  rpc_endpoint_url: string;
+  connectivity_status: string;
+  card_http_status: number;
+  rpc_http_status: number;
+  tls_valid: number;
+  protocol_version: string;
+  protocol_binding: string;
+  overall_score: number;
+  grade: string;
+  p50_ms: number;
+  p95_ms: number;
+  jitter_ms: number;
+  sse_ttft_ms: number | null;
+  success_rate_pct: number;
+  card_sha256: string;
+  schema_drift: number;
+  run_id: string | null;
+  checked_at: string;
+}
+
+function mapAuditRow(row: D1WeeklyAuditRow, items?: WeeklyAuditAgentEntry[]): WeeklyAuditSnapshot {
+  return {
+    auditId: row.audit_id,
+    weekLabel: row.week_label,
+    triggerSource: row.trigger_source as WeeklyAuditSnapshot["triggerSource"],
+    totalAgents: Number(row.total_agents) || 0,
+    onlineExecutableCount: Number(row.online_executable_count) || 0,
+    authGatedCount: Number(row.auth_gated_count) || 0,
+    x402GatedCount: Number(row.x402_gated_count) || 0,
+    cardOnlyCount: Number(row.card_only_count) || 0,
+    unreachableCount: Number(row.unreachable_count) || 0,
+    schemaDriftCount: Number(row.schema_drift_count) || 0,
+    avgP50Ms: Number(row.avg_p50_ms) || 0,
+    avgP95Ms: Number(row.avg_p95_ms) || 0,
+    avgReliabilityPct: Number(row.avg_reliability_pct) || 0,
+    startedAt: normalizeTimestampIso(row.started_at),
+    completedAt: normalizeTimestampIso(row.completed_at),
+    nextScheduledAt: normalizeTimestampIso(row.next_scheduled_at),
+    ...(items ? { items } : {}),
+  };
+}
+
+function mapAuditItemRow(row: D1WeeklyAuditItemRow): WeeklyAuditAgentEntry {
+  return {
+    agentSlug: row.agent_slug,
+    agentName: row.agent_name,
+    provider: row.provider,
+    category: normalizeCategory(row.category),
+    cardUrl: row.card_url,
+    rpcEndpointUrl: row.rpc_endpoint_url,
+    connectivityStatus: row.connectivity_status as ConnectivityStatus,
+    cardHttpStatus: Number(row.card_http_status) || 0,
+    rpcHttpStatus: Number(row.rpc_http_status) || 0,
+    tlsValid: Boolean(row.tls_valid),
+    protocolVersion: row.protocol_version || "unknown",
+    protocolBinding: (row.protocol_binding || "UNKNOWN") as ProtocolBindingType,
+    overallScore: Number(row.overall_score) || 0,
+    grade: row.grade as Grade,
+    p50Ms: Number(row.p50_ms) || 0,
+    p95Ms: Number(row.p95_ms) || 0,
+    jitterMs: Number(row.jitter_ms) || 0,
+    sseTtftMs: row.sse_ttft_ms !== null && row.sse_ttft_ms !== undefined ? Number(row.sse_ttft_ms) : null,
+    successRatePct: Number(row.success_rate_pct) || 0,
+    cardSha256: row.card_sha256 || "",
+    schemaDrift: Boolean(row.schema_drift),
+    runId: row.run_id ?? null,
+    checkedAt: normalizeTimestampIso(row.checked_at),
+  };
+}
+
+export function synthesizeWeeklyAuditFromAgents(agents: A2AAgentRecord[]): WeeklyAuditSnapshot {
+  const now = new Date();
+  const items: WeeklyAuditAgentEntry[] = agents.map((a) => {
+    const status: ConnectivityStatus =
+      a.connectivity?.status ??
+      (a.verificationTier === "L2" ? "online_executable" : "card_only_discovery");
+    return {
+      agentSlug: a.slug,
+      agentName: a.name,
+      provider: a.provider,
+      category: a.category,
+      cardUrl: a.cardUrl,
+      rpcEndpointUrl: a.endpointUrl,
+      connectivityStatus: status,
+      cardHttpStatus: a.connectivity?.cardHttpStatus ?? 200,
+      rpcHttpStatus: a.connectivity?.rpcHttpStatus ?? (status === "online_executable" ? 200 : 0),
+      tlsValid: a.connectivity?.tlsValid ?? a.cardUrl.startsWith("https://"),
+      protocolVersion: a.protocolVersion,
+      protocolBinding: a.connectivity?.protocolBinding ?? "JSONRPC",
+      overallScore: a.compositeScore,
+      grade: a.grade,
+      p50Ms: a.p50Ms,
+      p95Ms: a.p95Ms,
+      jitterMs: a.reliability?.jitterMs ?? Math.max(0, a.p95Ms - a.p50Ms),
+      sseTtftMs: null,
+      successRatePct: a.reliability?.successRatePct ?? a.uptime30d,
+      cardSha256: a.cardSha256 ?? a.connectivity?.cardSha256 ?? "",
+      schemaDrift: Boolean(a.reliability?.schemaDriftDetected),
+      runId: null,
+      checkedAt: a.lastProbedAt,
+    };
+  });
+
+  const avgP50 = items.length
+    ? Math.round(items.reduce((s, i) => s + i.p50Ms, 0) / items.length)
+    : 0;
+  const avgP95 = items.length
+    ? Math.round(items.reduce((s, i) => s + i.p95Ms, 0) / items.length)
+    : 0;
+  const avgRel = items.length
+    ? Math.round((items.reduce((s, i) => s + i.successRatePct, 0) / items.length) * 10) / 10
+    : 0;
+
+  return {
+    auditId: `audit_${computeIsoWeekLabel(now).replace(/[^0-9A-Za-z]/g, "_")}_baseline`,
+    weekLabel: computeIsoWeekLabel(now),
+    triggerSource: "seed_initial",
+    totalAgents: items.length,
+    onlineExecutableCount: items.filter((i) => i.connectivityStatus === "online_executable").length,
+    authGatedCount: items.filter((i) => i.connectivityStatus === "online_auth_gated").length,
+    x402GatedCount: items.filter((i) => i.connectivityStatus === "online_x402_gated").length,
+    cardOnlyCount: items.filter((i) => i.connectivityStatus === "card_only_discovery").length,
+    unreachableCount: items.filter(
+      (i) => i.connectivityStatus === "unreachable" || i.connectivityStatus === "degraded"
+    ).length,
+    schemaDriftCount: items.filter((i) => i.schemaDrift).length,
+    avgP50Ms: avgP50,
+    avgP95Ms: avgP95,
+    avgReliabilityPct: avgRel,
+    startedAt: agents[0]?.lastProbedAt ?? now.toISOString(),
+    completedAt: agents[0]?.lastProbedAt ?? now.toISOString(),
+    nextScheduledAt: computeNextWeeklyAuditIso(now),
+    items,
+  };
+}
+
+export async function listWeeklyAudits(
+  env: Partial<WorkerEnv>,
+  limit: number = 12
+): Promise<{ audits: WeeklyAuditSnapshot[]; persisted: boolean }> {
+  const safeLimit = Math.max(1, Math.min(52, Math.floor(limit)));
+  if (!env.DB) return { audits: [], persisted: false };
+  try {
+    const res = await env.DB.prepare(
+      "SELECT * FROM weekly_audits ORDER BY completed_at DESC LIMIT ?"
+    )
+      .bind(safeLimit)
+      .all<D1WeeklyAuditRow>();
+    return {
+      audits: (res.results ?? []).map((r) => mapAuditRow(r)),
+      persisted: true,
+    };
+  } catch {
+    return { audits: [], persisted: false };
+  }
+}
+
+export async function getWeeklyAuditById(
+  env: Partial<WorkerEnv>,
+  auditId: string
+): Promise<{ audit: WeeklyAuditSnapshot | null; persisted: boolean }> {
+  if (!env.DB) return { audit: null, persisted: false };
+  try {
+    const row = await env.DB.prepare("SELECT * FROM weekly_audits WHERE audit_id = ?")
+      .bind(auditId.trim())
+      .first<D1WeeklyAuditRow>();
+    if (!row) return { audit: null, persisted: true };
+    const itemsRes = await env.DB.prepare(
+      "SELECT * FROM weekly_audit_items WHERE audit_id = ? ORDER BY overall_score DESC"
+    )
+      .bind(row.audit_id)
+      .all<D1WeeklyAuditItemRow>();
+    return {
+      audit: mapAuditRow(row, (itemsRes.results ?? []).map(mapAuditItemRow)),
+      persisted: true,
+    };
+  } catch {
+    return { audit: null, persisted: false };
+  }
+}
+
+export async function getLatestWeeklyAudit(
+  env: Partial<WorkerEnv>,
+  includeItems: boolean = true
+): Promise<{ audit: WeeklyAuditSnapshot; persisted: boolean }> {
+  if (env.DB) {
+    try {
+      const row = await env.DB.prepare(
+        "SELECT * FROM weekly_audits ORDER BY completed_at DESC LIMIT 1"
+      ).first<D1WeeklyAuditRow>();
+      if (row) {
+        let items: WeeklyAuditAgentEntry[] | undefined;
+        if (includeItems) {
+          const itemsRes = await env.DB.prepare(
+            "SELECT * FROM weekly_audit_items WHERE audit_id = ? ORDER BY overall_score DESC"
+          )
+            .bind(row.audit_id)
+            .all<D1WeeklyAuditItemRow>();
+          items = (itemsRes.results ?? []).map(mapAuditItemRow);
+        }
+        return { audit: mapAuditRow(row, items), persisted: true };
+      }
+    } catch {
+      // Fallback to live agents synthesis
+    }
+  }
+  const agents = await loadAgents(env);
+  return { audit: synthesizeWeeklyAuditFromAgents(agents), persisted: false };
 }

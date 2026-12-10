@@ -46,6 +46,103 @@ export interface LatencyPoint {
   uptimePct: number;
 }
 
+export type ConnectivityStatus =
+  | "online_executable"
+  | "online_auth_gated"
+  | "online_x402_gated"
+  | "card_only_discovery"
+  | "degraded"
+  | "unreachable";
+
+export type ProtocolBindingType = "JSONRPC" | "HTTP+JSON" | "DISCOVERY_ONLY" | "UNKNOWN";
+
+export interface ConnectivityTelemetry {
+  status: ConnectivityStatus;
+  cardReachable: boolean;
+  cardHttpStatus: number;
+  tlsValid: boolean;
+  redirectHops: number;
+  rpcReachable: boolean;
+  rpcHttpStatus: number;
+  protocolBinding: ProtocolBindingType;
+  negotiatedProtocolVersion: string;
+  negotiatedMethod: string | null;
+  corsAllowed: boolean;
+  authRequired: boolean;
+  paymentRequired: boolean;
+  cardSha256: string;
+}
+
+export interface ReliabilityTelemetry {
+  successRatePct: number;
+  roundsPassed: number;
+  roundsTotal: number;
+  jitterMs: number;
+  coldStartPenaltyMs: number;
+  uptime30dPct?: number;
+  consecutiveFailures?: number;
+  weeklyChecksCount?: number;
+  schemaDriftDetected?: boolean;
+  lastCheckedAt: string;
+}
+
+export interface AgentDecisionGuidance {
+  suitability:
+    | "production_ready"
+    | "auth_required"
+    | "payment_gated"
+    | "discovery_only"
+    | "unverified";
+  humanSummary: string;
+  aiRouterAdvice: string;
+}
+
+export interface WeeklyAuditAgentEntry {
+  agentSlug: string;
+  agentName: string;
+  provider: string;
+  category: AgentCategory;
+  cardUrl: string;
+  rpcEndpointUrl: string;
+  connectivityStatus: ConnectivityStatus;
+  cardHttpStatus: number;
+  rpcHttpStatus: number;
+  tlsValid: boolean;
+  protocolVersion: string;
+  protocolBinding: ProtocolBindingType;
+  overallScore: number;
+  grade: Grade;
+  p50Ms: number;
+  p95Ms: number;
+  jitterMs: number;
+  sseTtftMs: number | null;
+  successRatePct: number;
+  cardSha256: string;
+  schemaDrift: boolean;
+  runId: string | null;
+  checkedAt: string;
+}
+
+export interface WeeklyAuditSnapshot {
+  auditId: string;
+  weekLabel: string;
+  triggerSource: "cron_weekly" | "cron_health" | "manual_api" | "seed_initial" | "github_actions";
+  totalAgents: number;
+  onlineExecutableCount: number;
+  authGatedCount: number;
+  x402GatedCount: number;
+  cardOnlyCount: number;
+  unreachableCount: number;
+  schemaDriftCount: number;
+  avgP50Ms: number;
+  avgP95Ms: number;
+  avgReliabilityPct: number;
+  startedAt: string;
+  completedAt: string;
+  nextScheduledAt: string;
+  items?: WeeklyAuditAgentEntry[];
+}
+
 export interface A2AAgentRecord {
   slug: string;
   name: string;
@@ -77,6 +174,10 @@ export interface A2AAgentRecord {
   lastProbedAt: string;
   history30d: LatencyPoint[];
   sampleCard: Record<string, unknown>;
+  connectivity?: ConnectivityTelemetry;
+  reliability?: ReliabilityTelemetry;
+  guidance?: AgentDecisionGuidance;
+  cardSha256?: string;
 }
 
 export interface InspectionCheck {
@@ -284,6 +385,10 @@ export interface LiveBenchmarkResult {
   performance: PerformanceTelemetry;
   functionality: FunctionalityTelemetry;
   usage: UsageTelemetry;
+  connectivity: ConnectivityTelemetry;
+  reliability: ReliabilityTelemetry;
+  guidance: AgentDecisionGuidance;
+  cardSha256: string;
   cardInspection: A2ACardInspectionResult | null;
   transcripts: WireTranscript[];
 }

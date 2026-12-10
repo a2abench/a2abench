@@ -1418,10 +1418,12 @@ function isLiveServerSample(agent: InspectorSampleAgent): boolean {
 function shortSampleLabel(agent: InspectorSampleAgent, t: LabI18n): string {
   if (isLiveServerSample(agent)) return t.liveServerChip;
   const lower = agent.slug.toLowerCase();
-  if (lower.includes("stripe")) return "Stripe Treasury";
-  if (lower.includes("cloudflare")) return "Cloudflare Edge";
-  if (lower.includes("google") || lower.includes("adk")) return "Google ADK";
-  if (lower.includes("linear")) return "Linear Triage";
+  if (lower.includes("amplitude")) return "Amplitude";
+  if (lower.includes("mandateshield")) return "MandateShield";
+  if (lower.includes("agentcard")) return "AgentCard.net";
+  if (lower.includes("quicknode")) return "QuickNode x402";
+  if (lower.includes("cogdepot")) return "cogDepot";
+  if (lower.includes("cloudflare")) return "Cloudflare";
   return agent.name.split(" ").slice(0, 2).join(" ");
 }
 
@@ -1782,7 +1784,7 @@ export default function LiveInspectorTool({
         },
       };
 
-    const preferredOrder = ["stripe", "cloudflare", "google", "linear"];
+    const preferredOrder = ["amplitude", "mandateshield", "agentcard", "quicknode"];
     const rest: InspectorSampleAgent[] = [];
     for (const token of preferredOrder) {
       const found = sampleAgents.find(

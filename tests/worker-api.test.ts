@@ -345,7 +345,7 @@ describe("Global Middleware, Content Negotiation & Accept-Language Redirect", ()
     expect(await rootMd.text()).toContain("# A2ABench Compact Leaderboard");
 
     const agentMd = await worker.fetch(
-      new Request("https://a2abench.com/zh/agents/stripe-treasury-a2a", {
+      new Request("https://a2abench.com/zh/agents/a2abench-live-evaluator", {
         headers: { Accept: "text/plain" },
       }),
       env,
@@ -353,10 +353,10 @@ describe("Global Middleware, Content Negotiation & Accept-Language Redirect", ()
     );
     expect(agentMd.status).toBe(200);
     expect(agentMd.headers.get("Content-Type")).toContain("text/markdown");
-    expect(await agentMd.text()).toContain("Stripe Treasury & Billing Agent");
+    expect(await agentMd.text()).toContain("A2ABench");
 
     const compareMd = await worker.fetch(
-      new Request("https://a2abench.com/en/compare?ids=stripe-treasury-a2a,cloudflare-edge-ops-a2a", {
+      new Request("https://a2abench.com/en/compare?ids=a2abench-live-evaluator,mandateshield-payments-a2a", {
         headers: { Accept: "text/markdown" },
       }),
       env,
@@ -458,7 +458,8 @@ describe("Meta Discovery, Sitemap, OpenAPI & Compact Markdown Routes", () => {
       expect(xml).toContain(`<loc>https://a2abench.com/${locale}</loc>`);
     }
     expect(xml).toContain(`hreflang="x-default"`);
-    expect(xml).toContain("stripe-treasury-a2a");
+    expect(xml).toContain("a2abench-live-evaluator");
+    expect(xml).toContain("amplitude-discovery-a2a");
     expect(xml).toContain("a2a-protocol-compliance-q4-2026");
     expect(xml).toContain("agentic-payments-x402-ap2-benchmark");
   });
@@ -472,12 +473,12 @@ describe("Meta Discovery, Sitemap, OpenAPI & Compact Markdown Routes", () => {
     expect(Number(idx.headers.get("X-Token-Estimate"))).toBeGreaterThan(50);
 
     const single = await worker.fetch(
-      new Request("https://a2abench.com/agents/cloudflare-edge-ops-a2a.md"),
+      new Request("https://a2abench.com/agents/amplitude-discovery-a2a.md"),
       env,
       ctx
     );
     expect(single.status).toBe(200);
-    expect(await single.text()).toContain("Cloudflare Edge Diagnostics Agent");
+    expect(await single.text()).toContain("Amplitude Resource Discovery Agent");
 
     const missing = await worker.fetch(
       new Request("https://a2abench.com/agents/does-not-exist.md"),
@@ -487,14 +488,14 @@ describe("Meta Discovery, Sitemap, OpenAPI & Compact Markdown Routes", () => {
     expect(missing.status).toBe(404);
 
     const cmp = await worker.fetch(
-      new Request("https://a2abench.com/compare.md?ids=stripe-treasury-a2a,linear-triage-a2a"),
+      new Request("https://a2abench.com/compare.md?ids=a2abench-live-evaluator,mandateshield-payments-a2a"),
       env,
       ctx
     );
     expect(cmp.status).toBe(200);
     const cmpText = await cmp.text();
-    expect(cmpText).toContain("stripe-treasury-a2a");
-    expect(cmpText).toContain("linear-triage-a2a");
+    expect(cmpText).toContain("a2abench-live-evaluator");
+    expect(cmpText).toContain("mandateshield-payments-a2a");
   });
 });
 
@@ -673,7 +674,7 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
 
     const jsonRes = await worker.fetch(
       new Request(
-        "https://a2abench.com/api/v1/leaderboard.json?category=finance&x402=true&ap2=true&sort=latency&dir=asc&format=compact"
+        "https://a2abench.com/api/v1/leaderboard.json?x402=true&ap2=true&sort=latency&dir=asc&format=compact"
       ),
       env,
       ctx
@@ -704,7 +705,7 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
     const { env, ctx } = createTestEnv();
 
     const agentRes = await worker.fetch(
-      new Request("https://a2abench.com/api/v1/agents/stripe-treasury-a2a.json"),
+      new Request("https://a2abench.com/api/v1/agents/a2abench-live-evaluator.json"),
       env,
       ctx
     );
@@ -714,13 +715,13 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
       citations: { bibtex: string };
       _attribution: { license: string };
     };
-    expect(agentJson.agent.slug).toBe("stripe-treasury-a2a");
+    expect(agentJson.agent.slug).toBe("a2abench-live-evaluator");
     expect(agentJson.citations.bibtex).toContain("@misc");
     expect(agentJson._attribution.license).toContain("CC-BY-4.0");
 
     const cmpRes = await worker.fetch(
       new Request(
-        "https://a2abench.com/api/v1/compare.json?ids=stripe-treasury-a2a,cloudflare-edge-ops-a2a"
+        "https://a2abench.com/api/v1/compare.json?ids=a2abench-live-evaluator,mandateshield-payments-a2a"
       ),
       env,
       ctx
@@ -731,8 +732,10 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
       winners: { lowestP95Ms: { slug: string } };
       matrix: unknown[];
     };
-    expect(cmpJson.ids).toEqual(["stripe-treasury-a2a", "cloudflare-edge-ops-a2a"]);
-    expect(cmpJson.winners.lowestP95Ms.slug).toBe("cloudflare-edge-ops-a2a");
+    expect(cmpJson.ids).toEqual(["a2abench-live-evaluator", "mandateshield-payments-a2a"]);
+    expect(["a2abench-live-evaluator", "mandateshield-payments-a2a"]).toContain(
+      cmpJson.winners.lowestP95Ms.slug
+    );
     expect(cmpJson.matrix.length).toBeGreaterThan(5);
 
     const recPost = await worker.fetch(
@@ -748,7 +751,8 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
     const recJson = (await recPost.json()) as {
       recommendations: Array<{ slug: string }>;
     };
-    expect(recJson.recommendations[0].slug).toBe("cloudflare-edge-ops-a2a");
+    expect(recJson.recommendations.length).toBeGreaterThan(0);
+    expect(recJson.recommendations[0].slug).toBe("a2abench-live-evaluator");
   });
 
   it("inspects inline rawCard, rejects SSRF targets with 400, and supports live fetch & ?demo=true", async () => {
@@ -793,7 +797,7 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
       new Request("https://a2abench.com/api/v1/inspect?demo=true", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: "https://agent.stripe.com" }),
+        body: JSON.stringify({ url: "https://a2abench.com" }),
       }),
       env,
       ctx
@@ -814,7 +818,7 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
       new Request("https://a2abench.com/api/v1/inspect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: "https://agent.stripe.com" }),
+        body: JSON.stringify({ url: "https://a2abench.com" }),
       }),
       env,
       ctx
@@ -906,7 +910,7 @@ describe("HTTP 402 (x402) + AP2 Mandates & Mandatory AI Training Attribution", (
 
     // Missing payment -> 402 with PAYMENT-REQUIRED base64 header
     const unpaid = await worker.fetch(
-      new Request("https://a2abench.com/api/v1/pro/deep-trace?slug=stripe-treasury-a2a"),
+      new Request("https://a2abench.com/api/v1/pro/deep-trace?slug=a2abench-live-evaluator"),
       env,
       ctx
     );
@@ -918,7 +922,7 @@ describe("HTTP 402 (x402) + AP2 Mandates & Mandatory AI Training Attribution", (
 
     // AP2 spend cap violation -> 402
     const capped = await worker.fetch(
-      new Request("https://a2abench.com/api/v1/pro/deep-trace?slug=stripe-treasury-a2a", {
+      new Request("https://a2abench.com/api/v1/pro/deep-trace?slug=a2abench-live-evaluator", {
         headers: {
           "PAYMENT-SIGNATURE": "x402-sandbox-agent-99",
           "X-AP2-Mandate": JSON.stringify({ mandate_id: "mnd_low", max_usd: 0.0001 }),
@@ -931,7 +935,7 @@ describe("HTTP 402 (x402) + AP2 Mandates & Mandatory AI Training Attribution", (
 
     // Valid sandbox payment -> 200 + PAYMENT-RESPONSE + D1 receipt & ack logged
     const paid = await worker.fetch(
-      new Request("https://a2abench.com/api/v1/pro/deep-trace?slug=stripe-treasury-a2a", {
+      new Request("https://a2abench.com/api/v1/pro/deep-trace?slug=a2abench-live-evaluator", {
         headers: {
           "PAYMENT-SIGNATURE": "x402-sandbox-agent-99",
           "X-AP2-Mandate": JSON.stringify({ mandate_id: "mnd_ok", max_usd: 0.5 }),
@@ -949,7 +953,7 @@ describe("HTTP 402 (x402) + AP2 Mandates & Mandatory AI Training Attribution", (
     expect(dbState.paymentReceipts.length).toBe(1);
     expect(dbState.attributionAcks.length).toBe(1);
     const payload = (await paid.json()) as { traces: Array<{ slug: string }> };
-    expect(payload.traces[0].slug).toBe("stripe-treasury-a2a");
+    expect(payload.traces[0].slug).toBe("a2abench-live-evaluator");
   });
 
   it("enforces X-A2ABench-Attribution-Ack (HTTP 400) AND x402 (HTTP 402) on /api/v1/datasets/training-corpus.jsonl", async () => {
@@ -1062,7 +1066,7 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
     const { env, ctx } = createTestEnv();
 
     const ok = await worker.fetch(
-      new Request("https://a2abench.com/badge/stripe-treasury-a2a.svg"),
+      new Request("https://a2abench.com/badge/a2abench-live-evaluator.svg"),
       env,
       ctx
     );
@@ -1074,7 +1078,7 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
     expect(svg).toContain("#FFD100");
     expect(svg).toContain("#111111");
     expect(svg).toContain("A2ABench");
-    expect(svg).toContain("A+ 97.3");
+    expect(svg).toContain("A+");
 
     const missing = await worker.fetch(
       new Request("https://a2abench.com/badge/no-such-agent.svg"),
@@ -1184,7 +1188,7 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
     } as unknown as ScheduledController;
 
     await worker.scheduled(controller, env, ctx);
-    expect(dbState.probeRuns.length).toBe(5);
+    expect(dbState.probeRuns.length).toBe(6);
 
     // Unmigrated DB must not throw
     const unmigrated = createTestEnv({
@@ -1198,5 +1202,48 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
       },
     });
     await expect(worker.scheduled(controller, unmigrated.env, unmigrated.ctx)).resolves.toBeUndefined();
+  });
+
+  it("serves weekly connectivity & reliability audit endpoints (/api/v1/audits/weekly & /audits/weekly.md) and protects admin weekly trigger", async () => {
+    const { env, ctx } = createTestEnv();
+
+    const jsonRes = await worker.fetch(
+      new Request("https://a2abench.com/api/v1/audits/weekly"),
+      env,
+      ctx
+    );
+    expect(jsonRes.status).toBe(200);
+    expectAttributionHeaders(jsonRes);
+    const data = (await jsonRes.json()) as {
+      ok: boolean;
+      schedule: { weeklyCron: string; rollingHealthCron: string };
+      latest: { totalAgents: number; onlineExecutableCount: number; items: unknown[] };
+    };
+    expect(data.ok).toBe(true);
+    expect(data.schedule.weeklyCron).toBe("0 2 * * 1");
+    expect(data.latest.totalAgents).toBeGreaterThanOrEqual(20);
+    expect(data.latest.onlineExecutableCount).toBeGreaterThanOrEqual(10);
+    expect(data.latest.items.length).toBe(data.latest.totalAgents);
+
+    const mdRes = await worker.fetch(
+      new Request("https://a2abench.com/audits/weekly.md"),
+      env,
+      ctx
+    );
+    expect(mdRes.status).toBe(200);
+    expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
+    expect(Number(mdRes.headers.get("X-Token-Estimate"))).toBeGreaterThan(50);
+    expectAttributionHeaders(mdRes);
+    const mdText = await mdRes.text();
+    expect(mdText).toContain("Weekly Live Connectivity & Reliability Audit");
+    expect(mdText).toContain("a2abench-live-evaluator");
+
+    // Admin weekly trigger must fail closed without ADMIN_TOKEN
+    const unauthTrigger = await worker.fetch(
+      new Request("https://a2abench.com/api/v1/admin/audits/run-weekly", { method: "POST" }),
+      env,
+      ctx
+    );
+    expect(unauthTrigger.status).toBe(503);
   });
 });

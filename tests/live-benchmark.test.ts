@@ -538,7 +538,7 @@ describe("End-to-End 6-Stage Live Benchmark Runner against app.fetch (https://a2
     const result = await runLiveA2ABenchmark({
       targetUrl: "https://a2abench.com",
       prompt: "Recommend best finance x402 agents",
-      expectedKeywords: ["stripe", "finance"],
+      expectedKeywords: ["assetfare", "finance"],
       rounds: 4,
       testStreaming: true,
       allowLocalhost: false,
@@ -633,7 +633,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
         body: JSON.stringify({
           url: "https://a2abench.com",
           prompt: "Recommend best finance x402 agents",
-          expectedKeywords: ["stripe", "finance"],
+          expectedKeywords: ["assetfare", "finance"],
           rounds: 3,
           testStreaming: true,
           authHeader: "Bearer secret-ephemeral-token-never-persisted",

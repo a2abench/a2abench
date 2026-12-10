@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  ArrowUpRight,
   Check,
   Copy,
   Download,
@@ -15,8 +16,10 @@ import { localizePath } from "../i18n/locales";
 import type {
   A2AAgentRecord,
   AgentCategory,
+  ConnectivityStatus,
   Grade,
   VerificationTier,
+  WeeklyAuditSnapshot,
 } from "../../packages/core/src/types";
 import { sortAgents } from "../../packages/core/src/scoring";
 import {
@@ -33,6 +36,7 @@ export interface LeaderboardWorkbenchProps {
 type DomainFilter = "all" | AgentCategory;
 type TierFilter = "all" | VerificationTier;
 type PaymentFilter = "all" | "x402" | "ap2" | "free";
+type ConnectivityFilter = "all" | "executable" | "gated" | "discovery" | "issues";
 type ViewPreset = "overview" | "performance" | "security" | "payments";
 type SortField = "score" | "latency" | "uptime" | "payment";
 type SortDirection = "asc" | "desc";
@@ -70,6 +74,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: string;
     removeFromCompare: string;
     removeFilter: string;
+    weeklyAuditTitle: string;
+    scheduleBadge: string;
+    verifiedAt: string;
+    connExecutable: string;
+    connExecutableShort: string;
+    connGatedGroup: string;
+    connAuthShort: string;
+    connX402Short: string;
+    connDiscovery: string;
+    connDiscoveryShort: string;
+    connDegradedShort: string;
+    connUnreachableShort: string;
+    connIssuesGroup: string;
+    avgReliability: string;
+    schemaDrifts: string;
+    auditMarkdownLink: string;
+    auditJsonLink: string;
+    liveD1: string;
+    driftBadge: string;
   }
 > = {
   en: {
@@ -88,6 +111,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: "Select to compare",
     removeFromCompare: "Remove from compare",
     removeFilter: "Remove filter",
+    weeklyAuditTitle: "Weekly Live Audit",
+    scheduleBadge: "Weekly Mon 02:00 UTC · 6h Probes",
+    verifiedAt: "Verified",
+    connExecutable: "Executable Online",
+    connExecutableShort: "Executable",
+    connGatedGroup: "Auth & x402 Gated",
+    connAuthShort: "Auth Gate",
+    connX402Short: "x402 Gate",
+    connDiscovery: "Discovery Card",
+    connDiscoveryShort: "Card Only",
+    connDegradedShort: "Degraded",
+    connUnreachableShort: "Unreachable",
+    connIssuesGroup: "Degraded / Offline",
+    avgReliability: "Avg Reliability",
+    schemaDrifts: "Schema Drifts",
+    auditMarkdownLink: "Audit .md",
+    auditJsonLink: "JSON",
+    liveD1: "Live D1",
+    driftBadge: "Drift",
   },
   de: {
     clear: "Leeren",
@@ -105,6 +147,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: "Zum Vergleich wählen",
     removeFromCompare: "Aus Vergleich entfernen",
     removeFilter: "Filter entfernen",
+    weeklyAuditTitle: "Wöchentliches Live-Audit",
+    scheduleBadge: "Mo 02:00 UTC · 6h-Probes",
+    verifiedAt: "Geprüft",
+    connExecutable: "Online ausführbar",
+    connExecutableShort: "Ausführbar",
+    connGatedGroup: "Auth & x402 geschützt",
+    connAuthShort: "Auth-Gate",
+    connX402Short: "x402-Gate",
+    connDiscovery: "Discovery-Karte",
+    connDiscoveryShort: "Nur Karte",
+    connDegradedShort: "Eingeschränkt",
+    connUnreachableShort: "Unerreichbar",
+    connIssuesGroup: "Gestört / Offline",
+    avgReliability: "Ø Zuverlässigkeit",
+    schemaDrifts: "Schema-Drifts",
+    auditMarkdownLink: "Audit .md",
+    auditJsonLink: "JSON",
+    liveD1: "Live D1",
+    driftBadge: "Drift",
   },
   fr: {
     clear: "Effacer",
@@ -122,6 +183,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: "Sélectionner pour comparer",
     removeFromCompare: "Retirer de la comparaison",
     removeFilter: "Retirer le filtre",
+    weeklyAuditTitle: "Audit live hebdomadaire",
+    scheduleBadge: "Lun 02:00 UTC · Sondes 6h",
+    verifiedAt: "Vérifié",
+    connExecutable: "Exécutable en ligne",
+    connExecutableShort: "Exécutable",
+    connGatedGroup: "Protégé Auth & x402",
+    connAuthShort: "Auth requis",
+    connX402Short: "x402 requis",
+    connDiscovery: "Carte découverte",
+    connDiscoveryShort: "Carte seule",
+    connDegradedShort: "Dégradé",
+    connUnreachableShort: "Injoignable",
+    connIssuesGroup: "Dégradé / Hors ligne",
+    avgReliability: "Fiabilité moy.",
+    schemaDrifts: "Dérives schéma",
+    auditMarkdownLink: "Audit .md",
+    auditJsonLink: "JSON",
+    liveD1: "Live D1",
+    driftBadge: "Dérive",
   },
   ja: {
     clear: "クリア",
@@ -139,6 +219,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: "比較に追加",
     removeFromCompare: "比較から削除",
     removeFilter: "フィルタ解除",
+    weeklyAuditTitle: "週次ライブ監査",
+    scheduleBadge: "毎週月曜 02:00 UTC · 6時間計測",
+    verifiedAt: "検証済",
+    connExecutable: "オンライン実行可",
+    connExecutableShort: "実行可",
+    connGatedGroup: "認証・x402 ゲート",
+    connAuthShort: "要認証",
+    connX402Short: "x402 課金",
+    connDiscovery: "ディスカバリ専用",
+    connDiscoveryShort: "カードのみ",
+    connDegradedShort: "性能低下",
+    connUnreachableShort: "到達不可",
+    connIssuesGroup: "低下 / 到達不可",
+    avgReliability: "平均信頼性",
+    schemaDrifts: "スキーマ変動",
+    auditMarkdownLink: "監査 .md",
+    auditJsonLink: "JSON",
+    liveD1: "ライブ D1",
+    driftBadge: "変動",
   },
   ko: {
     clear: "지우기",
@@ -156,6 +255,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: "비교에 추가",
     removeFromCompare: "비교에서 제거",
     removeFilter: "필터 제거",
+    weeklyAuditTitle: "주간 라이브 감사",
+    scheduleBadge: "매주 월 02:00 UTC · 6시간 프로브",
+    verifiedAt: "검증",
+    connExecutable: "온라인 실행 가능",
+    connExecutableShort: "실행 가능",
+    connGatedGroup: "인증·x402 게이트",
+    connAuthShort: "인증 필요",
+    connX402Short: "x402 결제",
+    connDiscovery: "디스커버리 카드",
+    connDiscoveryShort: "카드 전용",
+    connDegradedShort: "저하됨",
+    connUnreachableShort: "연결 불가",
+    connIssuesGroup: "저하 / 오프라인",
+    avgReliability: "평균 신뢰성",
+    schemaDrifts: "스키마 변동",
+    auditMarkdownLink: "감사 .md",
+    auditJsonLink: "JSON",
+    liveD1: "실시간 D1",
+    driftBadge: "변동",
   },
   zh: {
     clear: "清空",
@@ -173,6 +291,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: "加入对比",
     removeFromCompare: "移出对比",
     removeFilter: "移除筛选",
+    weeklyAuditTitle: "每周实时联通审计",
+    scheduleBadge: "每周一 02:00 UTC · 每 6 小时巡检",
+    verifiedAt: "最近核验",
+    connExecutable: "在线可执行",
+    connExecutableShort: "可执行",
+    connGatedGroup: "鉴权 / x402 门控",
+    connAuthShort: "需鉴权",
+    connX402Short: "x402 付费",
+    connDiscovery: "仅发现卡片",
+    connDiscoveryShort: "仅卡片",
+    connDegradedShort: "性能降级",
+    connUnreachableShort: "不可达",
+    connIssuesGroup: "降级 / 不可达",
+    avgReliability: "平均可靠性",
+    schemaDrifts: "Schema 漂移",
+    auditMarkdownLink: "审计 .md",
+    auditJsonLink: "JSON",
+    liveD1: "实时 D1",
+    driftBadge: "漂移",
   },
   pt: {
     clear: "Limpar",
@@ -190,6 +327,25 @@ const EXTRA_LABELS: Record<
     selectForCompare: "Selecionar para comparar",
     removeFromCompare: "Remover da comparação",
     removeFilter: "Remover filtro",
+    weeklyAuditTitle: "Auditoria Semanal ao Vivo",
+    scheduleBadge: "Seg 02:00 UTC · Sondas 6h",
+    verifiedAt: "Verificado",
+    connExecutable: "Executável Online",
+    connExecutableShort: "Executável",
+    connGatedGroup: "Portão Auth & x402",
+    connAuthShort: "Requer Auth",
+    connX402Short: "Portão x402",
+    connDiscovery: "Cartão Descoberta",
+    connDiscoveryShort: "Só Cartão",
+    connDegradedShort: "Degradado",
+    connUnreachableShort: "Inacessível",
+    connIssuesGroup: "Degradado / Offline",
+    avgReliability: "Confiabilidade méd.",
+    schemaDrifts: "Desvios de Schema",
+    auditMarkdownLink: "Auditoria .md",
+    auditJsonLink: "JSON",
+    liveD1: "D1 ao Vivo",
+    driftBadge: "Desvio",
   },
   ar: {
     clear: "مسح",
@@ -207,8 +363,126 @@ const EXTRA_LABELS: Record<
     selectForCompare: "تحديد للمقارنة",
     removeFromCompare: "إزالة من المقارنة",
     removeFilter: "إزالة الفلتر",
+    weeklyAuditTitle: "التدقيق الأسبوعي المباشر",
+    scheduleBadge: "الإثنين 02:00 UTC · فحص كل 6 ساعات",
+    verifiedAt: "آخر تحقق",
+    connExecutable: "قابل للتنفيذ مباشرة",
+    connExecutableShort: "قابل للتنفيذ",
+    connGatedGroup: "بوابة مصادقة / x402",
+    connAuthShort: "بوابة مصادقة",
+    connX402Short: "بوابة x402",
+    connDiscovery: "بطاقة اكتشاف",
+    connDiscoveryShort: "بطاقة فقط",
+    connDegradedShort: "متدهور",
+    connUnreachableShort: "غير متاح",
+    connIssuesGroup: "متدهور / غير متاح",
+    avgReliability: "متوسط الموثوقية",
+    schemaDrifts: "تغيرات المخطط",
+    auditMarkdownLink: "تقرير .md",
+    auditJsonLink: "JSON",
+    liveD1: "D1 مباشر",
+    driftBadge: "تغيّر",
   },
 };
+
+function resolveConnectivityStatus(agent: A2AAgentRecord): ConnectivityStatus {
+  if (agent.connectivity?.status) return agent.connectivity.status;
+  return agent.verificationTier === "L2"
+    ? "online_executable"
+    : "card_only_discovery";
+}
+
+function matchesConnectivity(
+  agent: A2AAgentRecord,
+  filter: ConnectivityFilter
+): boolean {
+  if (filter === "all") return true;
+  const status = resolveConnectivityStatus(agent);
+  if (filter === "executable") return status === "online_executable";
+  if (filter === "gated") {
+    return status === "online_auth_gated" || status === "online_x402_gated";
+  }
+  if (filter === "discovery") return status === "card_only_discovery";
+  return status === "degraded" || status === "unreachable";
+}
+
+function getAgentReliabilityPct(agent: A2AAgentRecord): number {
+  if (
+    typeof agent.reliability?.uptime30dPct === "number" &&
+    Number.isFinite(agent.reliability.uptime30dPct)
+  ) {
+    return agent.reliability.uptime30dPct;
+  }
+  if (
+    typeof agent.reliability?.successRatePct === "number" &&
+    Number.isFinite(agent.reliability.successRatePct) &&
+    agent.reliability.successRatePct > 0
+  ) {
+    return agent.reliability.successRatePct;
+  }
+  return agent.uptime30d;
+}
+
+function formatShortProtocolVersion(raw: string): string {
+  const cleaned = (raw || "").trim().replace(/^v/i, "");
+  if (!cleaned || cleaned.toLowerCase() === "unknown") return "v0.3";
+  const parts = cleaned.split(".");
+  if (parts.length >= 2) return `v${parts[0]}.${parts[1]}`;
+  return `v${cleaned}`;
+}
+
+function formatAuditUtcTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+function computeIsoWeekLabel(date: Date): string {
+  const target = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+  );
+  const dayNum = target.getUTCDay() || 7;
+  target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(
+    ((target.getTime() - yearStart.getTime()) / 86400000 + 1) / 7
+  );
+  return `${target.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+function connectivityDotClass(status: ConnectivityStatus): string {
+  switch (status) {
+    case "online_executable":
+      return "bg-[var(--pass-dot)]";
+    case "online_x402_gated":
+      return "bg-[#D4A800] dark:bg-[var(--brand-yellow)]";
+    case "online_auth_gated":
+    case "degraded":
+      return "bg-[var(--warn-fg)]";
+    case "unreachable":
+      return "bg-[var(--fail-fg)]";
+    case "card_only_discovery":
+    default:
+      return "bg-[var(--text-tertiary)]";
+  }
+}
+
+function connectivityBadgeClass(status: ConnectivityStatus): string {
+  switch (status) {
+    case "online_executable":
+      return "bg-[var(--pass-bg)] text-[var(--pass-fg)]";
+    case "online_x402_gated":
+      return "bg-[var(--brand-yellow-soft)] text-[var(--text-primary)]";
+    case "online_auth_gated":
+    case "degraded":
+      return "bg-[var(--warn-bg)] text-[var(--warn-fg)]";
+    case "unreachable":
+      return "bg-[var(--fail-bg)] text-[var(--fail-fg)]";
+    case "card_only_discovery":
+    default:
+      return "bg-[var(--bg-subtle)] text-[var(--text-secondary)]";
+  }
+}
 
 function gradeBadgeClass(grade: Grade): string {
   switch (grade) {
@@ -334,9 +608,14 @@ export function LeaderboardWorkbench({
 }: LeaderboardWorkbenchProps) {
   const extra = EXTRA_LABELS[locale] ?? EXTRA_LABELS.en;
 
+  const [liveAgents, setLiveAgents] = useState<A2AAgentRecord[]>(agents);
+  const [weeklyAudit, setWeeklyAudit] = useState<WeeklyAuditSnapshot | null>(null);
+  const [auditPersisted, setAuditPersisted] = useState<boolean>(false);
   const [domain, setDomain] = useState<DomainFilter>("all");
   const [tier, setTier] = useState<TierFilter>("all");
   const [payment, setPayment] = useState<PaymentFilter>("all");
+  const [connectivityFilter, setConnectivityFilter] =
+    useState<ConnectivityFilter>("all");
   const [viewPreset, setViewPreset] = useState<ViewPreset>("overview");
   const [sortBy, setSortBy] = useState<SortField>("score");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
@@ -344,14 +623,198 @@ export function LeaderboardWorkbench({
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
+  // Quiet client-side live hydration from Cloudflare Worker + D1 APIs
+  useEffect(() => {
+    let cancelled = false;
+
+    const hydrateLive = async (): Promise<void> => {
+      const [leaderboardResult, auditResult] = await Promise.allSettled([
+        fetch("/api/v1/leaderboard.json", {
+          headers: { Accept: "application/json" },
+        }),
+        fetch("/api/v1/audits/weekly", {
+          headers: { Accept: "application/json" },
+        }),
+      ]);
+
+      if (cancelled) return;
+
+      if (leaderboardResult.status === "fulfilled") {
+        try {
+          const res = leaderboardResult.value;
+          const ct = res.headers.get("content-type") ?? "";
+          if (res.ok && ct.includes("application/json")) {
+            const payload = (await res.json()) as {
+              agents?: unknown;
+            };
+            if (Array.isArray(payload.agents) && payload.agents.length > 0) {
+              const validAgents = payload.agents.filter(
+                (item): item is A2AAgentRecord =>
+                  Boolean(
+                    item &&
+                      typeof item === "object" &&
+                      typeof (item as A2AAgentRecord).slug === "string" &&
+                      (item as A2AAgentRecord).scores &&
+                      (item as A2AAgentRecord).payment
+                  )
+              );
+              if (!cancelled && validAgents.length > 0) {
+                setLiveAgents(validAgents);
+              }
+            }
+          }
+        } catch {
+          // Fallback gracefully to SSR agents prop
+        }
+      }
+
+      if (auditResult.status === "fulfilled") {
+        try {
+          const res = auditResult.value;
+          const ct = res.headers.get("content-type") ?? "";
+          if (res.ok && ct.includes("application/json")) {
+            const payload = (await res.json()) as {
+              ok?: boolean;
+              persisted?: boolean;
+              latest?: WeeklyAuditSnapshot;
+            };
+            if (
+              !cancelled &&
+              payload.ok &&
+              payload.latest &&
+              typeof payload.latest.weekLabel === "string"
+            ) {
+              setWeeklyAudit(payload.latest);
+              setAuditPersisted(Boolean(payload.persisted));
+            }
+          }
+        } catch {
+          // Fallback gracefully to computed seed summary
+        }
+      }
+    };
+
+    void hydrateLive();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Merge live audit items onto agents when individual connectivity fields are missing
+  const effectiveAgents = useMemo(() => {
+    const items = weeklyAudit?.items;
+    if (!items || items.length === 0) return liveAgents;
+    const itemBySlug = new Map(items.map((item) => [item.agentSlug, item]));
+    return liveAgents.map((agent) => {
+      const item = itemBySlug.get(agent.slug);
+      if (!item) return agent;
+      if (agent.connectivity && agent.reliability) return agent;
+      return {
+        ...agent,
+        protocolVersion:
+          item.protocolVersion && item.protocolVersion !== "unknown"
+            ? item.protocolVersion
+            : agent.protocolVersion,
+        cardSha256: item.cardSha256 || agent.cardSha256,
+        connectivity: agent.connectivity ?? {
+          status: item.connectivityStatus,
+          cardReachable: item.cardHttpStatus >= 200 && item.cardHttpStatus < 400,
+          cardHttpStatus: item.cardHttpStatus,
+          tlsValid: item.tlsValid,
+          redirectHops: 0,
+          rpcReachable:
+            item.connectivityStatus === "online_executable" ||
+            item.connectivityStatus === "online_auth_gated" ||
+            item.connectivityStatus === "online_x402_gated",
+          rpcHttpStatus: item.rpcHttpStatus,
+          protocolBinding: item.protocolBinding,
+          negotiatedProtocolVersion: item.protocolVersion,
+          negotiatedMethod: null,
+          corsAllowed: false,
+          authRequired: item.connectivityStatus === "online_auth_gated",
+          paymentRequired: item.connectivityStatus === "online_x402_gated",
+          cardSha256: item.cardSha256,
+        },
+        reliability: agent.reliability ?? {
+          successRatePct: item.successRatePct,
+          roundsPassed: 1,
+          roundsTotal: 1,
+          jitterMs: item.jitterMs,
+          coldStartPenaltyMs: 0,
+          uptime30dPct: agent.uptime30d,
+          schemaDriftDetected: item.schemaDrift,
+          lastCheckedAt: item.checkedAt,
+        },
+      };
+    });
+  }, [liveAgents, weeklyAudit]);
+
+  const auditSummary = useMemo(() => {
+    if (weeklyAudit) {
+      return {
+        weekLabel: weeklyAudit.weekLabel,
+        completedAt: weeklyAudit.completedAt,
+        executableCount: weeklyAudit.onlineExecutableCount,
+        gatedCount: weeklyAudit.authGatedCount + weeklyAudit.x402GatedCount,
+        discoveryCount: weeklyAudit.cardOnlyCount,
+        issuesCount: weeklyAudit.unreachableCount,
+        avgReliabilityPct: weeklyAudit.avgReliabilityPct,
+        schemaDriftCount: weeklyAudit.schemaDriftCount,
+      };
+    }
+
+    let executableCount = 0;
+    let gatedCount = 0;
+    let discoveryCount = 0;
+    let issuesCount = 0;
+    let schemaDriftCount = 0;
+    let reliabilitySum = 0;
+    let latestIso = "";
+
+    for (const agent of effectiveAgents) {
+      const status = resolveConnectivityStatus(agent);
+      if (status === "online_executable") executableCount += 1;
+      else if (status === "online_auth_gated" || status === "online_x402_gated") {
+        gatedCount += 1;
+      } else if (status === "card_only_discovery") discoveryCount += 1;
+      else issuesCount += 1;
+
+      if (agent.reliability?.schemaDriftDetected) schemaDriftCount += 1;
+      reliabilitySum += getAgentReliabilityPct(agent);
+      if (!latestIso || agent.lastProbedAt > latestIso) {
+        latestIso = agent.lastProbedAt;
+      }
+    }
+
+    const fallbackDate = latestIso ? new Date(latestIso) : new Date("2026-12-10T06:00:00Z");
+    const safeDate = Number.isNaN(fallbackDate.getTime())
+      ? new Date("2026-12-10T06:00:00Z")
+      : fallbackDate;
+
+    return {
+      weekLabel: computeIsoWeekLabel(safeDate),
+      completedAt: latestIso || "2026-12-10T06:00:00Z",
+      executableCount,
+      gatedCount,
+      discoveryCount,
+      issuesCount,
+      avgReliabilityPct:
+        effectiveAgents.length > 0
+          ? Math.round((reliabilitySum / effectiveAgents.length) * 10) / 10
+          : 0,
+      schemaDriftCount,
+    };
+  }, [effectiveAgents, weeklyAudit]);
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   // Live e-commerce facet counts computed dynamically against orthogonal filters
   const domainCounts = useMemo(() => {
-    const base = agents.filter(
+    const base = effectiveAgents.filter(
       (a) =>
         (tier === "all" || a.verificationTier === tier) &&
         matchesPayment(a, payment) &&
+        matchesConnectivity(a, connectivityFilter) &&
         matchesSearch(a, normalizedQuery)
     );
     const counts: Record<DomainFilter, number> = {
@@ -369,13 +832,14 @@ export function LeaderboardWorkbench({
       counts[a.category] += 1;
     }
     return counts;
-  }, [agents, tier, payment, normalizedQuery]);
+  }, [effectiveAgents, tier, payment, connectivityFilter, normalizedQuery]);
 
   const tierCounts = useMemo(() => {
-    const base = agents.filter(
+    const base = effectiveAgents.filter(
       (a) =>
         (domain === "all" || a.category === domain) &&
         matchesPayment(a, payment) &&
+        matchesConnectivity(a, connectivityFilter) &&
         matchesSearch(a, normalizedQuery)
     );
     const counts: Record<TierFilter, number> = {
@@ -388,13 +852,14 @@ export function LeaderboardWorkbench({
       counts[a.verificationTier] += 1;
     }
     return counts;
-  }, [agents, domain, payment, normalizedQuery]);
+  }, [effectiveAgents, domain, payment, connectivityFilter, normalizedQuery]);
 
   const paymentCounts = useMemo(() => {
-    const base = agents.filter(
+    const base = effectiveAgents.filter(
       (a) =>
         (domain === "all" || a.category === domain) &&
         (tier === "all" || a.verificationTier === tier) &&
+        matchesConnectivity(a, connectivityFilter) &&
         matchesSearch(a, normalizedQuery)
     );
     const counts: Record<PaymentFilter, number> = {
@@ -414,31 +879,42 @@ export function LeaderboardWorkbench({
       }
     }
     return counts;
-  }, [agents, domain, tier, normalizedQuery]);
+  }, [effectiveAgents, domain, tier, connectivityFilter, normalizedQuery]);
 
   const filteredAgents = useMemo(() => {
-    const matched = agents.filter(
+    const matched = effectiveAgents.filter(
       (a) =>
         (domain === "all" || a.category === domain) &&
         (tier === "all" || a.verificationTier === tier) &&
         matchesPayment(a, payment) &&
+        matchesConnectivity(a, connectivityFilter) &&
         matchesSearch(a, normalizedQuery)
     );
     return sortAgents(matched, sortBy, sortDirection);
-  }, [agents, domain, tier, payment, normalizedQuery, sortBy, sortDirection]);
+  }, [
+    effectiveAgents,
+    domain,
+    tier,
+    payment,
+    connectivityFilter,
+    normalizedQuery,
+    sortBy,
+    sortDirection,
+  ]);
 
   const agentsBySlug = useMemo(() => {
     const map = new Map<string, A2AAgentRecord>();
-    for (const agent of agents) {
+    for (const agent of effectiveAgents) {
       map.set(agent.slug, agent);
     }
     return map;
-  }, [agents]);
+  }, [effectiveAgents]);
 
   const hasActiveFilters =
     domain !== "all" ||
     tier !== "all" ||
     payment !== "all" ||
+    connectivityFilter !== "all" ||
     normalizedQuery.length > 0;
 
   const handleSortClick = (field: SortField): void => {
@@ -454,6 +930,7 @@ export function LeaderboardWorkbench({
     setDomain("all");
     setTier("all");
     setPayment("all");
+    setConnectivityFilter("all");
     setSearchQuery("");
   };
 
@@ -544,11 +1021,12 @@ export function LeaderboardWorkbench({
     const payload = {
       _attribution: buildAttributionEnvelope(`${SITE_URL}/${locale}`),
       exportedCount: filteredAgents.length,
-      totalCount: agents.length,
+      totalCount: effectiveAgents.length,
       filters: {
         domain,
         tier,
         payment,
+        connectivity: connectivityFilter,
         sortBy,
         sortDirection,
         query: searchQuery.trim() || null,
@@ -564,7 +1042,63 @@ export function LeaderboardWorkbench({
 
   const showingLabel = messages.filters.showingCount
     .replace("{count}", String(filteredAgents.length))
-    .replace("{total}", String(agents.length));
+    .replace("{total}", String(effectiveAgents.length));
+
+  const getConnectivityShortLabel = (status: ConnectivityStatus): string => {
+    switch (status) {
+      case "online_executable":
+        return extra.connExecutableShort;
+      case "online_auth_gated":
+        return extra.connAuthShort;
+      case "online_x402_gated":
+        return extra.connX402Short;
+      case "degraded":
+        return extra.connDegradedShort;
+      case "unreachable":
+        return extra.connUnreachableShort;
+      case "card_only_discovery":
+      default:
+        return extra.connDiscoveryShort;
+    }
+  };
+
+  const renderConnectivityMeta = (agent: A2AAgentRecord) => {
+    const status = resolveConnectivityStatus(agent);
+    const shortLabel = getConnectivityShortLabel(status);
+    const protoVer = formatShortProtocolVersion(
+      agent.connectivity?.negotiatedProtocolVersion || agent.protocolVersion
+    );
+    const hasDrift = Boolean(agent.reliability?.schemaDriftDetected);
+
+    return (
+      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-medium leading-none ${connectivityBadgeClass(
+            status
+          )}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${connectivityDotClass(
+              status
+            )}`}
+          />
+          <span>{shortLabel}</span>
+        </span>
+        <span
+          dir="ltr"
+          className="ltr-isolate font-mono text-[11px] font-normal text-[var(--text-tertiary)]"
+        >
+          A2A {protoVer}
+        </span>
+        {hasDrift && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--warn-bg)] px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-[var(--warn-fg)]">
+            {extra.driftBadge}
+          </span>
+        )}
+      </div>
+    );
+  };
 
   const renderTierCell = (verificationTier: VerificationTier) => {
     if (verificationTier === "L2") {
@@ -662,6 +1196,217 @@ export function LeaderboardWorkbench({
       aria-label={messages.nav.leaderboard}
       className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14"
     >
+      {/* Calm Compact Weekly Live Audit & Connectivity Status Strip */}
+      <div
+        role="region"
+        aria-label={extra.weeklyAuditTitle}
+        className="mb-4 rounded-2xl border border-[var(--border-hairline)] bg-[#F5F5F7] px-4 py-3.5 sm:px-5 dark:bg-[#1C1C1E]"
+      >
+        <div className="flex flex-col gap-3">
+          {/* Top line: Week + Verified UTC + Automated Schedule + Agent Markdown / JSON links */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px]">
+              <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                <span
+                  aria-hidden="true"
+                  className="relative flex h-2 w-2 shrink-0"
+                >
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pass-dot)] opacity-45" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--pass-dot)]" />
+                </span>
+                <span>{extra.weeklyAuditTitle}</span>
+              </span>
+
+              <span
+                dir="ltr"
+                className="ltr-isolate num-tabular rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11.5px] font-medium leading-none text-[var(--text-primary)]"
+              >
+                {auditSummary.weekLabel}
+              </span>
+
+              {auditPersisted && (
+                <span className="rounded-md bg-[var(--pass-bg)] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[var(--pass-fg)]">
+                  {extra.liveD1}
+                </span>
+              )}
+
+              <span
+                aria-hidden="true"
+                className="font-extralight text-[var(--border-strong)]"
+              >
+                ·
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+                <span>{extra.verifiedAt}</span>
+                <span
+                  dir="ltr"
+                  className="ltr-isolate num-tabular font-mono text-[11.5px] text-[var(--text-primary)]"
+                >
+                  {formatAuditUtcTimestamp(auditSummary.completedAt)}
+                </span>
+              </span>
+
+              <span
+                aria-hidden="true"
+                className="hidden font-extralight text-[var(--border-strong)] lg:inline"
+              >
+                ·
+              </span>
+
+              <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-2.5 py-0.5 text-[11.5px] font-normal text-[var(--text-secondary)]">
+                {extra.scheduleBadge}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href="/audits/weekly.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+              >
+                <span>{extra.auditMarkdownLink}</span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="h-3 w-3 text-[var(--text-tertiary)]"
+                />
+              </a>
+              <a
+                href="/api/v1/audits/weekly"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              >
+                <span dir="ltr" className="ltr-isolate font-mono">
+                  {extra.auditJsonLink}
+                </span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="h-3 w-3 text-[var(--text-tertiary)]"
+                />
+              </a>
+            </div>
+          </div>
+
+          {/* Bottom line: Direct-click connectivity filter pills + Avg Reliability & Schema Drift */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--border-hairline)] pt-2.5">
+            <div
+              role="group"
+              aria-label={extra.weeklyAuditTitle}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {(
+                [
+                  {
+                    id: "executable" as const,
+                    label: extra.connExecutable,
+                    count: auditSummary.executableCount,
+                    dot: "bg-[var(--pass-dot)]",
+                  },
+                  {
+                    id: "gated" as const,
+                    label: extra.connGatedGroup,
+                    count: auditSummary.gatedCount,
+                    dot: "bg-[var(--warn-fg)]",
+                  },
+                  {
+                    id: "discovery" as const,
+                    label: extra.connDiscovery,
+                    count: auditSummary.discoveryCount,
+                    dot: "bg-[var(--text-tertiary)]",
+                  },
+                  ...(auditSummary.issuesCount > 0
+                    ? [
+                        {
+                          id: "issues" as const,
+                          label: extra.connIssuesGroup,
+                          count: auditSummary.issuesCount,
+                          dot: "bg-[var(--fail-fg)]",
+                        },
+                      ]
+                    : []),
+                ]
+              ).map((pill) => {
+                const active = connectivityFilter === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      setConnectivityFilter(active ? "all" : pill.id)
+                    }
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition-colors ${
+                      active
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] font-medium text-[var(--bg-surface)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-surface)] font-normal text-[var(--text-body)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    } ${!active && pill.count === 0 ? "opacity-55" : ""}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        active ? "bg-[var(--brand-yellow)]" : pill.dot
+                      }`}
+                    />
+                    <span>{pill.label}</span>
+                    <span
+                      dir="ltr"
+                      className={`num-tabular ltr-isolate text-[11.5px] font-light ${
+                        active ? "opacity-80" : "text-[var(--text-tertiary)]"
+                      }`}
+                    >
+                      {pill.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span>{extra.avgReliability}</span>
+                <span
+                  dir="ltr"
+                  className="ltr-isolate num-tabular font-semibold text-[var(--text-primary)]"
+                >
+                  {auditSummary.avgReliabilityPct.toFixed(1)}%
+                </span>
+              </span>
+
+              <span
+                aria-hidden="true"
+                className="font-extralight text-[var(--border-strong)]"
+              >
+                |
+              </span>
+
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    auditSummary.schemaDriftCount > 0
+                      ? "bg-[var(--warn-fg)]"
+                      : "bg-[var(--pass-dot)]"
+                  }`}
+                />
+                <span>{extra.schemaDrifts}</span>
+                <span
+                  dir="ltr"
+                  className={`ltr-isolate num-tabular font-semibold ${
+                    auditSummary.schemaDriftCount > 0
+                      ? "text-[var(--warn-fg)]"
+                      : "text-[var(--text-primary)]"
+                  }`}
+                >
+                  {auditSummary.schemaDriftCount}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* E-Commerce 3-Row Direct-Click Faceted Filter Shelf (Zero Dropdowns!) */}
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div className="divide-y divide-[var(--border-hairline)]">
@@ -1029,6 +1774,26 @@ export function LeaderboardWorkbench({
                 </button>
               )}
 
+              {connectivityFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setConnectivityFilter("all")}
+                  aria-label={`${extra.removeFilter}: ${connectivityFilter}`}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-body)] hover:text-[var(--text-primary)]"
+                >
+                  <span>
+                    {connectivityFilter === "executable"
+                      ? extra.connExecutable
+                      : connectivityFilter === "gated"
+                        ? extra.connGatedGroup
+                        : connectivityFilter === "discovery"
+                          ? extra.connDiscovery
+                          : extra.connIssuesGroup}
+                  </span>
+                  <X className="h-3 w-3 text-[var(--text-tertiary)]" />
+                </button>
+              )}
+
               {normalizedQuery.length > 0 && (
                 <button
                   type="button"
@@ -1196,9 +1961,9 @@ export function LeaderboardWorkbench({
                           </span>
                         </td>
 
-                        {/* Agent name + real copyable card URL stacked on 2 clean lines */}
-                        <td className="max-w-[340px] px-4 py-4 align-middle">
-                          <div className="flex flex-col gap-1">
+                        {/* Agent name + connectivity/version metadata + copyable card URL */}
+                        <td className="max-w-[360px] px-4 py-4 align-middle">
+                          <div className="flex flex-col gap-1.5">
                             <div className="flex items-baseline gap-2">
                               <a
                                 href={agentHref}
@@ -1211,8 +1976,13 @@ export function LeaderboardWorkbench({
                               </span>
                             </div>
 
+                            {renderConnectivityMeta(agent)}
+
                             <div className="flex items-center gap-1.5">
-                              <span className="ltr-isolate truncate font-mono text-[12px] font-normal text-[var(--text-tertiary)]">
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate truncate font-mono text-[12px] font-normal text-[var(--text-tertiary)]"
+                              >
                                 {agent.cardUrl}
                               </span>
                               <button
@@ -1259,19 +2029,29 @@ export function LeaderboardWorkbench({
                               {renderTierCell(agent.verificationTier)}
                             </td>
                             <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
-                                {agent.p95Ms}
-                              </span>
-                              <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                ms
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate inline-flex items-baseline"
+                              >
+                                <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
+                                  {agent.p95Ms}
+                                </span>
+                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
+                                  ms
+                                </span>
                               </span>
                             </td>
                             <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
-                                {agent.uptime30d.toFixed(2)}
-                              </span>
-                              <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                %
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate inline-flex items-baseline"
+                              >
+                                <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
+                                  {getAgentReliabilityPct(agent).toFixed(2)}
+                                </span>
+                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
+                                  %
+                                </span>
                               </span>
                             </td>
                             <td className="py-4 ps-4 pe-5 align-middle whitespace-nowrap">
@@ -1280,7 +2060,10 @@ export function LeaderboardWorkbench({
                                   {formatPaymentSummary(agent, messages)}
                                 </span>
                                 {agent.payment.pricePerTaskUsd !== null && (
-                                  <span className="num-tabular text-[11.5px] font-light text-[var(--text-tertiary)]">
+                                  <span
+                                    dir="ltr"
+                                    className="ltr-isolate num-tabular text-[11.5px] font-light text-[var(--text-tertiary)]"
+                                  >
                                     {formatPriceLabel(agent, messages)}
                                   </span>
                                 )}
@@ -1293,35 +2076,55 @@ export function LeaderboardWorkbench({
                         {viewPreset === "performance" && (
                           <>
                             <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-normal text-[var(--text-body)]">
-                                {agent.p50Ms}
-                              </span>
-                              <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                ms
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-medium text-[var(--text-primary)]">
-                                {agent.p95Ms}
-                              </span>
-                              <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                ms
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate inline-flex items-baseline"
+                              >
+                                <span className="num-tabular text-[14px] font-normal text-[var(--text-body)]">
+                                  {agent.p50Ms}
+                                </span>
+                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
+                                  ms
+                                </span>
                               </span>
                             </td>
                             <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-normal text-[var(--text-body)]">
-                                {agent.p99Ms}
-                              </span>
-                              <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                ms
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate inline-flex items-baseline"
+                              >
+                                <span className="num-tabular text-[14px] font-medium text-[var(--text-primary)]">
+                                  {agent.p95Ms}
+                                </span>
+                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
+                                  ms
+                                </span>
                               </span>
                             </td>
                             <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
-                              <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
-                                {agent.uptime30d.toFixed(2)}
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate inline-flex items-baseline"
+                              >
+                                <span className="num-tabular text-[14px] font-normal text-[var(--text-body)]">
+                                  {agent.p99Ms}
+                                </span>
+                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
+                                  ms
+                                </span>
                               </span>
-                              <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
-                                %
+                            </td>
+                            <td className="px-4 py-4 text-end align-middle whitespace-nowrap">
+                              <span
+                                dir="ltr"
+                                className="ltr-isolate inline-flex items-baseline"
+                              >
+                                <span className="num-tabular text-[14px] font-normal text-[var(--text-primary)]">
+                                  {getAgentReliabilityPct(agent).toFixed(2)}
+                                </span>
+                                <span className="ms-0.5 text-[12.5px] font-extralight text-[var(--text-tertiary)]">
+                                  %
+                                </span>
                               </span>
                             </td>
                             <td className="py-4 ps-4 pe-5 align-middle whitespace-nowrap text-[13px] font-normal text-[var(--text-body)]">
@@ -1481,6 +2284,7 @@ export function LeaderboardWorkbench({
                           </span>
                           {messages.categories[agent.category]}
                         </p>
+                        <div className="mt-1.5">{renderConnectivityMeta(agent)}</div>
                       </div>
                     </div>
 
@@ -1489,7 +2293,10 @@ export function LeaderboardWorkbench({
 
                   {/* Copyable real card URL */}
                   <div className="mt-2.5 flex items-center gap-1.5">
-                    <span className="ltr-isolate truncate font-mono text-[12px] font-normal text-[var(--text-tertiary)]">
+                    <span
+                      dir="ltr"
+                      className="ltr-isolate truncate font-mono text-[12px] font-normal text-[var(--text-tertiary)]"
+                    >
                       {agent.cardUrl}
                     </span>
                     <button
@@ -1534,18 +2341,33 @@ export function LeaderboardWorkbench({
                             {messages.table.latency}
                           </dt>
                           <dd className="mt-1 whitespace-nowrap text-[13.5px] font-normal text-[var(--text-primary)]">
-                            <span className="num-tabular">{agent.p95Ms}</span>
-                            <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                              ms
+                            <span
+                              dir="ltr"
+                              className="ltr-isolate inline-flex items-baseline"
+                            >
+                              <span className="num-tabular">{agent.p95Ms}</span>
+                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
+                                ms
+                              </span>
                             </span>
                           </dd>
                         </div>
                         <div>
                           <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                            {messages.table.payments}
+                            {messages.table.uptime}
                           </dt>
-                          <dd className="mt-1 truncate text-[13px] font-normal text-[var(--text-body)]">
-                            {formatPaymentSummary(agent, messages)}
+                          <dd className="mt-1 whitespace-nowrap text-[13.5px] font-normal text-[var(--text-primary)]">
+                            <span
+                              dir="ltr"
+                              className="ltr-isolate inline-flex items-baseline"
+                            >
+                              <span className="num-tabular">
+                                {getAgentReliabilityPct(agent).toFixed(2)}
+                              </span>
+                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
+                                %
+                              </span>
+                            </span>
                           </dd>
                         </div>
                       </>
@@ -1558,9 +2380,14 @@ export function LeaderboardWorkbench({
                             {extra.p50}
                           </dt>
                           <dd className="mt-1 whitespace-nowrap text-[13.5px] text-[var(--text-body)]">
-                            <span className="num-tabular">{agent.p50Ms}</span>
-                            <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                              ms
+                            <span
+                              dir="ltr"
+                              className="ltr-isolate inline-flex items-baseline"
+                            >
+                              <span className="num-tabular">{agent.p50Ms}</span>
+                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
+                                ms
+                              </span>
                             </span>
                           </dd>
                         </div>
@@ -1569,9 +2396,14 @@ export function LeaderboardWorkbench({
                             {messages.table.latency}
                           </dt>
                           <dd className="mt-1 whitespace-nowrap text-[13.5px] font-medium text-[var(--text-primary)]">
-                            <span className="num-tabular">{agent.p95Ms}</span>
-                            <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                              ms
+                            <span
+                              dir="ltr"
+                              className="ltr-isolate inline-flex items-baseline"
+                            >
+                              <span className="num-tabular">{agent.p95Ms}</span>
+                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
+                                ms
+                              </span>
                             </span>
                           </dd>
                         </div>
@@ -1580,11 +2412,16 @@ export function LeaderboardWorkbench({
                             {messages.table.uptime}
                           </dt>
                           <dd className="mt-1 whitespace-nowrap text-[13.5px] text-[var(--text-primary)]">
-                            <span className="num-tabular">
-                              {agent.uptime30d.toFixed(2)}
-                            </span>
-                            <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
-                              %
+                            <span
+                              dir="ltr"
+                              className="ltr-isolate inline-flex items-baseline"
+                            >
+                              <span className="num-tabular">
+                                {getAgentReliabilityPct(agent).toFixed(2)}
+                              </span>
+                              <span className="ms-0.5 text-[11.5px] font-extralight text-[var(--text-tertiary)]">
+                                %
+                              </span>
                             </span>
                           </dd>
                         </div>

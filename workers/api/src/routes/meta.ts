@@ -255,6 +255,32 @@ function buildOpenApiSpec(siteUrl: string): Record<string, unknown> {
           },
         },
       },
+      "/api/v1/audits/weekly": {
+        get: {
+          operationId: "getWeeklyConnectivityAudit",
+          summary:
+            "Get latest automated weekly connectivity, reliability & schema-drift audit snapshot across all indexed A2A agents (plus historical weekly summaries)",
+          parameters: [
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 52 } },
+          ],
+          responses: {
+            "200": {
+              description:
+                "Weekly audit schedule (0 2 * * 1 UTC), latest full agent health matrix, and historical audit summaries with _attribution envelope",
+            },
+          },
+        },
+      },
+      "/audits/weekly.md": {
+        get: {
+          operationId: "getWeeklyAuditMarkdown",
+          summary:
+            "Ultra-minimal Zero-HTML Agent Markdown table of the latest weekly connectivity, reliability & schema-drift audit",
+          responses: {
+            "200": { description: "text/markdown weekly connectivity & reliability table with X-Token-Estimate" },
+          },
+        },
+      },
       "/api/v1/submissions": {
         post: {
           operationId: "submitAgent",

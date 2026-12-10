@@ -18,9 +18,9 @@ export interface CompareWorkbenchProps {
 type DiffFilterMode = "all" | "diff" | "winners";
 
 const DEFAULT_COMPARE_SLUGS: readonly string[] = [
-  "stripe-treasury-a2a",
-  "cloudflare-edge-ops-a2a",
-  "google-adk-travel-concierge",
+  "a2abench-live-evaluator",
+  "mandateshield-payments-a2a",
+  "amplitude-discovery-a2a",
 ] as const;
 
 const MAX_COMPARE = 4;

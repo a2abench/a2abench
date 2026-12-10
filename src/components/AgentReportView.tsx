@@ -18,8 +18,13 @@ import { RUBRIC_WEIGHTS } from "../../packages/core/src/scoring";
 import { SITE_URL } from "../../packages/core/src/attribution";
 import type {
   A2AAgentRecord,
+  AgentDecisionGuidance,
+  ConnectivityStatus,
+  ConnectivityTelemetry,
   Grade,
   LiveBenchmarkResult,
+  ProtocolBindingType,
+  ReliabilityTelemetry,
   RubricScores,
 } from "../../packages/core/src/types";
 
@@ -34,6 +39,10 @@ interface AgentD1RunItem {
   p50Ms: number;
   p95Ms: number;
   sseTtftMs: number | null;
+  connectivity?: ConnectivityTelemetry;
+  reliability?: ReliabilityTelemetry;
+  guidance?: AgentDecisionGuidance;
+  cardSha256?: string;
 }
 
 interface ReportExtraLabels {
@@ -51,6 +60,44 @@ interface ReportExtraLabels {
   minLabel: string;
   maxLabel: string;
   latestLabel: string;
+  matrixTitle: string;
+  matrixSubtitle: string;
+  scheduleBadge: string;
+  weeklyAuditMd: string;
+  weeklyAuditJson: string;
+  connectivityGroup: string;
+  reliabilityGroup: string;
+  statusExecutable: string;
+  statusX402Gated: string;
+  statusAuthGated: string;
+  statusCardOnly: string;
+  statusDegraded: string;
+  statusUnreachable: string;
+  cardHttpTls: string;
+  tlsValid: string;
+  tlsInvalid: string;
+  redirectHops: string;
+  rpcReachability: string;
+  rpcReachable: string;
+  rpcNotExposed: string;
+  protocolBinding: string;
+  negotiatedProtocol: string;
+  corsSupport: string;
+  corsAllowed: string;
+  corsRestricted: string;
+  corsPending: string;
+  rollingReliability: string;
+  jitterLabel: string;
+  coldStartPenalty: string;
+  weeklyChecks: string;
+  schemaDriftLabel: string;
+  schemaStable: string;
+  schemaDriftDetected: string;
+  cardFingerprint: string;
+  fingerprintPending: string;
+  humanDecisionTitle: string;
+  aiRouterAdviceTitle: string;
+  copyHash: string;
 }
 
 const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
@@ -69,6 +116,44 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "Min",
     maxLabel: "Max",
     latestLabel: "Latest",
+    matrixTitle: "Connectivity, Reliability & Weekly Audit Matrix",
+    matrixSubtitle: "Live edge discovery, RPC binding conformance, stability jitter, and automated weekly schema-drift verification.",
+    scheduleBadge: "Weekly Mon 02:00 UTC · 6h Probes",
+    weeklyAuditMd: "Weekly Audit .md",
+    weeklyAuditJson: "Audit JSON",
+    connectivityGroup: "Endpoint Connectivity & Wire Negotiation",
+    reliabilityGroup: "Reliability, Stability & Schema Integrity",
+    statusExecutable: "Executable Online",
+    statusX402Gated: "x402 Payment Gated",
+    statusAuthGated: "Auth Gated",
+    statusCardOnly: "Discovery Card Only",
+    statusDegraded: "Degraded",
+    statusUnreachable: "Unreachable",
+    cardHttpTls: "Card HTTP & TLS",
+    tlsValid: "TLS Valid",
+    tlsInvalid: "TLS Unverified",
+    redirectHops: "Redirect Hops",
+    rpcReachability: "RPC Reachability",
+    rpcReachable: "Reachable",
+    rpcNotExposed: "Not Exposed",
+    protocolBinding: "Protocol Binding",
+    negotiatedProtocol: "Negotiated A2A & Method",
+    corsSupport: "CORS Support",
+    corsAllowed: "Allowed",
+    corsRestricted: "Restricted",
+    corsPending: "Pending Probe",
+    rollingReliability: "30d / Rolling Reliability",
+    jitterLabel: "Latency Jitter",
+    coldStartPenalty: "Cold-Start Penalty",
+    weeklyChecks: "Weekly Audit Checks",
+    schemaDriftLabel: "Schema Drift",
+    schemaStable: "Stable",
+    schemaDriftDetected: "Drift Detected",
+    cardFingerprint: "Card Fingerprint (SHA-256)",
+    fingerprintPending: "Awaiting live probe",
+    humanDecisionTitle: "Human Decision Summary",
+    aiRouterAdviceTitle: "AI Router Advice",
+    copyHash: "Copy SHA-256",
   },
   zh: {
     runLiveBenchmark: "运行 6 阶段实时评测",
@@ -85,6 +170,44 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "最低",
     maxLabel: "最高",
     latestLabel: "最新",
+    matrixTitle: "联通性、可靠性与每周自动审计矩阵",
+    matrixSubtitle: "涵盖实时边缘发现、RPC 协议绑定协商、稳定性抖动与每周自动 Schema 漂移核验。",
+    scheduleBadge: "每周一 02:00 UTC · 每 6 小时巡检",
+    weeklyAuditMd: "每周审计 .md",
+    weeklyAuditJson: "审计 JSON",
+    connectivityGroup: "端点联通性与协议协商",
+    reliabilityGroup: "可靠性、稳定性与 Schema 完整性",
+    statusExecutable: "在线可执行",
+    statusX402Gated: "x402 支付门控",
+    statusAuthGated: "鉴权门控",
+    statusCardOnly: "仅发现卡片",
+    statusDegraded: "性能降级",
+    statusUnreachable: "不可达",
+    cardHttpTls: "卡片 HTTP 与 TLS",
+    tlsValid: "TLS 有效",
+    tlsInvalid: "TLS 未验证",
+    redirectHops: "重定向跳数",
+    rpcReachability: "RPC 可达性",
+    rpcReachable: "可达",
+    rpcNotExposed: "未公开",
+    protocolBinding: "协议绑定",
+    negotiatedProtocol: "协商 A2A 版本与方法",
+    corsSupport: "CORS 跨域支持",
+    corsAllowed: "已允许",
+    corsRestricted: "受限",
+    corsPending: "待实测",
+    rollingReliability: "30 天 / 滚动可靠性",
+    jitterLabel: "延迟抖动",
+    coldStartPenalty: "冷启动开销",
+    weeklyChecks: "每周审计次数",
+    schemaDriftLabel: "Schema 漂移检测",
+    schemaStable: "稳定无变化",
+    schemaDriftDetected: "检测到漂移",
+    cardFingerprint: "卡片指纹 (SHA-256)",
+    fingerprintPending: "等待实测生成",
+    humanDecisionTitle: "人类选型决策摘要",
+    aiRouterAdviceTitle: "AI 路由器调度建议",
+    copyHash: "复制 SHA-256",
   },
   de: {
     runLiveBenchmark: "6-Stufen Live-Benchmark starten",
@@ -101,6 +224,44 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "Min",
     maxLabel: "Max",
     latestLabel: "Aktuell",
+    matrixTitle: "Konnektivitäts-, Zuverlässigkeits- & Wochenaudit-Matrix",
+    matrixSubtitle: "Live-Edge-Discovery, RPC-Binding-Konformität, Stabilitäts-Jitter und wöchentliche Schema-Drift-Prüfung.",
+    scheduleBadge: "Mo 02:00 UTC · 6h-Probes",
+    weeklyAuditMd: "Wochenaudit .md",
+    weeklyAuditJson: "Audit JSON",
+    connectivityGroup: "Endpunkt-Konnektivität & Protokoll-Aushandlung",
+    reliabilityGroup: "Zuverlässigkeit, Stabilität & Schema-Integrität",
+    statusExecutable: "Online ausführbar",
+    statusX402Gated: "x402-Zahlungspflichtig",
+    statusAuthGated: "Authentifizierung erforderlich",
+    statusCardOnly: "Nur Discovery-Karte",
+    statusDegraded: "Eingeschränkt",
+    statusUnreachable: "Unerreichbar",
+    cardHttpTls: "Karten-HTTP & TLS",
+    tlsValid: "TLS gültig",
+    tlsInvalid: "TLS ungeprüft",
+    redirectHops: "Weiterleitungen",
+    rpcReachability: "RPC-Erreichbarkeit",
+    rpcReachable: "Erreichbar",
+    rpcNotExposed: "Nicht freigegeben",
+    protocolBinding: "Protokoll-Binding",
+    negotiatedProtocol: "A2A-Version & Methode",
+    corsSupport: "CORS-Unterstützung",
+    corsAllowed: "Erlaubt",
+    corsRestricted: "Eingeschränkt",
+    corsPending: "Ausstehend",
+    rollingReliability: "30T / Laufende Zuverlässigkeit",
+    jitterLabel: "Latenz-Jitter",
+    coldStartPenalty: "Kaltstart-Zuschlag",
+    weeklyChecks: "Wöchentliche Prüfungen",
+    schemaDriftLabel: "Schema-Drift",
+    schemaStable: "Stabil",
+    schemaDriftDetected: "Drift erkannt",
+    cardFingerprint: "Karten-Fingerabdruck (SHA-256)",
+    fingerprintPending: "Wartet auf Live-Probe",
+    humanDecisionTitle: "Entscheidungszusammenfassung",
+    aiRouterAdviceTitle: "AI-Router-Empfehlung",
+    copyHash: "SHA-256 kopieren",
   },
   fr: {
     runLiveBenchmark: "Lancer le benchmark live 6 étapes",
@@ -117,6 +278,44 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "Min",
     maxLabel: "Max",
     latestLabel: "Dernier",
+    matrixTitle: "Matrice de connectivité, fiabilité et audit hebdomadaire",
+    matrixSubtitle: "Découverte edge en direct, conformité RPC, gigue de latence et détection hebdomadaire de dérive de schéma.",
+    scheduleBadge: "Lun 02:00 UTC · Sondes 6h",
+    weeklyAuditMd: "Audit hebdo .md",
+    weeklyAuditJson: "Audit JSON",
+    connectivityGroup: "Connectivité & négociation protocolaire",
+    reliabilityGroup: "Fiabilité, stabilité & intégrité du schéma",
+    statusExecutable: "Exécutable en ligne",
+    statusX402Gated: "Paiement x402 requis",
+    statusAuthGated: "Authentification requise",
+    statusCardOnly: "Carte découverte uniquement",
+    statusDegraded: "Dégradé",
+    statusUnreachable: "Injoignable",
+    cardHttpTls: "HTTP Carte & TLS",
+    tlsValid: "TLS valide",
+    tlsInvalid: "TLS non vérifié",
+    redirectHops: "Redirections",
+    rpcReachability: "Accessibilité RPC",
+    rpcReachable: "Accessible",
+    rpcNotExposed: "Non exposé",
+    protocolBinding: "Liaison protocole",
+    negotiatedProtocol: "Version A2A & méthode",
+    corsSupport: "Support CORS",
+    corsAllowed: "Autorisé",
+    corsRestricted: "Restreint",
+    corsPending: "En attente",
+    rollingReliability: "Fiabilité 30j / glissante",
+    jitterLabel: "Gigue de latence",
+    coldStartPenalty: "Pénalité démarrage à froid",
+    weeklyChecks: "Contrôles hebdomadaires",
+    schemaDriftLabel: "Dérive de schéma",
+    schemaStable: "Stable",
+    schemaDriftDetected: "Dérive détectée",
+    cardFingerprint: "Empreinte Carte (SHA-256)",
+    fingerprintPending: "En attente de sonde",
+    humanDecisionTitle: "Synthèse décisionnelle",
+    aiRouterAdviceTitle: "Conseil routeur IA",
+    copyHash: "Copier SHA-256",
   },
   ja: {
     runLiveBenchmark: "6段階ライブ評価を実行",
@@ -133,6 +332,44 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "最小",
     maxLabel: "最大",
     latestLabel: "最新",
+    matrixTitle: "接続性・信頼性・週次自動監査マトリクス",
+    matrixSubtitle: "ライブエッジ検出、RPC バインディング準拠性、ジッター計測、週次自動スキーマ変動検知の結果です。",
+    scheduleBadge: "毎週月曜 02:00 UTC · 6時間計測",
+    weeklyAuditMd: "週次監査 .md",
+    weeklyAuditJson: "監査 JSON",
+    connectivityGroup: "エンドポイント接続性とプロトコル交渉",
+    reliabilityGroup: "信頼性・安定性・スキーマ整合性",
+    statusExecutable: "オンライン実行可能",
+    statusX402Gated: "x402 決済ゲート",
+    statusAuthGated: "認証ゲート",
+    statusCardOnly: "ディスカバリカード専用",
+    statusDegraded: "性能低下",
+    statusUnreachable: "到達不可",
+    cardHttpTls: "カード HTTP & TLS",
+    tlsValid: "TLS 有効",
+    tlsInvalid: "TLS 未検証",
+    redirectHops: "リダイレクト数",
+    rpcReachability: "RPC 到達性",
+    rpcReachable: "到達可能",
+    rpcNotExposed: "非公開",
+    protocolBinding: "プロトコルバインディング",
+    negotiatedProtocol: "交渉 A2A バージョン / メソッド",
+    corsSupport: "CORS 対応",
+    corsAllowed: "許可",
+    corsRestricted: "制限あり",
+    corsPending: "実測待ち",
+    rollingReliability: "30日 / ローリング信頼性",
+    jitterLabel: "遅延ジッター",
+    coldStartPenalty: "コールドスタート遅延",
+    weeklyChecks: "週次監査回数",
+    schemaDriftLabel: "スキーマ変動検知",
+    schemaStable: "安定",
+    schemaDriftDetected: "変動を検知",
+    cardFingerprint: "カード指紋 (SHA-256)",
+    fingerprintPending: "ライブ計測待ち",
+    humanDecisionTitle: "導入判断サマリー",
+    aiRouterAdviceTitle: "AI ルーター推奨指針",
+    copyHash: "SHA-256 コピー",
   },
   ko: {
     runLiveBenchmark: "6단계 라이브 벤치마크 실행",
@@ -149,6 +386,44 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "최소",
     maxLabel: "최대",
     latestLabel: "최신",
+    matrixTitle: "연결성·신뢰성 및 주간 자동 감사 매트릭스",
+    matrixSubtitle: "실시간 엣지 탐색, RPC 바인딩 준수, 지연 지터 및 주간 자동 스키마 변동 점검 결과입니다.",
+    scheduleBadge: "매주 월 02:00 UTC · 6시간 프로브",
+    weeklyAuditMd: "주간 감사 .md",
+    weeklyAuditJson: "감사 JSON",
+    connectivityGroup: "엔드포인트 연결성 및 프로토콜 협상",
+    reliabilityGroup: "신뢰성·안정성 및 스키마 무결성",
+    statusExecutable: "온라인 실행 가능",
+    statusX402Gated: "x402 결제 게이트",
+    statusAuthGated: "인증 게이트",
+    statusCardOnly: "디스커버리 카드 전용",
+    statusDegraded: "성능 저하",
+    statusUnreachable: "연결 불가",
+    cardHttpTls: "카드 HTTP & TLS",
+    tlsValid: "TLS 유효",
+    tlsInvalid: "TLS 미검증",
+    redirectHops: "리디렉션 홉",
+    rpcReachability: "RPC 도달성",
+    rpcReachable: "도달 가능",
+    rpcNotExposed: "비공개",
+    protocolBinding: "프로토콜 바인딩",
+    negotiatedProtocol: "협상된 A2A 버전 및 메서드",
+    corsSupport: "CORS 지원",
+    corsAllowed: "허용됨",
+    corsRestricted: "제한됨",
+    corsPending: "측정 대기",
+    rollingReliability: "30일 / 롤링 신뢰성",
+    jitterLabel: "지연 지터",
+    coldStartPenalty: "콜드 스타트 페널티",
+    weeklyChecks: "주간 감사 횟수",
+    schemaDriftLabel: "스키마 변동 감지",
+    schemaStable: "안정",
+    schemaDriftDetected: "변동 감지됨",
+    cardFingerprint: "카드 지문 (SHA-256)",
+    fingerprintPending: "실측 대기 중",
+    humanDecisionTitle: "의사결정 요약",
+    aiRouterAdviceTitle: "AI 라우터 조언",
+    copyHash: "SHA-256 복사",
   },
   pt: {
     runLiveBenchmark: "Executar Benchmark ao Vivo 6 Etapas",
@@ -165,6 +440,44 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "Mín",
     maxLabel: "Máx",
     latestLabel: "Recente",
+    matrixTitle: "Matriz de Conectividade, Confiabilidade e Auditoria Semanal",
+    matrixSubtitle: "Descoberta em borda ao vivo, conformidade RPC, jitter de estabilidade e verificação semanal de desvio de schema.",
+    scheduleBadge: "Seg 02:00 UTC · Sondas 6h",
+    weeklyAuditMd: "Auditoria Semanal .md",
+    weeklyAuditJson: "Auditoria JSON",
+    connectivityGroup: "Conectividade do Endpoint e Negociação",
+    reliabilityGroup: "Confiabilidade, Estabilidade e Integridade do Schema",
+    statusExecutable: "Executável Online",
+    statusX402Gated: "Portão de Pagamento x402",
+    statusAuthGated: "Portão de Autenticação",
+    statusCardOnly: "Somente Cartão de Descoberta",
+    statusDegraded: "Degradado",
+    statusUnreachable: "Inacessível",
+    cardHttpTls: "HTTP do Cartão e TLS",
+    tlsValid: "TLS válido",
+    tlsInvalid: "TLS não verificado",
+    redirectHops: "Saltos de Redirecionamento",
+    rpcReachability: "Alcance RPC",
+    rpcReachable: "Acessível",
+    rpcNotExposed: "Não exposto",
+    protocolBinding: "Binding de Protocolo",
+    negotiatedProtocol: "A2A Negociado e Método",
+    corsSupport: "Suporte CORS",
+    corsAllowed: "Permitido",
+    corsRestricted: "Restrito",
+    corsPending: "Sonda pendente",
+    rollingReliability: "Confiabilidade 30d / Contínua",
+    jitterLabel: "Jitter de Latência",
+    coldStartPenalty: "Penalidade Cold-Start",
+    weeklyChecks: "Verificações Semanais",
+    schemaDriftLabel: "Desvio de Schema",
+    schemaStable: "Estável",
+    schemaDriftDetected: "Desvio detectado",
+    cardFingerprint: "Impressão Digital (SHA-256)",
+    fingerprintPending: "Aguardando sonda ao vivo",
+    humanDecisionTitle: "Resumo de Decisão Humana",
+    aiRouterAdviceTitle: "Orientação para Roteador de IA",
+    copyHash: "Copiar SHA-256",
   },
   ar: {
     runLiveBenchmark: "تشغيل القياس المباشر (6 مراحل)",
@@ -181,8 +494,160 @@ const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
     minLabel: "الأدنى",
     maxLabel: "الأقصى",
     latestLabel: "الأحدث",
+    matrixTitle: "مصفوفة الاتصال والموثوقية والتدقيق الأسبوعي",
+    matrixSubtitle: "اكتشاف مباشر من الحافة، مطابقة ربط RPC، تذبذب الاستقرار، وفحص تلقائي أسبوعي لتغيّرات المخطط.",
+    scheduleBadge: "الإثنين 02:00 UTC · فحص كل 6 ساعات",
+    weeklyAuditMd: "التدقيق الأسبوعي .md",
+    weeklyAuditJson: "تدقيق JSON",
+    connectivityGroup: "اتصال نقطة النهاية والتفاوض البروتوكولي",
+    reliabilityGroup: "الموثوقية والاستقرار وسلامة المخطط",
+    statusExecutable: "قابل للتنفيذ مباشرة",
+    statusX402Gated: "بوابة دفع x402",
+    statusAuthGated: "بوابة مصادقة",
+    statusCardOnly: "بطاقة اكتشاف فقط",
+    statusDegraded: "أداء متدهور",
+    statusUnreachable: "غير قابل للوصول",
+    cardHttpTls: "حالة HTTP للبطاقة و TLS",
+    tlsValid: "TLS صالح",
+    tlsInvalid: "TLS غير متحقق",
+    redirectHops: "قفزات إعادة التوجيه",
+    rpcReachability: "إمكانية الوصول إلى RPC",
+    rpcReachable: "قابل للوصول",
+    rpcNotExposed: "غير متاح للعامة",
+    protocolBinding: "ربط البروتوكول",
+    negotiatedProtocol: "إصدار A2A والطريقة المتفاوض عليها",
+    corsSupport: "دعم CORS",
+    corsAllowed: "مسموح",
+    corsRestricted: "مقيّد",
+    corsPending: "بانتظار الفحص",
+    rollingReliability: "الموثوقية المتجددة / 30 يوماً",
+    jitterLabel: "تذبذب زمن الاستجابة",
+    coldStartPenalty: "تكلفة البدء البارد",
+    weeklyChecks: "فحوصات التدقيق الأسبوعية",
+    schemaDriftLabel: "اكتشاف تغيّر المخطط",
+    schemaStable: "مستقر",
+    schemaDriftDetected: "تم اكتشاف تغيّر",
+    cardFingerprint: "بصمة البطاقة (SHA-256)",
+    fingerprintPending: "بانتظار فحص مباشر",
+    humanDecisionTitle: "ملخص قرار الاختيار البشري",
+    aiRouterAdviceTitle: "توجيه موجّه الذكاء الاصطناعي",
+    copyHash: "نسخ SHA-256",
   },
 };
+
+function getConnectivityStatusStyle(status: ConnectivityStatus): {
+  pill: string;
+  dot: string;
+} {
+  switch (status) {
+    case "online_executable":
+      return {
+        pill: "bg-[var(--pass-bg)] text-[var(--pass-fg)]",
+        dot: "bg-[var(--pass-dot)]",
+      };
+    case "online_x402_gated":
+      return {
+        pill: "bg-[var(--brand-yellow-soft)] text-[var(--text-primary)] border border-[var(--brand-yellow)]/50",
+        dot: "bg-[#D4A800] dark:bg-[var(--brand-yellow)]",
+      };
+    case "online_auth_gated":
+    case "degraded":
+      return {
+        pill: "bg-[var(--warn-bg)] text-[var(--warn-fg)]",
+        dot: "bg-[var(--warn-fg)]",
+      };
+    case "unreachable":
+      return {
+        pill: "bg-[var(--fail-bg)] text-[var(--fail-fg)]",
+        dot: "bg-[var(--fail-fg)]",
+      };
+    case "card_only_discovery":
+    default:
+      return {
+        pill: "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)]",
+        dot: "bg-[var(--text-tertiary)]",
+      };
+  }
+}
+
+function getConnectivityStatusLabel(
+  status: ConnectivityStatus,
+  extra: ReportExtraLabels
+): string {
+  switch (status) {
+    case "online_executable":
+      return extra.statusExecutable;
+    case "online_x402_gated":
+      return extra.statusX402Gated;
+    case "online_auth_gated":
+      return extra.statusAuthGated;
+    case "degraded":
+      return extra.statusDegraded;
+    case "unreachable":
+      return extra.statusUnreachable;
+    case "card_only_discovery":
+    default:
+      return extra.statusCardOnly;
+  }
+}
+
+function formatTruncatedSha256(hash: string): string {
+  const clean = hash.trim();
+  if (!clean) return "";
+  if (clean.length <= 18) return clean;
+  return `${clean.slice(0, 10)}…${clean.slice(-8)}`;
+}
+
+function synthesizeGuidanceFallback(params: {
+  agent: A2AAgentRecord;
+  status: ConnectivityStatus;
+  protocolVersion: string;
+  binding: ProtocolBindingType;
+  reliabilityPct: number;
+}): AgentDecisionGuidance {
+  const { agent, status, protocolVersion, binding, reliabilityPct } = params;
+  const p50 = agent.p50Ms;
+  const p95 = agent.p95Ms;
+
+  if (status === "online_executable") {
+    const extras = [
+      agent.supportsStreaming ? "SSE streaming" : null,
+      agent.payment.supportsX402 ? "x402 payment-aware" : null,
+      agent.payment.supportsAP2 ? "AP2 mandate-ready" : null,
+    ].filter(Boolean);
+    return {
+      suitability: "production_ready",
+      humanSummary: `${agent.name} is live and executable over A2A v${protocolVersion} (${binding}), answering in P50 ${p50}ms / P95 ${p95}ms with ${reliabilityPct.toFixed(2)}% reliability${extras.length ? ` (${extras.join(", ")})` : ""}.`,
+      aiRouterAdvice: `ROUTE_OK: Direct invocation supported via ${binding} (A2A v${protocolVersion}). Expect ~${p95}ms P95 latency.${agent.payment.supportsX402 ? " Budget x402 settlement for metered skills." : ""}`,
+    };
+  }
+  if (status === "online_x402_gated") {
+    return {
+      suitability: "payment_gated",
+      humanSummary: `${agent.name} is live and enforces HTTP 402 (x402) machine micropayments before executing tasks (P95 ${p95}ms).`,
+      aiRouterAdvice: `ROUTE_WITH_X402: Attach PAYMENT-SIGNATURE${agent.payment.supportsAP2 ? " and X-AP2-Mandate spend cap" : ""} after inspecting HTTP 402 PAYMENT-REQUIRED terms.`,
+    };
+  }
+  if (status === "online_auth_gated") {
+    return {
+      suitability: "auth_required",
+      humanSummary: `${agent.name} publishes a valid live Agent Card and enforces authentication (${agent.authSchemes.join(", ") || "Bearer / OAuth 2.0"}) on task execution (P95 ${p95}ms).`,
+      aiRouterAdvice: `ROUTE_WITH_CREDENTIAL: Provision credentials per card securitySchemes (${agent.authSchemes.join(", ") || "Bearer"}) before invoking ${binding} RPC.`,
+    };
+  }
+  if (status === "card_only_discovery") {
+    return {
+      suitability: "discovery_only",
+      humanSummary: `${agent.name} exposes a verified Agent Card for capability and documentation discovery, without a publicly executable anonymous A2A task endpoint.`,
+      aiRouterAdvice: `DISCOVERY_ONLY: Parse declared skills (${agent.skills.length}) and linked service endpoints from the Agent Card; do not route anonymous A2A SendMessage tasks.`,
+    };
+  }
+  return {
+    suitability: "unverified",
+    humanSummary: `${agent.name} showed degraded or unreachable connectivity during the latest automated edge probe.`,
+    aiRouterAdvice: `AVOID_OR_FALLBACK: Endpoint degraded or unreachable; route to an L2 online_executable alternative in the ${agent.category} domain.`,
+  };
+}
 
 function normalizeD1Grade(raw: unknown): Grade {
   if (
@@ -305,6 +770,10 @@ function normalizeAgentD1Run(raw: unknown): AgentD1RunItem | null {
     sseTtftMs: toNullableNum(
       perf?.sseTtftMs ?? r.sseTtftMs ?? r.sse_ttft_ms ?? parsedFull?.performance?.sseTtftMs
     ),
+    connectivity: parsedFull?.connectivity,
+    reliability: parsedFull?.reliability,
+    guidance: parsedFull?.guidance,
+    cardSha256: parsedFull?.cardSha256,
   };
 }
 
@@ -484,52 +953,176 @@ export default function AgentReportView({
   const [expandedPillar, setExpandedPillar] = useState<PillarKey | null>("protocol");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [badgeImgError, setBadgeImgError] = useState(false);
+  const [liveAgent, setLiveAgent] = useState<A2AAgentRecord>(agent);
   const [liveRuns, setLiveRuns] = useState<AgentD1RunItem[]>([]);
 
-  const compareIds = peerSlugs[0] ? `${agent.slug},${peerSlugs[0]}` : agent.slug;
+  const compareIds = peerSlugs[0] ? `${liveAgent.slug},${peerSlugs[0]}` : liveAgent.slug;
   const compareHref = localizePath(locale, `/compare?ids=${encodeURIComponent(compareIds)}`);
   const liveBenchmarkHref = localizePath(
     locale,
-    `/inspector?url=${encodeURIComponent(agent.cardUrl)}&mode=benchmark`
+    `/inspector?url=${encodeURIComponent(liveAgent.cardUrl)}&mode=benchmark`
   );
   const leaderboardHref = localizePath(locale, "/");
-  const badgeMarkdown = `[![A2ABench Score](${SITE_URL}/badge/${agent.slug}.svg)](${SITE_URL}/${locale}/agents/${agent.slug})`;
+  const badgeMarkdown = `[![A2ABench Score](${SITE_URL}/badge/${liveAgent.slug}.svg)](${SITE_URL}/${locale}/agents/${liveAgent.slug})`;
 
-  // Dynamically fetch persisted live benchmark runs from D1 for this agent
+  // Dynamically hydrate D1-overlaid agent telemetry + persisted live benchmark runs
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      try {
-        const res = await fetch(
-          `/api/v1/benchmark/runs?slug=${encodeURIComponent(agent.slug)}&limit=5`,
-          { headers: { Accept: "application/json" } }
-        );
-        const ct = res.headers.get("content-type") ?? "";
-        if (!res.ok || !ct.includes("application/json")) return;
-        const payload = (await res.json()) as unknown;
-        let rawList: unknown[] = [];
-        if (Array.isArray(payload)) {
-          rawList = payload;
-        } else if (payload && typeof payload === "object") {
-          const obj = payload as Record<string, unknown>;
-          if (Array.isArray(obj.runs)) rawList = obj.runs;
-          else if (Array.isArray(obj.results)) rawList = obj.results;
-          else if (Array.isArray(obj.items)) rawList = obj.items;
+      const [runsResult, agentResult] = await Promise.allSettled([
+        fetch(`/api/v1/benchmark/runs?slug=${encodeURIComponent(agent.slug)}&limit=5`, {
+          headers: { Accept: "application/json" },
+        }),
+        fetch(`/api/v1/agents/${encodeURIComponent(agent.slug)}.json`, {
+          headers: { Accept: "application/json" },
+        }),
+      ]);
+
+      if (cancelled) return;
+
+      if (runsResult.status === "fulfilled") {
+        try {
+          const res = runsResult.value;
+          const ct = res.headers.get("content-type") ?? "";
+          if (res.ok && ct.includes("application/json")) {
+            const payload = (await res.json()) as unknown;
+            let rawList: unknown[] = [];
+            if (Array.isArray(payload)) {
+              rawList = payload;
+            } else if (payload && typeof payload === "object") {
+              const obj = payload as Record<string, unknown>;
+              if (Array.isArray(obj.runs)) rawList = obj.runs;
+              else if (Array.isArray(obj.results)) rawList = obj.results;
+              else if (Array.isArray(obj.items)) rawList = obj.items;
+            }
+            const normalized = rawList
+              .map(normalizeAgentD1Run)
+              .filter((item): item is AgentD1RunItem => item !== null);
+            if (!cancelled) {
+              setLiveRuns(normalized);
+            }
+          }
+        } catch {
+          // Gracefully ignore when running static preview without D1/Worker API
         }
-        const normalized = rawList
-          .map(normalizeAgentD1Run)
-          .filter((item): item is AgentD1RunItem => item !== null);
-        if (!cancelled) {
-          setLiveRuns(normalized);
+      }
+
+      if (agentResult.status === "fulfilled") {
+        try {
+          const res = agentResult.value;
+          const ct = res.headers.get("content-type") ?? "";
+          if (res.ok && ct.includes("application/json")) {
+            const payload = (await res.json()) as { agent?: A2AAgentRecord };
+            if (!cancelled && payload.agent && payload.agent.slug === agent.slug) {
+              setLiveAgent(payload.agent);
+            }
+          }
+        } catch {
+          // Gracefully keep SSR agent prop
         }
-      } catch {
-        // Gracefully ignore when running static preview without D1/Worker API
       }
     })();
     return () => {
       cancelled = true;
     };
   }, [agent.slug]);
+
+  const auditMatrix = useMemo(() => {
+    const latestRun = liveRuns[0];
+    const conn = liveAgent.connectivity ?? latestRun?.connectivity;
+    const rel = liveAgent.reliability ?? latestRun?.reliability;
+
+    const status: ConnectivityStatus =
+      conn?.status ??
+      (liveAgent.verificationTier === "L2" ? "online_executable" : "card_only_discovery");
+    const cardHttpStatus = conn?.cardHttpStatus ?? 200;
+    const tlsValid = conn?.tlsValid ?? liveAgent.cardUrl.startsWith("https://");
+    const redirectHops = conn?.redirectHops ?? 0;
+    const rpcReachable =
+      conn?.rpcReachable ??
+      (status === "online_executable" ||
+        status === "online_auth_gated" ||
+        status === "online_x402_gated");
+    const rpcHttpStatus =
+      conn?.rpcHttpStatus ??
+      (status === "online_executable"
+        ? 200
+        : status === "online_x402_gated"
+          ? 402
+          : status === "online_auth_gated"
+            ? 401
+            : 0);
+    const protocolBinding: ProtocolBindingType =
+      conn?.protocolBinding ??
+      (status === "card_only_discovery"
+        ? "DISCOVERY_ONLY"
+        : liveAgent.transports.some((t) => /http\+json/i.test(t))
+          ? "HTTP+JSON"
+          : "JSONRPC");
+    const negotiatedProtocolVersion =
+      (conn?.negotiatedProtocolVersion && conn.negotiatedProtocolVersion !== "unknown"
+        ? conn.negotiatedProtocolVersion
+        : liveAgent.protocolVersion) || "0.3.0";
+    const negotiatedMethod =
+      conn?.negotiatedMethod ??
+      (protocolBinding === "DISCOVERY_ONLY"
+        ? null
+        : protocolBinding === "HTTP+JSON"
+          ? "HTTP+JSON message:send"
+          : negotiatedProtocolVersion.startsWith("1.")
+            ? "SendMessage"
+            : "message/send");
+    const corsState: "allowed" | "restricted" | "pending" =
+      conn !== undefined ? (conn.corsAllowed ? "allowed" : "restricted") : "pending";
+
+    const reliabilityPct =
+      rel?.uptime30dPct ??
+      (rel?.successRatePct && rel.successRatePct > 0 ? rel.successRatePct : liveAgent.uptime30d);
+    const roundsPassed = rel?.roundsPassed ?? null;
+    const roundsTotal = rel?.roundsTotal ?? null;
+    const jitterMs = rel?.jitterMs ?? Math.max(0, Math.round(liveAgent.p95Ms - liveAgent.p50Ms));
+    const coldStartPenaltyMs = rel?.coldStartPenaltyMs ?? null;
+    const weeklyChecksCount =
+      rel?.weeklyChecksCount ?? Math.max(liveRuns.length, liveAgent.history30d.length, 1);
+    const schemaDriftDetected = Boolean(rel?.schemaDriftDetected);
+    const lastCheckedAt = rel?.lastCheckedAt || liveAgent.lastProbedAt;
+    const cardSha256 =
+      liveAgent.cardSha256 || conn?.cardSha256 || latestRun?.cardSha256 || "";
+
+    const guidance: AgentDecisionGuidance =
+      liveAgent.guidance ??
+      latestRun?.guidance ??
+      synthesizeGuidanceFallback({
+        agent: liveAgent,
+        status,
+        protocolVersion: negotiatedProtocolVersion,
+        binding: protocolBinding,
+        reliabilityPct,
+      });
+
+    return {
+      status,
+      cardHttpStatus,
+      tlsValid,
+      redirectHops,
+      rpcReachable,
+      rpcHttpStatus,
+      protocolBinding,
+      negotiatedProtocolVersion,
+      negotiatedMethod,
+      corsState,
+      reliabilityPct,
+      roundsPassed,
+      roundsTotal,
+      jitterMs,
+      coldStartPenaltyMs,
+      weeklyChecksCount,
+      schemaDriftDetected,
+      lastCheckedAt,
+      cardSha256,
+      guidance,
+    };
+  }, [liveAgent, liveRuns]);
 
   const copyText = async (key: string, text: string) => {
     try {
@@ -1058,6 +1651,379 @@ export default function AgentReportView({
                 {agent.scores.payment}
                 <span className="font-extralight">/100</span>
               </span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 2.4 Connectivity, Reliability & Weekly Audit Matrix */}
+      <section
+        aria-label={extra.matrixTitle}
+        className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-6"
+      >
+        {/* Header Row */}
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                {extra.matrixTitle}
+              </h2>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium leading-none ${getConnectivityStatusStyle(auditMatrix.status).pill}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${getConnectivityStatusStyle(auditMatrix.status).dot}`}
+                />
+                <span>{getConnectivityStatusLabel(auditMatrix.status, extra)}</span>
+              </span>
+            </div>
+            <p className="text-[13.5px] leading-[1.65] text-[var(--text-secondary)]">
+              {extra.matrixSubtitle}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[12px] font-normal text-[var(--text-secondary)]">
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] shrink-0"
+              />
+              <span>{extra.scheduleBadge}</span>
+            </span>
+            <a
+              href="/audits/weekly.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px]"
+            >
+              <span>{extra.weeklyAuditMd}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+            </a>
+          </div>
+        </div>
+
+        {/* 2-Column Telemetry Matrix: Connectivity & Reliability */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Group A: Endpoint Connectivity & Wire Negotiation */}
+          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-4">
+            <h3 className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[var(--text-secondary)]">
+              {extra.connectivityGroup}
+            </h3>
+
+            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 text-start">
+              {/* Card HTTP Status & TLS */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.cardHttpTls}
+                </dt>
+                <dd className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)]">
+                  <span dir="ltr" className="font-mono num-tabular ltr-isolate">
+                    HTTP {auditMatrix.cardHttpStatus}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11.5px] font-normal text-[var(--text-secondary)]">
+                    <span
+                      aria-hidden="true"
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        auditMatrix.tlsValid ? "bg-[var(--pass-dot)]" : "bg-[var(--warn-fg)]"
+                      }`}
+                    />
+                    <span>{auditMatrix.tlsValid ? extra.tlsValid : extra.tlsInvalid}</span>
+                  </span>
+                </dd>
+              </div>
+
+              {/* Redirect Hops */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.redirectHops}
+                </dt>
+                <dd className="text-[13.5px] font-medium text-[var(--text-primary)]">
+                  <span dir="ltr" className="num-tabular ltr-isolate">
+                    {auditMatrix.redirectHops}
+                  </span>
+                </dd>
+              </div>
+
+              {/* RPC Reachability */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.rpcReachability}
+                </dt>
+                <dd className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)]">
+                  <span
+                    aria-hidden="true"
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      auditMatrix.rpcReachable
+                        ? "bg-[var(--pass-dot)]"
+                        : "bg-[var(--text-tertiary)]"
+                    }`}
+                  />
+                  <span>
+                    {auditMatrix.rpcReachable ? extra.rpcReachable : extra.rpcNotExposed}
+                  </span>
+                  {auditMatrix.rpcHttpStatus > 0 && (
+                    <span
+                      dir="ltr"
+                      className="font-mono text-[11.5px] font-normal text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                    >
+                      ({auditMatrix.rpcHttpStatus})
+                    </span>
+                  )}
+                </dd>
+              </div>
+
+              {/* Protocol Binding */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.protocolBinding}
+                </dt>
+                <dd>
+                  <span
+                    dir="ltr"
+                    className="inline-block font-mono text-[12.5px] font-medium text-[var(--text-primary)] ltr-isolate"
+                  >
+                    {auditMatrix.protocolBinding}
+                  </span>
+                </dd>
+              </div>
+
+              {/* Negotiated A2A Version & Method */}
+              <div className="space-y-1 sm:col-span-2">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.negotiatedProtocol}
+                </dt>
+                <dd className="text-[12.5px] font-mono text-[var(--text-primary)] truncate">
+                  <span dir="ltr" className="ltr-isolate">
+                    A2A v{auditMatrix.negotiatedProtocolVersion.replace(/^v/i, "")}
+                    {auditMatrix.negotiatedMethod ? ` · ${auditMatrix.negotiatedMethod}` : " · —"}
+                  </span>
+                </dd>
+              </div>
+
+              {/* CORS Support */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.corsSupport}
+                </dt>
+                <dd className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--text-primary)]">
+                  {auditMatrix.corsState === "allowed" ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)]"
+                      />
+                      <span>{extra.corsAllowed}</span>
+                    </>
+                  ) : auditMatrix.corsState === "restricted" ? (
+                    <span className="font-normal text-[var(--text-secondary)]">
+                      {extra.corsRestricted}
+                    </span>
+                  ) : (
+                    <span className="font-normal text-[var(--text-tertiary)]">
+                      {extra.corsPending}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Group B: Reliability, Stability & Schema Integrity */}
+          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-4">
+            <h3 className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[var(--text-secondary)]">
+              {extra.reliabilityGroup}
+            </h3>
+
+            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 text-start">
+              {/* 30d / Rolling Reliability */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.rollingReliability}
+                </dt>
+                <dd className="flex items-baseline gap-1.5">
+                  <span
+                    dir="ltr"
+                    className="text-[14px] font-semibold text-[var(--text-primary)] num-tabular ltr-isolate"
+                  >
+                    {auditMatrix.reliabilityPct.toFixed(2)}%
+                  </span>
+                  {auditMatrix.roundsPassed !== null && auditMatrix.roundsTotal !== null && (
+                    <span
+                      dir="ltr"
+                      className="text-[11.5px] font-normal text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                    >
+                      ({auditMatrix.roundsPassed}/{auditMatrix.roundsTotal})
+                    </span>
+                  )}
+                </dd>
+              </div>
+
+              {/* Latency Jitter */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.jitterLabel}
+                </dt>
+                <dd>
+                  <span
+                    dir="ltr"
+                    className="text-[13.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate"
+                  >
+                    {auditMatrix.jitterMs} ms
+                  </span>
+                </dd>
+              </div>
+
+              {/* Cold-Start Penalty */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.coldStartPenalty}
+                </dt>
+                <dd>
+                  <span
+                    dir="ltr"
+                    className="text-[13.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate"
+                  >
+                    {auditMatrix.coldStartPenaltyMs !== null
+                      ? auditMatrix.coldStartPenaltyMs > 0
+                        ? `+${auditMatrix.coldStartPenaltyMs} ms`
+                        : "0 ms"
+                      : "—"}
+                  </span>
+                </dd>
+              </div>
+
+              {/* Weekly Audit Check Count */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.weeklyChecks}
+                </dt>
+                <dd className="flex flex-col gap-0.5">
+                  <span
+                    dir="ltr"
+                    className="text-[13.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate"
+                  >
+                    {auditMatrix.weeklyChecksCount}
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="text-[11px] font-mono text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                  >
+                    {formatUtcTimestamp(auditMatrix.lastCheckedAt)}
+                  </span>
+                </dd>
+              </div>
+
+              {/* Schema Drift Detection */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.schemaDriftLabel}
+                </dt>
+                <dd>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[12px] font-medium leading-none ${
+                      auditMatrix.schemaDriftDetected
+                        ? "bg-[var(--warn-bg)] text-[var(--warn-fg)]"
+                        : "bg-[var(--pass-bg)] text-[var(--pass-fg)]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        auditMatrix.schemaDriftDetected
+                          ? "bg-[var(--warn-fg)]"
+                          : "bg-[var(--pass-dot)]"
+                      }`}
+                    />
+                    <span>
+                      {auditMatrix.schemaDriftDetected
+                        ? extra.schemaDriftDetected
+                        : extra.schemaStable}
+                    </span>
+                  </span>
+                </dd>
+              </div>
+
+              {/* SHA-256 Card Fingerprint */}
+              <div className="space-y-1">
+                <dt className="text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                  {extra.cardFingerprint}
+                </dt>
+                <dd className="flex items-center gap-1.5 min-w-0">
+                  {auditMatrix.cardSha256 ? (
+                    <>
+                      <code
+                        dir="ltr"
+                        title={auditMatrix.cardSha256}
+                        className="font-mono text-[12px] text-[var(--text-primary)] truncate ltr-isolate"
+                      >
+                        {formatTruncatedSha256(auditMatrix.cardSha256)}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => copyText("cardSha256", auditMatrix.cardSha256)}
+                        aria-label={extra.copyHash}
+                        title={extra.copyHash}
+                        className="shrink-0 p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                      >
+                        {copiedKey === "cardSha256" ? (
+                          <Check className="w-3 h-3 text-[var(--pass-fg)]" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-[12px] font-normal text-[var(--text-tertiary)]">
+                      {extra.fingerprintPending}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        {/* Two Crisp Callout Boxes: Human Decision Summary & AI Router Advice */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-semibold text-[var(--text-primary)]">
+                {extra.humanDecisionTitle}
+              </span>
+              <span
+                dir="ltr"
+                className="font-mono text-[11px] font-normal text-[var(--text-tertiary)] ltr-isolate"
+              >
+                {auditMatrix.guidance.suitability}
+              </span>
+            </div>
+            <p className="text-[13.5px] leading-[1.68] font-normal text-[var(--text-body)]">
+              {auditMatrix.guidance.humanSummary}
+            </p>
+          </div>
+
+          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] border-s-[3px] border-s-[var(--brand-yellow)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-primary)]">
+                <Terminal className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                <span>{extra.aiRouterAdviceTitle}</span>
+              </span>
+              <a
+                href="/api/v1/audits/weekly"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <span>{extra.weeklyAuditJson}</span>
+                <ArrowUpRight className="w-3 h-3" />
+              </a>
+            </div>
+            <p
+              dir="ltr"
+              className="ltr-isolate font-mono text-[12.5px] leading-[1.68] font-normal text-[var(--text-body)]"
+            >
+              {auditMatrix.guidance.aiRouterAdvice}
             </p>
           </div>
         </div>

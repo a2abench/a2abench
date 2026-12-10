@@ -1,0 +1,44 @@
+name: A2ABench Weekly Live Connectivity & Reliability Audit
+
+on:
+  schedule:
+    # Runs every Monday at 03:00 UTC (1 hour after Cloudflare Edge Cron weekly sweep)
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  weekly-live-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout A2ABench
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Open-Source 6-Stage Weekly Audit Across Indexed Agents
+        run: |
+          node --experimental-strip-types scripts/run-weekly-audit-cli.ts --rounds 2 --out weekly-audit-report.json --md weekly-audit-report.md
+
+      - name: Append Summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f weekly-audit-report.md ]; then
+            cat weekly-audit-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Weekly Audit Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a2abench-weekly-audit-${{ github.run_id }}
+          path: |
+            weekly-audit-report.json
+            weekly-audit-report.md
+          retention-days: 90
