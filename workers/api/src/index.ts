@@ -23,6 +23,7 @@ import { createA2ARoutes } from "./routes/a2a";
 import { adminRoutes } from "./routes/admin";
 import { agentMdRoutes, createMarkdownResponse, selectAgentsForCompare } from "./routes/agent-md";
 import { createAuditRoutes } from "./routes/audits";
+import { createAuthVotesRouter } from "./routes/auth-votes";
 import { badgeRoutes } from "./routes/badge";
 import { createBenchmarkRoutes, createEdgeFetcher, type SelfDispatchFn } from "./routes/benchmark";
 import { executeWeeklyAuditSweep } from "./lib/weekly-audit";
@@ -220,12 +221,14 @@ const selfDispatch: SelfDispatchFn = (request, env, ctx) => app.fetch(request, e
 const a2aRoutes = createA2ARoutes(() => selfDispatch);
 const benchmarkRoutes = createBenchmarkRoutes(() => selfDispatch);
 const auditRoutes = createAuditRoutes(() => selfDispatch);
+const authVotesRoutes = createAuthVotesRouter();
 
 // Mount structured edge route groups
 app.route("/", metaRoutes);
 app.route("/", agentMdRoutes);
 app.route("/", a2aRoutes);
 app.route("/", badgeRoutes);
+app.route("/api/v1", authVotesRoutes);
 app.route("/", v1Routes);
 app.route("/", benchmarkRoutes);
 app.route("/", proX402Routes);

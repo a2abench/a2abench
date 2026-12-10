@@ -185,10 +185,16 @@ function createLiveTestEnv(withDb: boolean = true) {
 
   const env: WorkerEnv = {
     DB: withDb ? createLiveMockD1(dbState) : (undefined as unknown as D1Database),
+    EMAIL: {
+      send: async () => ({ messageId: "mock_msg_id" }),
+    } as unknown as SendEmail,
     ASSETS: {
       fetch: async () => new Response("Not Found", { status: 404 }),
     } as unknown as Fetcher,
     SITE_URL: "https://a2abench.com",
+    EMAIL_FROM: "noreply@a2abench.com",
+    TURNSTILE_SITE_KEY: "0x4AAAAAAGpSceqG5D1ZwEU1",
+    TURNSTILE_HOSTNAMES: "a2abench.com,www.a2abench.com",
     X402_MODE: "sandbox",
     X402_NETWORK: "eip155:8453",
     X402_ASSET: "USDC",
@@ -538,7 +544,7 @@ describe("End-to-End 6-Stage Live Benchmark Runner against app.fetch (https://a2
     const result = await runLiveA2ABenchmark({
       targetUrl: "https://a2abench.com",
       prompt: "Recommend best finance x402 agents",
-      expectedKeywords: ["assetfare", "finance"],
+      expectedKeywords: ["algovoi", "finance"],
       rounds: 4,
       testStreaming: true,
       allowLocalhost: false,
@@ -633,7 +639,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
         body: JSON.stringify({
           url: "https://a2abench.com",
           prompt: "Recommend best finance x402 agents",
-          expectedKeywords: ["assetfare", "finance"],
+          expectedKeywords: ["algovoi", "finance"],
           rounds: 3,
           testStreaming: true,
           authHeader: "Bearer secret-ephemeral-token-never-persisted",

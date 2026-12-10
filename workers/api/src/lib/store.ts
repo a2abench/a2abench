@@ -5,7 +5,13 @@ import reportsSeedJson from "../../../../data/reports.seed.json";
 import { computePercentile } from "../../../../packages/core/src/a2a-bench-runner";
 import { inspectAgentCardObject } from "../../../../packages/core/src/a2a-validator";
 import { SITE_URL } from "../../../../packages/core/src/attribution";
-import { computeCompositeScore, scoreToGrade, sortAgents } from "../../../../packages/core/src/scoring";
+import {
+  computeCompositeScore,
+  isSelfHostedAgent,
+  latencyToScore,
+  scoreToGrade,
+  sortAgents,
+} from "../../../../packages/core/src/scoring";
 import { readBodyWithByteLimit, resolveSafeCardTargets } from "../../../../packages/core/src/ssrf-guard";
 import type {
   A2AAgentRecord,
@@ -31,6 +37,7 @@ import type { VerifiedPaymentReceipt, X402RuntimeConfig } from "../../../../pack
  */
 export type WorkerEnv = Env & {
   ADMIN_TOKEN?: string;
+  AUTH_HMAC_SECRET?: string;
   TURNSTILE_SECRET_KEY?: string;
   X402_FACILITATOR_API_KEY?: string;
 };
@@ -246,7 +253,10 @@ function normalizeTimestampIso(raw: string | null | undefined): string {
 export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentRecord[]> {
   const bySlug = new Map<string, A2AAgentRecord>();
   for (const agent of SEED_AGENTS) {
-    bySlug.set(agent.slug, agent);
+    bySlug.set(agent.slug, {
+      ...agent,
+      selfHosted: isSelfHostedAgent(agent) || undefined,
+    });
   }
 
   if (env?.DB) {
@@ -317,9 +327,12 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
           if (p50Samples.length === 0 && p95Samples.length === 0) continue;
 
           const measuredP50 = Math.round(computePercentile(p50Samples, 50) || existing.p50Ms);
+          // Across multiple historical runs (each already recording its own intra-run P95),
+          // use P75 for >=4 runs to prevent a single transient cold-start spike from pinning
+          // steady-state latency indefinitely, while still faithfully surfacing sustained tail latency.
           const measuredP95 = Math.max(
             measuredP50,
-            Math.round(computePercentile(p95Samples, 95) || measuredP50)
+            Math.round(computePercentile(p95Samples, runs.length >= 4 ? 75 : 95) || measuredP50)
           );
           const measuredP99 = Math.max(
             measuredP95,
@@ -332,13 +345,30 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
             runs.length >= 3
               ? Math.round(avgSuccess * 100) / 100
               : Math.round((existing.uptime30d * 0.5 + avgSuccess * 0.5) * 100) / 100;
+          const clampedUptime = Math.min(100, Math.max(0, blendedUptime));
+
+          // Always recompute latency score, composite score, and grade with fair tail-latency caps
+          // so reported latency and composite grade can never contradict each other.
+          const updatedScores = {
+            ...existing.scores,
+            latency: latencyToScore(measuredP95),
+            reliability: Math.round(clampedUptime * 10) / 10,
+          };
+          const updatedComposite = computeCompositeScore(updatedScores);
+          const updatedGrade = scoreToGrade(updatedComposite, {
+            p95Ms: measuredP95,
+            uptime30d: clampedUptime,
+          });
 
           bySlug.set(slug, {
             ...existing,
+            scores: updatedScores,
+            compositeScore: updatedComposite,
+            grade: updatedGrade,
             p50Ms: measuredP50,
             p95Ms: measuredP95,
             p99Ms: measuredP99,
-            uptime30d: Math.min(100, Math.max(0, blendedUptime)),
+            uptime30d: clampedUptime,
             lastProbedAt: normalizeTimestampIso(runs[0].created_at),
             dataSource: "automated_probe",
             reliability: {
@@ -350,7 +380,7 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
                 coldStartPenaltyMs: 0,
                 lastCheckedAt: normalizeTimestampIso(runs[0].created_at),
               }),
-              uptime30dPct: Math.min(100, Math.max(0, blendedUptime)),
+              uptime30dPct: clampedUptime,
               weeklyChecksCount: runs.length,
               lastCheckedAt: normalizeTimestampIso(runs[0].created_at),
             },
@@ -455,6 +485,27 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
       }
     } catch {
       // Non-fatal before Migration 0003 is applied
+    }
+
+    // Overlay informational verified community vote counts (STRICTLY separate from compositeScore!)
+    try {
+      const votesRes = await env.DB.prepare(
+        `SELECT agent_slug, COUNT(*) AS vote_count
+         FROM agent_votes
+         WHERE status = 'active' AND vote_value > 0
+         GROUP BY agent_slug`
+      ).all<{ agent_slug: string; vote_count: number }>();
+
+      for (const row of votesRes.results ?? []) {
+        const existing = bySlug.get(row.agent_slug);
+        if (!existing) continue;
+        bySlug.set(row.agent_slug, {
+          ...existing,
+          verifiedVotes: Number(row.vote_count) || 0,
+        });
+      }
+    } catch {
+      // Non-fatal before Migration 0004 is applied
     }
   }
 

@@ -27,26 +27,68 @@ export function computeCompositeScore(scores: RubricScores): number {
   return Math.round(weighted * 10) / 10;
 }
 
-export function scoreToGrade(score: number): Grade {
+const GRADE_ORDER: readonly Grade[] = ["A+", "A", "B+", "B", "C", "D", "F"] as const;
+
+function capGrade(grade: Grade, maxAllowed: Grade): Grade {
+  const curIdx = GRADE_ORDER.indexOf(grade);
+  const maxIdx = GRADE_ORDER.indexOf(maxAllowed);
+  if (curIdx === -1 || maxIdx === -1) return grade;
+  return curIdx < maxIdx ? maxAllowed : grade;
+}
+
+export function isSelfHostedAgent(
+  agent: Pick<A2AAgentRecord, "slug" | "cardUrl" | "selfHosted">
+): boolean {
+  if (agent.selfHosted === true) return true;
+  if (agent.slug === "a2abench-live-evaluator") return true;
+  const lowerUrl = (agent.cardUrl || "").toLowerCase();
+  return lowerUrl.startsWith("https://a2abench.com/") || lowerUrl.startsWith("https://www.a2abench.com/");
+}
+
+export function scoreToGrade(
+  score: number,
+  constraints?: { p95Ms?: number; uptime30d?: number }
+): Grade {
   const s = clampScore(score);
-  if (s >= 94) return "A+";
-  if (s >= 89) return "A";
-  if (s >= 84) return "B+";
-  if (s >= 77) return "B";
-  if (s >= 68) return "C";
-  if (s >= 55) return "D";
-  return "F";
+  let grade: Grade;
+  if (s >= 94) grade = "A+";
+  else if (s >= 89) grade = "A";
+  else if (s >= 84) grade = "B+";
+  else if (s >= 77) grade = "B";
+  else if (s >= 68) grade = "C";
+  else if (s >= 55) grade = "D";
+  else grade = "F";
+
+  if (constraints) {
+    if (typeof constraints.p95Ms === "number" && Number.isFinite(constraints.p95Ms)) {
+      if (constraints.p95Ms > 1500) {
+        grade = capGrade(grade, "B+");
+      } else if (constraints.p95Ms > 1000) {
+        grade = capGrade(grade, "A");
+      }
+    }
+    if (typeof constraints.uptime30d === "number" && Number.isFinite(constraints.uptime30d)) {
+      if (constraints.uptime30d < 85) {
+        grade = capGrade(grade, "C");
+      } else if (constraints.uptime30d < 95) {
+        grade = capGrade(grade, "B+");
+      }
+    }
+  }
+
+  return grade;
 }
 
 export function latencyToScore(p95Ms: number): number {
   if (!Number.isFinite(p95Ms) || p95Ms <= 0) return 0;
-  if (p95Ms <= 250) return 99;
-  if (p95Ms <= 400) return 94;
-  if (p95Ms <= 650) return 87;
-  if (p95Ms <= 1000) return 79;
-  if (p95Ms <= 1600) return 70;
-  if (p95Ms <= 2500) return 58;
-  return 42;
+  if (p95Ms <= 200) return 99;
+  if (p95Ms <= 350) return 93;
+  if (p95Ms <= 550) return 85;
+  if (p95Ms <= 800) return 76;
+  if (p95Ms <= 1100) return 64;
+  if (p95Ms <= 1500) return 50;
+  if (p95Ms <= 2200) return 36;
+  return 22;
 }
 
 export function sortAgents(
@@ -95,6 +137,7 @@ export function recommendAgents(
     requireX402?: boolean;
     requireAP2?: boolean;
     requireStreaming?: boolean;
+    includeSelfHosted?: boolean;
     limit?: number;
   }
 ): Array<{ agent: A2AAgentRecord; matchScore: number; reasons: string[] }> {
@@ -104,6 +147,9 @@ export function recommendAgents(
 
   const scored = agents
     .filter((agent) => {
+      if (!criteria.includeSelfHosted && isSelfHostedAgent(agent)) {
+        return false;
+      }
       if (categoryQuery && categoryQuery !== "all" && agent.category !== categoryQuery) {
         return false;
       }

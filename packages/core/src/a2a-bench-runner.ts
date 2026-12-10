@@ -1687,7 +1687,11 @@ export async function runLiveA2ABenchmark(
   };
 
   const overallScore = computeCompositeScore(rubricScores);
-  const grade = scoreToGrade(overallScore);
+  const effectiveP95 = p95Ms || discoveryTtfbMs;
+  const grade = scoreToGrade(overallScore, {
+    p95Ms: effectiveP95 > 0 ? effectiveP95 : undefined,
+    uptime30d: successRatePct,
+  });
   const recommendedTier =
     taskExecuted && nonEmptyOutput && successRatePct >= 80
       ? "L2"

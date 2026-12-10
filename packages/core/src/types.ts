@@ -178,6 +178,8 @@ export interface A2AAgentRecord {
   reliability?: ReliabilityTelemetry;
   guidance?: AgentDecisionGuidance;
   cardSha256?: string;
+  selfHosted?: boolean;
+  verifiedVotes?: number;
 }
 
 export interface InspectionCheck {

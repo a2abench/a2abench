@@ -6,11 +6,14 @@ import {
   ArrowUpDown,
   ArrowUpRight,
   Check,
+  ChevronUp,
+  LogOut,
   RotateCcw,
   Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import EmailOtpAuthModal, { type VerifiedAuthUser } from "./EmailOtpAuthModal";
 import type { LocaleCode, Messages } from "../i18n/locales";
 import { localizePath } from "../i18n/locales";
 import type {
@@ -80,6 +83,11 @@ interface ExtraLabels {
   removeFromCompare: string;
   loadMore: string;
   showAll: string;
+  colVotes: string;
+  votesTooltip: string;
+  selfHostedBadge: string;
+  selfHostedTooltip: string;
+  signOut: string;
 }
 
 const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
@@ -110,6 +118,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "Remove from compare",
     loadMore: "Load more",
     showAll: "Show all",
+    colVotes: "Votes",
+    votesTooltip: "Verified-email community votes (separate from technical Bench Score)",
+    selfHostedBadge: "Self-Hosted",
+    selfHostedTooltip: "A2ABench self-hosted reference endpoint · Excluded from Top recommendations",
+    signOut: "Sign out",
   },
   de: {
     allShort: "Alle",
@@ -138,6 +151,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "Aus Vergleich entfernen",
     loadMore: "Mehr laden",
     showAll: "Alle anzeigen",
+    colVotes: "Stimmen",
+    votesTooltip: "Verifizierte E-Mail-Stimmen (getrennt vom technischen Bench-Score)",
+    selfHostedBadge: "Self-Hosted",
+    selfHostedTooltip: "A2ABench Referenz-Endpunkt · Von Top-Empfehlungen ausgeschlossen",
+    signOut: "Abmelden",
   },
   fr: {
     allShort: "Tous",
@@ -166,6 +184,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "Retirer de la comparaison",
     loadMore: "Afficher plus",
     showAll: "Tout afficher",
+    colVotes: "Votes",
+    votesTooltip: "Votes vérifiés par e-mail (séparés du Bench Score technique)",
+    selfHostedBadge: "Auto-hébergé",
+    selfHostedTooltip: "Point de référence A2ABench · Exclu des recommandations Top",
+    signOut: "Déconnexion",
   },
   ja: {
     allShort: "すべて",
@@ -194,6 +217,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "比較から削除",
     loadMore: "さらに表示",
     showAll: "すべて表示",
+    colVotes: "推薦",
+    votesTooltip: "メール認証済み投票（技術スコアとは完全分離）",
+    selfHostedBadge: "自前運用",
+    selfHostedTooltip: "A2ABench 参照エンドポイント（Top 推薦から除外）",
+    signOut: "ログアウト",
   },
   ko: {
     allShort: "전체",
@@ -222,6 +250,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "비교에서 제거",
     loadMore: "더 보기",
     showAll: "전체 보기",
+    colVotes: "추천",
+    votesTooltip: "이메일 인증 커뮤니티 투표(기술 점수와 완전 분리)",
+    selfHostedBadge: "자체 호스팅",
+    selfHostedTooltip: "A2ABench 기준 엔드포인트 · Top 추천에서 제외",
+    signOut: "로그아웃",
   },
   zh: {
     allShort: "全部",
@@ -250,6 +283,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "移出对比",
     loadMore: "显示更多",
     showAll: "查看全部",
+    colVotes: "推荐",
+    votesTooltip: "已验证邮箱的社区投票（独立统计，不计入客观技术分）",
+    selfHostedBadge: "本站自营",
+    selfHostedTooltip: "A2ABench 自营参考端点 · 不参与 Top 推荐",
+    signOut: "退出",
   },
   pt: {
     allShort: "Todos",
@@ -278,6 +316,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "Remover da comparação",
     loadMore: "Carregar mais",
     showAll: "Mostrar todos",
+    colVotes: "Votos",
+    votesTooltip: "Votos verificados por e-mail (separados da nota técnica)",
+    selfHostedBadge: "Self-Hosted",
+    selfHostedTooltip: "Endpoint de referência A2ABench · Excluído das recomendações Top",
+    signOut: "Sair",
   },
   ar: {
     allShort: "الكل",
@@ -306,6 +349,11 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     removeFromCompare: "إزالة من المقارنة",
     loadMore: "عرض المزيد",
     showAll: "عرض الكل",
+    colVotes: "التصويت",
+    votesTooltip: "تصويت المجتمع عبر بريد موثق (منفصل عن الدرجة التقنية)",
+    selfHostedBadge: "مستضاف ذاتياً",
+    selfHostedTooltip: "نقطة مرجعية لـ A2ABench · مستبعدة من التوصيات العليا",
+    signOut: "خروج",
   },
 };
 
@@ -506,17 +554,32 @@ export function LeaderboardWorkbench({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+  const [authUser, setAuthUser] = useState<VerifiedAuthUser | null>(null);
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string>("");
+  const [voteCounts, setVoteCounts] = useState<Record<string, number>>({});
+  const [userVotes, setUserVotes] = useState<Set<string>>(new Set());
+  const [votingSlug, setVotingSlug] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [pendingVoteTarget, setPendingVoteTarget] = useState<{ slug: string; name: string } | null>(null);
 
   // Quiet client-side live hydration from Cloudflare Worker + D1 APIs
   useEffect(() => {
     let cancelled = false;
 
     const hydrateLive = async (): Promise<void> => {
-      const [leaderboardResult, auditResult] = await Promise.allSettled([
+      const [leaderboardResult, auditResult, authResult, votesResult] = await Promise.allSettled([
         fetch("/api/v1/leaderboard.json", {
           headers: { Accept: "application/json" },
         }),
         fetch("/api/v1/audits/weekly", {
+          headers: { Accept: "application/json" },
+        }),
+        fetch("/api/v1/auth/me", {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        }),
+        fetch("/api/v1/votes/summary", {
+          credentials: "same-origin",
           headers: { Accept: "application/json" },
         }),
       ]);
@@ -572,6 +635,50 @@ export function LeaderboardWorkbench({
           // Fallback gracefully to computed seed summary
         }
       }
+
+      if (authResult.status === "fulfilled") {
+        try {
+          const res = authResult.value;
+          if (res.ok && (res.headers.get("content-type") ?? "").includes("application/json")) {
+            const payload = (await res.json()) as {
+              authenticated?: boolean;
+              user?: VerifiedAuthUser | null;
+              turnstileSiteKey?: string;
+            };
+            if (!cancelled) {
+              if (payload.authenticated && payload.user) {
+                setAuthUser(payload.user);
+              }
+              if (payload.turnstileSiteKey) {
+                setTurnstileSiteKey(payload.turnstileSiteKey);
+              }
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      if (votesResult.status === "fulfilled") {
+        try {
+          const res = votesResult.value;
+          if (res.ok && (res.headers.get("content-type") ?? "").includes("application/json")) {
+            const payload = (await res.json()) as {
+              ok?: boolean;
+              counts?: Record<string, number>;
+              userVotes?: string[];
+            };
+            if (!cancelled && payload.ok) {
+              if (payload.counts) setVoteCounts(payload.counts);
+              if (Array.isArray(payload.userVotes)) {
+                setUserVotes(new Set(payload.userVotes));
+              }
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
     };
 
     void hydrateLive();
@@ -579,6 +686,63 @@ export function LeaderboardWorkbench({
       cancelled = true;
     };
   }, []);
+
+  const submitVoteToggle = async (slug: string, name: string, assumeAuthed = false): Promise<void> => {
+    if (!assumeAuthed && !authUser) {
+      setPendingVoteTarget({ slug, name });
+      setAuthModalOpen(true);
+      return;
+    }
+    if (votingSlug === slug) return;
+    setVotingSlug(slug);
+    try {
+      const res = await fetch(`/api/v1/agents/${encodeURIComponent(slug)}/vote`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (res.status === 401) {
+        setAuthUser(null);
+        setPendingVoteTarget({ slug, name });
+        setAuthModalOpen(true);
+        return;
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        voted?: boolean;
+        verifiedVotes?: number;
+      };
+      if (res.ok && data.ok) {
+        if (typeof data.verifiedVotes === "number") {
+          setVoteCounts((prev) => ({ ...prev, [slug]: data.verifiedVotes! }));
+        }
+        setUserVotes((prev) => {
+          const next = new Set(prev);
+          if (data.voted) next.add(slug);
+          else next.delete(slug);
+          return next;
+        });
+      }
+    } catch {
+      // non-fatal
+    } finally {
+      setVotingSlug(null);
+    }
+  };
+
+  const handleLogout = async (): Promise<void> => {
+    try {
+      await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+    } catch {
+      // ignore
+    }
+    setAuthUser(null);
+    setUserVotes(new Set());
+  };
 
   // Merge live audit items onto agents when individual connectivity fields are missing
   const effectiveAgents = useMemo(() => {
@@ -1308,20 +1472,38 @@ export function LeaderboardWorkbench({
           </a>
         </p>
 
-        {hasActiveFilters && (
-          <div className="flex items-center gap-3">
-            <span dir="ltr" className="ltr-isolate num-tabular">
-              {filteredAgents.length}/{effectiveAgents.length}
-            </span>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="cursor-pointer text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
-            >
-              {extra.resetShort}
-            </button>
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {authUser && (
+            <div className="flex items-center gap-2">
+              <span dir="ltr" className="ltr-isolate text-[12px] text-[var(--text-tertiary)]">
+                {authUser.emailMasked}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
+              >
+                <LogOut aria-hidden="true" className="h-3 w-3" />
+                <span>{extra.signOut}</span>
+              </button>
+            </div>
+          )}
+
+          {hasActiveFilters && (
+            <div className="flex items-center gap-3">
+              <span dir="ltr" className="ltr-isolate num-tabular">
+                {filteredAgents.length}/{effectiveAgents.length}
+              </span>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="cursor-pointer text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
+              >
+                {extra.resetShort}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Empty State */}
@@ -1376,12 +1558,19 @@ export function LeaderboardWorkbench({
                     <th
                       scope="col"
                       aria-sort={getAriaSort("uptime")}
-                      className="w-48 py-3 ps-4 pe-2 text-end font-medium"
+                      className="w-40 py-3 ps-4 pe-3 text-end font-medium"
                     >
                       {renderSortableHeader(
                         "uptime",
                         extra.colReliabilityProtocol
                       )}
+                    </th>
+                    <th
+                      scope="col"
+                      title={extra.votesTooltip}
+                      className="w-20 py-3 ps-3 pe-2 text-end font-medium"
+                    >
+                      {extra.colVotes}
                     </th>
                   </tr>
                 </thead>
@@ -1439,6 +1628,14 @@ export function LeaderboardWorkbench({
                                   status
                                 )}`}
                               />
+                              {agent.selfHosted && (
+                                <span
+                                  title={extra.selfHostedTooltip}
+                                  className="shrink-0 rounded-full border border-[var(--border-hairline)] px-1.5 py-0.5 text-[10.5px] font-normal leading-none text-[var(--text-tertiary)]"
+                                >
+                                  {extra.selfHostedBadge}
+                                </span>
+                              )}
                             </div>
 
                             <p className="truncate text-[12.5px] font-normal text-[var(--text-tertiary)]">
@@ -1488,7 +1685,7 @@ export function LeaderboardWorkbench({
                         </td>
 
                         {/* 5. Reliability / Protocol */}
-                        <td className="py-4 ps-4 pe-2 text-end align-middle whitespace-nowrap">
+                        <td className="py-4 ps-4 pe-3 text-end align-middle whitespace-nowrap">
                           <div className="inline-flex items-baseline justify-end gap-2.5">
                             {protocolTag && (
                               <span
@@ -1510,6 +1707,41 @@ export function LeaderboardWorkbench({
                               </span>
                             </span>
                           </div>
+                        </td>
+
+                        {/* 6. Verified Community Votes (Strictly separate from Bench Score) */}
+                        <td className="py-4 ps-3 pe-2 text-end align-middle whitespace-nowrap">
+                          {(() => {
+                            const hasVoted = userVotes.has(agent.slug);
+                            const count = voteCounts[agent.slug] ?? agent.verifiedVotes ?? 0;
+                            const busy = votingSlug === agent.slug;
+                            return (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                aria-pressed={hasVoted}
+                                title={extra.votesTooltip}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void submitVoteToggle(agent.slug, agent.name);
+                                }}
+                                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] transition-colors focus-visible:outline-none ${
+                                  hasVoted
+                                    ? "border-[var(--brand-yellow)] bg-[var(--brand-yellow)]/20 font-semibold text-[var(--text-primary)]"
+                                    : "border-[var(--border-hairline)] bg-transparent font-normal text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                                }`}
+                              >
+                                <ChevronUp
+                                  aria-hidden="true"
+                                  className={`h-3 w-3 ${hasVoted ? "text-[var(--text-primary)]" : "text-[var(--text-tertiary)]"}`}
+                                  strokeWidth={2.5}
+                                />
+                                <span dir="ltr" className="ltr-isolate num-tabular">
+                                  {count}
+                                </span>
+                              </button>
+                            );
+                          })()}
                         </td>
                       </tr>
                     );
@@ -1570,6 +1802,11 @@ export function LeaderboardWorkbench({
                             status
                           )}`}
                         />
+                        {agent.selfHosted && (
+                          <span className="shrink-0 rounded-full border border-[var(--border-hairline)] px-1.5 py-0.5 text-[10px] font-normal leading-none text-[var(--text-tertiary)]">
+                            {extra.selfHostedBadge}
+                          </span>
+                        )}
                       </div>
 
                       <span
@@ -1769,6 +2006,24 @@ export function LeaderboardWorkbench({
           </div>
         </div>
       )}
+      <EmailOtpAuthModal
+        open={authModalOpen}
+        locale={locale}
+        turnstileSiteKey={turnstileSiteKey}
+        pendingAgentName={pendingVoteTarget?.name ?? null}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingVoteTarget(null);
+        }}
+        onAuthenticated={(user) => {
+          setAuthUser(user);
+          const target = pendingVoteTarget;
+          setPendingVoteTarget(null);
+          if (target) {
+            void submitVoteToggle(target.slug, target.name, true);
+          }
+        }}
+      />
     </section>
   );
 }

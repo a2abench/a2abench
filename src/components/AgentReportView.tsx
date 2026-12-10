@@ -3,11 +3,13 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Check,
+  ChevronUp,
   Copy,
   ExternalLink,
   GitCompareArrows,
   Play,
 } from "lucide-react";
+import EmailOtpAuthModal, { type VerifiedAuthUser } from "./EmailOtpAuthModal";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import { RUBRIC_WEIGHTS } from "../../packages/core/src/scoring";
 import { SITE_URL } from "../../packages/core/src/attribution";
@@ -943,6 +945,22 @@ export default function AgentReportView({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [liveAgent, setLiveAgent] = useState<A2AAgentRecord>(agent);
   const [liveRuns, setLiveRuns] = useState<AgentD1RunItem[]>([]);
+  const [authUser, setAuthUser] = useState<VerifiedAuthUser | null>(null);
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string>("");
+  const [verifiedVotes, setVerifiedVotes] = useState<number>(agent.verifiedVotes ?? 0);
+  const [hasVoted, setHasVoted] = useState<boolean>(false);
+  const [voting, setVoting] = useState<boolean>(false);
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+
+  const isZh = locale === "zh";
+  const voteLabel = isZh ? "推荐" : "Upvote";
+  const voteHint = isZh
+    ? "社区邮箱认证投票（独立展示，不计入客观技术分）"
+    : "Verified-email community votes (separate from technical Bench Score)";
+  const selfHostedLabel = isZh ? "本站自营" : "Self-Hosted";
+  const selfHostedNote = isZh
+    ? "A2ABench 自营参考端点 · 与第三方按同一 6 维标准评测 · 不参与 Top 推荐"
+    : "A2ABench self-hosted reference endpoint · Same 6-pillar rubric · Excluded from Top recommendations";
 
   const compareIds = peerSlugs[0] ? `${liveAgent.slug},${peerSlugs[0]}` : liveAgent.slug;
   const compareHref = localizePath(locale, `/compare?ids=${encodeURIComponent(compareIds)}`);
@@ -952,18 +970,60 @@ export default function AgentReportView({
   );
   const leaderboardHref = localizePath(locale, "/");
 
-  // Dynamically hydrate D1-overlaid agent telemetry + persisted live benchmark runs
+  // Dynamically hydrate D1-overlaid agent telemetry, live runs, auth state & community votes
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const [runsResult, agentResult] = await Promise.allSettled([
+      const [runsResult, agentResult, authResult, votesResult] = await Promise.allSettled([
         fetch(`/api/v1/benchmark/runs?slug=${encodeURIComponent(agent.slug)}&limit=5`, {
           headers: { Accept: "application/json" },
         }),
         fetch(`/api/v1/agents/${encodeURIComponent(agent.slug)}.json`, {
           headers: { Accept: "application/json" },
         }),
+        fetch("/api/v1/auth/me", {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        }),
+        fetch("/api/v1/votes/summary", {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        }),
       ]);
+
+      if (!cancelled && authResult.status === "fulfilled" && authResult.value.ok) {
+        try {
+          const authData = (await authResult.value.json()) as {
+            authenticated?: boolean;
+            user?: VerifiedAuthUser | null;
+            turnstileSiteKey?: string;
+          };
+          if (authData.authenticated && authData.user) setAuthUser(authData.user);
+          if (authData.turnstileSiteKey) setTurnstileSiteKey(authData.turnstileSiteKey);
+        } catch {
+          // ignore
+        }
+      }
+
+      if (!cancelled && votesResult.status === "fulfilled" && votesResult.value.ok) {
+        try {
+          const voteData = (await votesResult.value.json()) as {
+            ok?: boolean;
+            counts?: Record<string, number>;
+            userVotes?: string[];
+          };
+          if (voteData.ok) {
+            if (voteData.counts && typeof voteData.counts[agent.slug] === "number") {
+              setVerifiedVotes(voteData.counts[agent.slug]);
+            }
+            if (Array.isArray(voteData.userVotes)) {
+              setHasVoted(voteData.userVotes.includes(agent.slug));
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
 
       if (cancelled) return;
 
@@ -1146,6 +1206,41 @@ export default function AgentReportView({
     window.setTimeout(() => {
       setCopiedKey((curr) => (curr === key ? null : curr));
     }, 1800);
+  };
+
+  const handleToggleVote = async (assumeAuthed = false) => {
+    if (!assumeAuthed && !authUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    if (voting) return;
+    setVoting(true);
+    try {
+      const res = await fetch(`/api/v1/agents/${encodeURIComponent(liveAgent.slug)}/vote`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (res.status === 401) {
+        setAuthUser(null);
+        setAuthModalOpen(true);
+        return;
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        voted?: boolean;
+        verifiedVotes?: number;
+      };
+      if (res.ok && data.ok) {
+        if (typeof data.verifiedVotes === "number") setVerifiedVotes(data.verifiedVotes);
+        if (typeof data.voted === "boolean") setHasVoted(data.voted);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setVoting(false);
+    }
   };
 
   const pillars = useMemo(
@@ -1366,7 +1461,21 @@ export default function AgentReportView({
                 <span>{liveAgent.provider}</span>
                 <ExternalLink className="w-3 h-3 text-[var(--text-tertiary)]" />
               </a>
+              {liveAgent.selfHosted && (
+                <>
+                  <span className="text-[var(--text-tertiary)]">·</span>
+                  <span className="rounded-full border border-[var(--border-hairline)] px-2 py-0.5 text-[11.5px] font-normal text-[var(--text-tertiary)]">
+                    {selfHostedLabel}
+                  </span>
+                </>
+              )}
             </div>
+
+            {liveAgent.selfHosted && (
+              <p className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
+                {selfHostedNote}
+              </p>
+            )}
 
             {/* 1 Short Human-Readable Summary Sentence (max 2 lines) */}
             <p className="text-[15.5px] font-light text-[var(--text-secondary)] leading-[1.7] max-w-2xl line-clamp-2">
@@ -1374,7 +1483,7 @@ export default function AgentReportView({
             </p>
           </div>
 
-          {/* Right Actions: 1 Meituan Yellow CTA + 1 Quiet Secondary Button */}
+          {/* Right Actions: 1 Meituan Yellow CTA + Quiet Vote & Compare */}
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 md:pt-1">
             <a
               href={liveBenchmarkHref}
@@ -1383,6 +1492,25 @@ export default function AgentReportView({
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>{t.liveTestCta}</span>
             </a>
+
+            <button
+              type="button"
+              disabled={voting}
+              aria-pressed={hasVoted}
+              title={voteHint}
+              onClick={() => void handleToggleVote(false)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-[14px] border transition-colors cursor-pointer ${
+                hasVoted
+                  ? "border-[var(--brand-yellow)] bg-[var(--brand-yellow)]/20 font-semibold text-[var(--text-primary)]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+              }`}
+            >
+              <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.5} />
+              <span>{voteLabel}</span>
+              <span dir="ltr" className="ltr-isolate num-tabular text-[13px] text-[var(--text-secondary)]">
+                {verifiedVotes}
+              </span>
+            </button>
 
             {peerSlugs.length > 0 ? (
               <a
@@ -2178,6 +2306,18 @@ export default function AgentReportView({
           </div>
         )}
       </section>
+
+      <EmailOtpAuthModal
+        open={authModalOpen}
+        locale={locale}
+        turnstileSiteKey={turnstileSiteKey}
+        pendingAgentName={liveAgent.name}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={(user) => {
+          setAuthUser(user);
+          void handleToggleVote(true);
+        }}
+      />
     </div>
   );
 }

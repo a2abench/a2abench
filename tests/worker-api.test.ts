@@ -271,8 +271,14 @@ function createTestEnv(options?: {
 
   const env: WorkerEnv = {
     DB: createMockD1(dbState),
+    EMAIL: {
+      send: async () => ({ messageId: "mock_msg_id" }),
+    } as unknown as SendEmail,
     ASSETS: assets,
     SITE_URL: "https://a2abench.com",
+    EMAIL_FROM: "noreply@a2abench.com",
+    TURNSTILE_SITE_KEY: "0x4AAAAAAGpSceqG5D1ZwEU1",
+    TURNSTILE_HOSTNAMES: "a2abench.com,www.a2abench.com",
     X402_MODE: "sandbox",
     X402_NETWORK: "eip155:8453",
     X402_ASSET: "USDC",
@@ -752,7 +758,8 @@ describe("Public REST API v1 (Leaderboard, Agents, Compare, Recommend, Inspect, 
       recommendations: Array<{ slug: string }>;
     };
     expect(recJson.recommendations.length).toBeGreaterThan(0);
-    expect(recJson.recommendations[0].slug).toBe("a2abench-live-evaluator");
+    // Neutrality guardrail: A2ABench self-hosted endpoint is excluded from default Top recommendations
+    expect(recJson.recommendations.some((r) => r.slug === "a2abench-live-evaluator")).toBe(false);
   });
 
   it("inspects inline rawCard, rejects SSRF targets with 400, and supports live fetch & ?demo=true", async () => {

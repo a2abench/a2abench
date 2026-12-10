@@ -56,12 +56,18 @@
   },
   "vars": {
     "SITE_URL": "https://a2abench.com",
+    "EMAIL_FROM": "noreply@a2abench.com",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGpSceqG5D1ZwEU1",
+    "TURNSTILE_HOSTNAMES": "a2abench.com,www.a2abench.com",
     "X402_MODE": "sandbox",
     "X402_NETWORK": "eip155:8453",
     "X402_ASSET": "USDC",
     "X402_PAY_TO": "0x000000000000000000000000000000000000A2AB",
     "X402_FACILITATOR_URL": "https://x402.org/facilitator"
   },
+  "send_email": [
+    { "name": "EMAIL" }
+  ],
   "routes": [
     { "pattern": "a2abench.com", "custom_domain": true },
     { "pattern": "www.a2abench.com", "custom_domain": true }
