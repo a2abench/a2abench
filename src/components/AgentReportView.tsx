@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  BadgeCheck,
   Check,
   ChevronUp,
   Copy,
@@ -10,6 +11,7 @@ import {
   Play,
 } from "lucide-react";
 import EmailOtpAuthModal, { type VerifiedAuthUser } from "./EmailOtpAuthModal";
+import ClaimVerifyModal, { type OwnershipSnapshot } from "./ClaimVerifyModal";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import { RUBRIC_WEIGHTS } from "../../packages/core/src/scoring";
 import { SITE_URL } from "../../packages/core/src/attribution";
@@ -951,6 +953,9 @@ export default function AgentReportView({
   const [hasVoted, setHasVoted] = useState<boolean>(false);
   const [voting, setVoting] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [authIntent, setAuthIntent] = useState<"vote" | "claim">("vote");
+  const [claimModalOpen, setClaimModalOpen] = useState<boolean>(false);
+  const [ownership, setOwnership] = useState<OwnershipSnapshot | null>(agent.ownership ?? null);
 
   const isZh = locale === "zh";
   const voteLabel = isZh ? "推荐" : "Upvote";
@@ -961,6 +966,17 @@ export default function AgentReportView({
   const selfHostedNote = isZh
     ? "A2ABench 自营参考端点 · 与第三方按同一 6 维标准评测 · 不参与 Top 推荐"
     : "A2ABench self-hosted reference endpoint · Same 6-pillar rubric · Excluded from Top recommendations";
+  const claimActionLabel = ownership?.orgVerified
+    ? isZh
+      ? `实名主体 · ${ownership.legalEntityName}`
+      : `Verified Org · ${ownership.legalEntityName}`
+    : ownership?.claimed
+      ? isZh
+        ? "已认领"
+        : "Claimed"
+      : isZh
+        ? "认领 / 实名认证"
+        : "Claim / Verify";
 
   const compareIds = peerSlugs[0] ? `${liveAgent.slug},${peerSlugs[0]}` : liveAgent.slug;
   const compareHref = localizePath(locale, `/compare?ids=${encodeURIComponent(compareIds)}`);
@@ -974,7 +990,7 @@ export default function AgentReportView({
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const [runsResult, agentResult, authResult, votesResult] = await Promise.allSettled([
+      const [runsResult, agentResult, authResult, votesResult, ownershipResult] = await Promise.allSettled([
         fetch(`/api/v1/benchmark/runs?slug=${encodeURIComponent(agent.slug)}&limit=5`, {
           headers: { Accept: "application/json" },
         }),
@@ -989,7 +1005,25 @@ export default function AgentReportView({
           credentials: "same-origin",
           headers: { Accept: "application/json" },
         }),
+        fetch(`/api/v1/agents/${encodeURIComponent(agent.slug)}/ownership`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        }),
       ]);
+
+      if (!cancelled && ownershipResult.status === "fulfilled" && ownershipResult.value.ok) {
+        try {
+          const ownData = (await ownershipResult.value.json()) as {
+            ok?: boolean;
+            ownership?: OwnershipSnapshot;
+          };
+          if (ownData.ok && ownData.ownership) {
+            setOwnership(ownData.ownership);
+          }
+        } catch {
+          // ignore
+        }
+      }
 
       if (!cancelled && authResult.status === "fulfilled" && authResult.value.ok) {
         try {
@@ -1210,6 +1244,7 @@ export default function AgentReportView({
 
   const handleToggleVote = async (assumeAuthed = false) => {
     if (!assumeAuthed && !authUser) {
+      setAuthIntent("vote");
       setAuthModalOpen(true);
       return;
     }
@@ -1469,6 +1504,26 @@ export default function AgentReportView({
                   </span>
                 </>
               )}
+              <span className="text-[var(--text-tertiary)]">·</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!authUser) {
+                    setAuthIntent("claim");
+                    setAuthModalOpen(true);
+                  } else {
+                    setClaimModalOpen(true);
+                  }
+                }}
+                className={`inline-flex cursor-pointer items-center gap-1 transition-colors ${
+                  ownership?.orgVerified || ownership?.claimed
+                    ? "font-medium text-[var(--pass-fg)] hover:opacity-80"
+                    : "text-[var(--text-tertiary)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
+                }`}
+              >
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
+                <span>{claimActionLabel}</span>
+              </button>
             </div>
 
             {liveAgent.selfHosted && (
@@ -2311,11 +2366,39 @@ export default function AgentReportView({
         open={authModalOpen}
         locale={locale}
         turnstileSiteKey={turnstileSiteKey}
-        pendingAgentName={liveAgent.name}
+        pendingAgentName={authIntent === "vote" ? liveAgent.name : null}
         onClose={() => setAuthModalOpen(false)}
         onAuthenticated={(user) => {
           setAuthUser(user);
-          void handleToggleVote(true);
+          if (authIntent === "claim") {
+            setClaimModalOpen(true);
+          } else {
+            void handleToggleVote(true);
+          }
+        }}
+      />
+
+      <ClaimVerifyModal
+        open={claimModalOpen}
+        locale={locale}
+        agentSlug={liveAgent.slug}
+        agentName={liveAgent.name}
+        agentCardUrl={liveAgent.cardUrl}
+        authUser={authUser}
+        onClose={() => setClaimModalOpen(false)}
+        onRequireAuth={() => {
+          setClaimModalOpen(false);
+          setAuthIntent("claim");
+          setAuthModalOpen(true);
+        }}
+        onOwnershipUpdated={(next) => setOwnership(next)}
+        onReprobed={() => {
+          void fetch(`/api/v1/agents/${encodeURIComponent(liveAgent.slug)}.json`)
+            .then((r) => (r.ok ? (r.json() as Promise<{ agent?: A2AAgentRecord }>) : null))
+            .then((d) => {
+              if (d?.agent) setLiveAgent(d.agent);
+            })
+            .catch(() => {});
         }}
       />
     </div>

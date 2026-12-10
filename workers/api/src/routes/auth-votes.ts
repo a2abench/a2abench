@@ -55,7 +55,7 @@ function buildSessionCookie(token: string, requestUrl: string, maxAgeSec: number
   return attrs.join("; ");
 }
 
-async function resolveSessionUser(
+export async function resolveSessionUser(
   request: Request,
   env: Partial<WorkerEnv>
 ): Promise<AuthenticatedUser | null> {

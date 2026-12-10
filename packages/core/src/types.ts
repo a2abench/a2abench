@@ -180,6 +180,14 @@ export interface A2AAgentRecord {
   cardSha256?: string;
   selfHosted?: boolean;
   verifiedVotes?: number;
+  ownership?: {
+    claimed: boolean;
+    claimMethod?: string;
+    verifiedAt?: string;
+    orgVerified: boolean;
+    legalEntityName?: string;
+    jurisdiction?: string;
+  };
 }
 
 export interface InspectionCheck {

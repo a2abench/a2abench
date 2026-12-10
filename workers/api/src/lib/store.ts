@@ -507,6 +507,63 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
     } catch {
       // Non-fatal before Migration 0004 is applied
     }
+
+    // Overlay verified ownership claims & Verified Publisher org badges (strictly informational, never alters Bench Score)
+    try {
+      const [claimsRes, orgsRes] = await Promise.all([
+        env.DB.prepare(
+          `SELECT agent_slug, method, verified_at
+           FROM agent_claims
+           WHERE status = 'verified'
+           ORDER BY verified_at DESC`
+        ).all<{ agent_slug: string; method: string; verified_at: string | null }>(),
+        env.DB.prepare(
+          `SELECT agent_slug, legal_entity_name, jurisdiction
+           FROM org_verifications
+           WHERE status = 'verified'
+           ORDER BY verified_at DESC`
+        ).all<{ agent_slug: string; legal_entity_name: string; jurisdiction: string }>(),
+      ]);
+
+      const claimMap = new Map<string, { method: string; verifiedAt?: string }>();
+      for (const row of claimsRes.results ?? []) {
+        if (row.agent_slug && !claimMap.has(row.agent_slug)) {
+          claimMap.set(row.agent_slug, {
+            method: row.method,
+            verifiedAt: row.verified_at || undefined,
+          });
+        }
+      }
+
+      const orgMap = new Map<string, { legalEntityName: string; jurisdiction: string }>();
+      for (const row of orgsRes.results ?? []) {
+        if (row.agent_slug && !orgMap.has(row.agent_slug)) {
+          orgMap.set(row.agent_slug, {
+            legalEntityName: row.legal_entity_name,
+            jurisdiction: row.jurisdiction,
+          });
+        }
+      }
+
+      for (const [slug, claim] of claimMap.entries()) {
+        const existing = bySlug.get(slug);
+        if (!existing) continue;
+        const org = orgMap.get(slug);
+        bySlug.set(slug, {
+          ...existing,
+          ownership: {
+            claimed: true,
+            claimMethod: claim.method,
+            verifiedAt: claim.verifiedAt,
+            orgVerified: Boolean(org),
+            legalEntityName: org?.legalEntityName,
+            jurisdiction: org?.jurisdiction,
+          },
+        });
+      }
+    } catch {
+      // Non-fatal before Migration 0005 is applied
+    }
   }
 
   return sortAgents(Array.from(bySlug.values()), "score", "desc");

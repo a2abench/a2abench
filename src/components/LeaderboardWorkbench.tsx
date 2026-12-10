@@ -5,6 +5,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
+  BadgeCheck,
   Check,
   ChevronUp,
   LogOut,
@@ -1634,6 +1635,18 @@ export function LeaderboardWorkbench({
                                   className="shrink-0 rounded-full border border-[var(--border-hairline)] px-1.5 py-0.5 text-[10.5px] font-normal leading-none text-[var(--text-tertiary)]"
                                 >
                                   {extra.selfHostedBadge}
+                                </span>
+                              )}
+                              {(agent.ownership?.orgVerified || agent.ownership?.claimed) && (
+                                <span
+                                  title={
+                                    agent.ownership.orgVerified
+                                      ? `${agent.ownership.legalEntityName || "Verified Org"}`
+                                      : "Claimed"
+                                  }
+                                  className="inline-flex shrink-0 items-center text-[var(--pass-fg)]"
+                                >
+                                  <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />
                                 </span>
                               )}
                             </div>
