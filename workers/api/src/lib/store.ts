@@ -271,14 +271,14 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
       );
     }
 
-    // Close the live telemetry loop: overlay latest successful benchmark runs (up to 10/slug)
+    // Close the live telemetry loop: overlay latest Edge live benchmark runs (up to 10/slug)
     try {
       const telemetryRes = await env.DB.prepare(
         `SELECT agent_slug, rpc_p50_ms, rpc_p95_ms, rpc_p99_ms, discovery_ttfb_ms, success_rate_pct, created_at
          FROM benchmark_runs
-         WHERE agent_slug IS NOT NULL AND success_rate_pct > 0
+         WHERE agent_slug IS NOT NULL AND success_rate_pct > 0 AND mode = 'edge_live'
          ORDER BY created_at DESC
-         LIMIT 250`
+         LIMIT 600`
       ).all<D1BenchmarkTelemetryRow>();
 
       if (Array.isArray(telemetryRes.results) && telemetryRes.results.length > 0) {
@@ -1560,6 +1560,12 @@ export async function insertWeeklyAudit(
 
     for (const item of audit.items ?? []) {
       await env.DB.prepare(
+        "DELETE FROM weekly_audit_items WHERE audit_id = ? AND agent_slug = ?"
+      )
+        .bind(audit.auditId, item.agentSlug)
+        .run();
+
+      await env.DB.prepare(
         `INSERT INTO weekly_audit_items (
           audit_id, agent_slug, agent_name, provider, category,
           card_url, rpc_endpoint_url, connectivity_status,
@@ -1594,6 +1600,84 @@ export async function insertWeeklyAudit(
           item.schemaDrift ? 1 : 0,
           item.runId,
           item.checkedAt
+        )
+        .run();
+    }
+
+    // Recompute aggregate audit counters across all shards stored under this audit_id
+    const allItemsRes = await env.DB.prepare(
+      `SELECT connectivity_status, p50_ms, p95_ms, success_rate_pct, schema_drift
+       FROM weekly_audit_items
+       WHERE audit_id = ?`
+    )
+      .bind(audit.auditId)
+      .all<{
+        connectivity_status: string;
+        p50_ms: number;
+        p95_ms: number;
+        success_rate_pct: number;
+        schema_drift: number;
+      }>();
+
+    const storedItems = allItemsRes.results ?? [];
+    if (storedItems.length > 0) {
+      const total = storedItems.length;
+      const onlineExec = storedItems.filter((r) => r.connectivity_status === "online_executable").length;
+      const authGated = storedItems.filter((r) => r.connectivity_status === "online_auth_gated").length;
+      const x402Gated = storedItems.filter((r) => r.connectivity_status === "online_x402_gated").length;
+      const cardOnly = storedItems.filter((r) => r.connectivity_status === "card_only_discovery").length;
+      const unreachable = storedItems.filter(
+        (r) => r.connectivity_status === "unreachable" || r.connectivity_status === "degraded"
+      ).length;
+      const driftCount = storedItems.filter((r) => Number(r.schema_drift) === 1).length;
+      const avgP50 = Math.round(storedItems.reduce((s, r) => s + (Number(r.p50_ms) || 0), 0) / total);
+      const avgP95 = Math.round(storedItems.reduce((s, r) => s + (Number(r.p95_ms) || 0), 0) / total);
+      const avgRel =
+        Math.round(
+          (storedItems.reduce((s, r) => s + (Number(r.success_rate_pct) || 0), 0) / total) * 10
+        ) / 10;
+
+      await env.DB.prepare(
+        `UPDATE weekly_audits SET
+          total_agents = ?,
+          online_executable_count = ?,
+          auth_gated_count = ?,
+          x402_gated_count = ?,
+          card_only_count = ?,
+          unreachable_count = ?,
+          schema_drift_count = ?,
+          avg_p50_ms = ?,
+          avg_p95_ms = ?,
+          avg_reliability_pct = ?,
+          summary_json = ?,
+          completed_at = ?
+        WHERE audit_id = ?`
+      )
+        .bind(
+          total,
+          onlineExec,
+          authGated,
+          x402Gated,
+          cardOnly,
+          unreachable,
+          driftCount,
+          avgP50,
+          avgP95,
+          avgRel,
+          JSON.stringify({
+            auditId: audit.auditId,
+            weekLabel: audit.weekLabel,
+            triggerSource: audit.triggerSource,
+            totalAgents: total,
+            onlineExecutableCount: onlineExec,
+            authGatedCount: authGated,
+            x402GatedCount: x402Gated,
+            cardOnlyCount: cardOnly,
+            unreachableCount: unreachable,
+            schemaDriftCount: driftCount,
+          }),
+          audit.completedAt,
+          audit.auditId
         )
         .run();
     }

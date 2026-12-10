@@ -15,6 +15,12 @@ export function getStaticPaths() {
 const locale = Astro.params.lang as LocaleCode;
 const messages = getMessages(locale);
 const agents = agentsSeed as unknown as A2AAgentRecord[];
+const leaderboardAgents: A2AAgentRecord[] = agents.map((a) => ({
+  ...a,
+  benchmarkNotes: "",
+  history30d: [],
+  sampleCard: {},
+}));
 
 const stats = {
   totalAgents: agents.length,
@@ -49,7 +55,7 @@ const sampleUrls = [
       client:load
       locale={locale}
       messages={messages}
-      agents={agents}
+      agents={leaderboardAgents}
     />
 
     <CiteAttributionBox

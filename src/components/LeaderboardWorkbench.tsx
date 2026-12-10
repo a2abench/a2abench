@@ -51,6 +51,7 @@ const CATEGORIES: readonly AgentCategory[] = [
 ] as const;
 
 const MAX_COMPARE = 4;
+const PAGE_SIZE = 25;
 
 interface ExtraLabels {
   allShort: string;
@@ -77,27 +78,29 @@ interface ExtraLabels {
   weeklyMd: string;
   selectForCompare: string;
   removeFromCompare: string;
+  loadMore: string;
+  showAll: string;
 }
 
 const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
   en: {
     allShort: "All",
-    searchShort: "Search agents...",
+    searchShort: "Search...",
     filtersBtn: "Filters",
     resetShort: "Reset",
     clear: "Clear",
-    liveAudit: "Live Audit",
-    onlineExecutableShort: "online executable",
+    liveAudit: "Audit",
+    onlineExecutableShort: "online",
     reliabilityShort: "Reliability",
     weeklyReportLink: "Report",
-    colReliabilityProtocol: "Reliability / Protocol",
+    colReliabilityProtocol: "Reliability",
     connectivityLabel: "Connectivity",
-    connExecutable: "Online Executable",
-    connGatedGroup: "Auth & x402 Gated",
-    connDiscovery: "Discovery Only",
-    connIssuesGroup: "Degraded / Offline",
-    connAuthTooltip: "Auth Gated",
-    connX402Tooltip: "x402 Payment Gated",
+    connExecutable: "Online",
+    connGatedGroup: "Auth / x402",
+    connDiscovery: "Card only",
+    connIssuesGroup: "Issues",
+    connAuthTooltip: "Auth required",
+    connX402Tooltip: "x402 gated",
     connDegradedTooltip: "Degraded",
     connUnreachableTooltip: "Unreachable",
     freeShort: "Free",
@@ -105,22 +108,24 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     weeklyMd: "Weekly .md",
     selectForCompare: "Select to compare",
     removeFromCompare: "Remove from compare",
+    loadMore: "Load more",
+    showAll: "Show all",
   },
   de: {
     allShort: "Alle",
-    searchShort: "Agents suchen...",
+    searchShort: "Suchen...",
     filtersBtn: "Filter",
     resetShort: "Zurücksetzen",
     clear: "Leeren",
-    liveAudit: "Live-Audit",
-    onlineExecutableShort: "online ausführbar",
+    liveAudit: "Audit",
+    onlineExecutableShort: "online",
     reliabilityShort: "Zuverlässigkeit",
     weeklyReportLink: "Bericht",
-    colReliabilityProtocol: "Zuverlässigkeit / Protokoll",
+    colReliabilityProtocol: "Zuverlässigkeit",
     connectivityLabel: "Erreichbarkeit",
     connExecutable: "Online ausführbar",
-    connGatedGroup: "Auth & x402 geschützt",
-    connDiscovery: "Nur Discovery",
+    connGatedGroup: "Auth & x402",
+    connDiscovery: "Nur Card",
     connIssuesGroup: "Gestört / Offline",
     connAuthTooltip: "Auth erforderlich",
     connX402Tooltip: "x402-Zahlungsgate",
@@ -131,6 +136,8 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     weeklyMd: "Wochenbericht .md",
     selectForCompare: "Zum Vergleich wählen",
     removeFromCompare: "Aus Vergleich entfernen",
+    loadMore: "Mehr laden",
+    showAll: "Alle anzeigen",
   },
   fr: {
     allShort: "Tous",
@@ -138,15 +145,15 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     filtersBtn: "Filtres",
     resetShort: "Réinitialiser",
     clear: "Effacer",
-    liveAudit: "Audit live",
-    onlineExecutableShort: "exécutables en ligne",
+    liveAudit: "Audit",
+    onlineExecutableShort: "en ligne",
     reliabilityShort: "Fiabilité",
     weeklyReportLink: "Rapport",
-    colReliabilityProtocol: "Fiabilité / Protocole",
+    colReliabilityProtocol: "Fiabilité",
     connectivityLabel: "Connectivité",
     connExecutable: "Exécutable en ligne",
-    connGatedGroup: "Protégé Auth & x402",
-    connDiscovery: "Découverte seule",
+    connGatedGroup: "Auth & x402",
+    connDiscovery: "Carte seule",
     connIssuesGroup: "Dégradé / Hors ligne",
     connAuthTooltip: "Auth requise",
     connX402Tooltip: "Paiement x402 requis",
@@ -157,22 +164,24 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     weeklyMd: "Hebdo .md",
     selectForCompare: "Sélectionner pour comparer",
     removeFromCompare: "Retirer de la comparaison",
+    loadMore: "Afficher plus",
+    showAll: "Tout afficher",
   },
   ja: {
     allShort: "すべて",
-    searchShort: "エージェントを検索...",
+    searchShort: "検索...",
     filtersBtn: "絞り込み",
     resetShort: "リセット",
     clear: "クリア",
-    liveAudit: "ライブ監査",
-    onlineExecutableShort: "オンライン実行可",
+    liveAudit: "監査",
+    onlineExecutableShort: "オンライン",
     reliabilityShort: "信頼性",
     weeklyReportLink: "週報",
-    colReliabilityProtocol: "信頼性 / プロトコル",
+    colReliabilityProtocol: "信頼性",
     connectivityLabel: "接続状態",
     connExecutable: "オンライン実行可",
-    connGatedGroup: "認証・x402 ゲート",
-    connDiscovery: "ディスカバリ専用",
+    connGatedGroup: "認証・x402",
+    connDiscovery: "カードのみ",
     connIssuesGroup: "低下 / 到達不可",
     connAuthTooltip: "要認証",
     connX402Tooltip: "x402 課金ゲート",
@@ -183,23 +192,25 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     weeklyMd: "週報 .md",
     selectForCompare: "比較に追加",
     removeFromCompare: "比較から削除",
+    loadMore: "さらに表示",
+    showAll: "すべて表示",
   },
   ko: {
     allShort: "전체",
-    searchShort: "에이전트 검색...",
+    searchShort: "검색...",
     filtersBtn: "필터",
     resetShort: "초기화",
     clear: "지우기",
-    liveAudit: "실시간 점검",
-    onlineExecutableShort: "온라인 실행 가능",
+    liveAudit: "점검",
+    onlineExecutableShort: "온라인",
     reliabilityShort: "신뢰성",
     weeklyReportLink: "주간 보고",
-    colReliabilityProtocol: "신뢰성 / 프로토콜",
+    colReliabilityProtocol: "신뢰성",
     connectivityLabel: "연결 상태",
     connExecutable: "온라인 실행 가능",
-    connGatedGroup: "인증·x402 게이트",
-    connDiscovery: "디스커버리 전용",
-    connIssuesGroup: "저하 / 연결 불가",
+    connGatedGroup: "인증·x402",
+    connDiscovery: "카드만",
+    connIssuesGroup: "저하 / 불가",
     connAuthTooltip: "인증 필요",
     connX402Tooltip: "x402 결제 게이트",
     connDegradedTooltip: "성능 저하",
@@ -209,48 +220,52 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     weeklyMd: "주간 .md",
     selectForCompare: "비교에 추가",
     removeFromCompare: "비교에서 제거",
+    loadMore: "더 보기",
+    showAll: "전체 보기",
   },
   zh: {
     allShort: "全部",
-    searchShort: "搜索 Agent...",
+    searchShort: "搜索...",
     filtersBtn: "筛选",
     resetShort: "重置",
     clear: "清空",
-    liveAudit: "实时巡检",
-    onlineExecutableShort: "在线可执行",
+    liveAudit: "巡检",
+    onlineExecutableShort: "在线可用",
     reliabilityShort: "可靠性",
     weeklyReportLink: "周报",
-    colReliabilityProtocol: "可靠性 / 协议",
+    colReliabilityProtocol: "可靠性",
     connectivityLabel: "联通状态",
     connExecutable: "在线可执行",
-    connGatedGroup: "鉴权 / x402 门控",
-    connDiscovery: "仅发现卡片",
-    connIssuesGroup: "降级 / 不可达",
+    connGatedGroup: "鉴权 / x402",
+    connDiscovery: "仅卡片",
+    connIssuesGroup: "异常 / 离线",
     connAuthTooltip: "需鉴权",
-    connX402Tooltip: "x402 付费门控",
-    connDegradedTooltip: "性能降级",
+    connX402Tooltip: "x402 付费",
+    connDegradedTooltip: "降级",
     connUnreachableTooltip: "不可达",
     freeShort: "免费",
     exportLabel: "导出",
     weeklyMd: "周报 .md",
     selectForCompare: "加入对比",
     removeFromCompare: "移出对比",
+    loadMore: "显示更多",
+    showAll: "查看全部",
   },
   pt: {
     allShort: "Todos",
-    searchShort: "Buscar agentes...",
+    searchShort: "Buscar...",
     filtersBtn: "Filtros",
     resetShort: "Limpar",
     clear: "Limpar",
     liveAudit: "Auditoria",
-    onlineExecutableShort: "executáveis online",
+    onlineExecutableShort: "online",
     reliabilityShort: "Confiabilidade",
     weeklyReportLink: "Relatório",
-    colReliabilityProtocol: "Confiabilidade / Protocolo",
+    colReliabilityProtocol: "Confiabilidade",
     connectivityLabel: "Conectividade",
     connExecutable: "Executável Online",
     connGatedGroup: "Auth & x402",
-    connDiscovery: "Apenas Descoberta",
+    connDiscovery: "Apenas Card",
     connIssuesGroup: "Degradado / Offline",
     connAuthTooltip: "Requer autenticação",
     connX402Tooltip: "Portão x402",
@@ -261,22 +276,24 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     weeklyMd: "Semanal .md",
     selectForCompare: "Selecionar para comparar",
     removeFromCompare: "Remover da comparação",
+    loadMore: "Carregar mais",
+    showAll: "Mostrar todos",
   },
   ar: {
     allShort: "الكل",
-    searchShort: "ابحث عن وكيل...",
+    searchShort: "بحث...",
     filtersBtn: "تصفية",
     resetShort: "إعادة ضبط",
     clear: "مسح",
-    liveAudit: "فحص مباشر",
-    onlineExecutableShort: "متاح للتنفيذ",
+    liveAudit: "فحص",
+    onlineExecutableShort: "متاح",
     reliabilityShort: "الموثوقية",
     weeklyReportLink: "التقرير",
-    colReliabilityProtocol: "الموثوقية / البروتوكول",
+    colReliabilityProtocol: "الموثوقية",
     connectivityLabel: "الاتصال",
-    connExecutable: "قابل للتنفيذ مباشرة",
-    connGatedGroup: "بوابة مصادقة / x402",
-    connDiscovery: "اكتشاف فقط",
+    connExecutable: "قابل للتنفيذ",
+    connGatedGroup: "مصادقة / x402",
+    connDiscovery: "البطاقة فقط",
     connIssuesGroup: "متدهور / غير متاح",
     connAuthTooltip: "يتطلب مصادقة",
     connX402Tooltip: "بوابة دفع x402",
@@ -287,6 +304,8 @@ const EXTRA_LABELS: Record<LocaleCode, ExtraLabels> = {
     weeklyMd: "أسبوعي .md",
     selectForCompare: "تحديد للمقارنة",
     removeFromCompare: "إزالة من المقارنة",
+    loadMore: "عرض المزيد",
+    showAll: "عرض الكل",
   },
 };
 
@@ -486,6 +505,7 @@ export function LeaderboardWorkbench({
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
   // Quiet client-side live hydration from Cloudflare Worker + D1 APIs
   useEffect(() => {
@@ -695,6 +715,24 @@ export function LeaderboardWorkbench({
     sortBy,
     sortDirection,
   ]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [
+    domain,
+    tier,
+    payment,
+    connectivityFilter,
+    normalizedQuery,
+    sortBy,
+    sortDirection,
+  ]);
+
+  const visibleAgents = useMemo(
+    () => filteredAgents.slice(0, visibleCount),
+    [filteredAgents, visibleCount]
+  );
+  const remainingCount = Math.max(0, filteredAgents.length - visibleAgents.length);
 
   const agentsBySlug = useMemo(() => {
     const map = new Map<string, A2AAgentRecord>();
@@ -1349,7 +1387,7 @@ export function LeaderboardWorkbench({
                 </thead>
 
                 <tbody className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
-                  {filteredAgents.map((agent, index) => {
+                  {visibleAgents.map((agent, index) => {
                     const rankText = String(index + 1).padStart(2, "0");
                     const agentHref = localizePath(
                       locale,
@@ -1490,7 +1528,7 @@ export function LeaderboardWorkbench({
             </div>
 
             <div className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
-              {filteredAgents.map((agent, index) => {
+              {visibleAgents.map((agent, index) => {
                 const rankText = String(index + 1).padStart(2, "0");
                 const agentHref = localizePath(locale, `/agents/${agent.slug}`);
                 const status = resolveConnectivityStatus(agent);
@@ -1614,6 +1652,46 @@ export function LeaderboardWorkbench({
               })}
             </div>
           </div>
+
+          {/* Calm Progressive Pagination (shown only when > 25 rows match) */}
+          {remainingCount > 0 && (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+              <span
+                dir="ltr"
+                className="ltr-isolate num-tabular font-light text-[var(--text-tertiary)]"
+              >
+                {visibleAgents.length} / {filteredAgents.length}
+              </span>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((prev) =>
+                      Math.min(filteredAgents.length, prev + PAGE_SIZE)
+                    )
+                  }
+                  className="cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-1.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+                >
+                  {extra.loadMore}{" "}
+                  <span
+                    dir="ltr"
+                    className="ltr-isolate num-tabular font-light text-[var(--text-tertiary)]"
+                  >
+                    (+{Math.min(PAGE_SIZE, remainingCount)})
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(filteredAgents.length)}
+                  className="cursor-pointer text-[12.5px] font-normal text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
+                >
+                  {extra.showAll} ({filteredAgents.length})
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 

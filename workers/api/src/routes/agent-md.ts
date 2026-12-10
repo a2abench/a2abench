@@ -63,7 +63,13 @@ agentMdRoutes.get("/index.md", async (c) => {
     return true;
   });
 
-  const md = renderCompactLeaderboardMarkdown(filtered);
+  const limitParam = Number(c.req.query("limit") || "0");
+  const limited =
+    Number.isFinite(limitParam) && limitParam > 0
+      ? filtered.slice(0, Math.min(200, Math.floor(limitParam)))
+      : filtered;
+
+  const md = renderCompactLeaderboardMarkdown(limited);
   return createMarkdownResponse(md, 200);
 });
 

@@ -1188,7 +1188,7 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
     } as unknown as ScheduledController;
 
     await worker.scheduled(controller, env, ctx);
-    expect(dbState.probeRuns.length).toBe(6);
+    expect(dbState.probeRuns.length).toBe(8);
 
     // Unmigrated DB must not throw
     const unmigrated = createTestEnv({

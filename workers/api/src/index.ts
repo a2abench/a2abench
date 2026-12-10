@@ -340,13 +340,22 @@ async function runScheduledProbes(
   env: Env,
   ctx?: ExecutionContext
 ): Promise<void> {
-  // Full-catalog weekly connectivity, reliability & schema-drift audit (Every Monday 02:00 UTC)
-  if (controller.cron === "0 2 * * 1") {
+  // Sharded full-catalog weekly connectivity, reliability & schema-drift audit
+  // Every Monday 02:00 / 03:00 / 04:00 UTC (3 shards × ~45 agents -> 130+ agents cleanly within Worker limits)
+  if (
+    controller.cron === "0 2 * * 1" ||
+    controller.cron === "0 3 * * 1" ||
+    controller.cron === "0 4 * * 1"
+  ) {
+    const shardIndex =
+      controller.cron === "0 2 * * 1" ? 0 : controller.cron === "0 3 * * 1" ? 1 : 2;
     await executeWeeklyAuditSweep(env as WorkerEnv, {
       triggerSource: "cron_weekly",
-      rounds: 2,
-      concurrency: 4,
-      timeoutMs: 5500,
+      rounds: 1,
+      concurrency: 5,
+      timeoutMs: 5000,
+      shardIndex,
+      shardCount: 3,
       selfDispatch,
       ctx,
     });
@@ -356,7 +365,7 @@ async function runScheduledProbes(
   const agents = await loadAgents(env);
   if (agents.length === 0) return;
 
-  const batchSize = Math.min(6, agents.length);
+  const batchSize = Math.min(8, agents.length);
   const rotationBucket = Math.floor((controller.scheduledTime || Date.now()) / 3_600_000);
   const startIndex = (rotationBucket * batchSize) % agents.length;
 

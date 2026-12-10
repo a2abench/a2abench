@@ -24,6 +24,9 @@ export interface RunWeeklySweepOptions {
   concurrency?: number;
   timeoutMs?: number;
   maxAgents?: number;
+  /** Optional sharding for large catalogs (100+ agents) within Cloudflare Worker subrequest limits */
+  shardIndex?: number;
+  shardCount?: number;
   selfDispatch?: SelfDispatchFn;
   ctx?: HonoExecutionContext;
 }
@@ -40,13 +43,21 @@ export async function executeWeeklyAuditSweep(
   const startedDate = new Date();
   const startedAt = startedDate.toISOString();
   const weekLabel = computeIsoWeekLabel(startedDate);
-  const auditId = `audit_${weekLabel.replace(/[^0-9A-Za-z]/g, "_")}_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+  const isSharded = Boolean(options.shardCount && options.shardCount > 1);
+  // Sharded Monday Cron sweeps merge cleanly into a deterministic weekly audit ID
+  const auditId = isSharded
+    ? `audit_${weekLabel.replace(/[^0-9A-Za-z]/g, "_")}`
+    : `audit_${weekLabel.replace(/[^0-9A-Za-z]/g, "_")}_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
 
   const allAgents = await loadAgents(env);
-  const targets: A2AAgentRecord[] =
-    options.maxAgents && options.maxAgents > 0
-      ? allAgents.slice(0, options.maxAgents)
-      : allAgents;
+  let targets: A2AAgentRecord[] = allAgents;
+  if (isSharded && options.shardCount && options.shardCount > 1) {
+    const idx = Math.max(0, Math.min(options.shardCount - 1, options.shardIndex ?? 0));
+    targets = allAgents.filter((_, i) => i % options.shardCount! === idx);
+  }
+  if (options.maxAgents && options.maxAgents > 0) {
+    targets = targets.slice(0, options.maxAgents);
+  }
 
   const prevHashes = await getPreviousCardHashes(env);
   const edgeFetcher = createEdgeFetcher(getSiteUrl(env), env, options.ctx, options.selfDispatch);
