@@ -75,7 +75,17 @@ export function inspectAgentCardObject(params: {
   const providerUrl = asString(providerObj.url);
 
   const endpointsObj = isRecord(card.endpoints) ? card.endpoints : {};
-  const primaryUrl = asString(card.url) || asString(endpointsObj.jsonrpc);
+  const supportedInterfaces = Array.isArray(card.supportedInterfaces)
+    ? card.supportedInterfaces.filter((item): item is Record<string, unknown> => isRecord(item))
+    : [];
+  const v1Interface =
+    supportedInterfaces.find(
+      (iface) => asString(iface.protocolBinding).toUpperCase() === "JSONRPC" && asString(iface.url)
+    ) ?? supportedInterfaces.find((iface) => Boolean(asString(iface.url)));
+  const primaryUrl =
+    asString(card.url) ||
+    asString(endpointsObj.jsonrpc) ||
+    (v1Interface ? asString(v1Interface.url) : "");
   const hasHttpsEndpoint = primaryUrl.startsWith("https://");
 
   // 1. Core Identity

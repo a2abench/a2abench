@@ -2,7 +2,7 @@
 import agentsSeed from "../../../data/agents.seed.json";
 import type { A2AAgentRecord } from "../../../packages/core/src/types";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import LiveInspectorTool from "../../components/LiveInspectorTool";
+import LiveInspectorTool, { type InspectorSampleAgent } from "../../components/LiveInspectorTool";
 import { LOCALES, getMessages, type LocaleCode } from "../../i18n/locales";
 
 export function getStaticPaths() {
@@ -13,12 +13,95 @@ const locale = Astro.params.lang as LocaleCode;
 const messages = getMessages(locale);
 const agents = agentsSeed as unknown as A2AAgentRecord[];
 
-const sampleAgents = agents.slice(0, 6).map((a) => ({
-  slug: a.slug,
-  name: a.name,
-  cardUrl: a.cardUrl,
-  sampleCard: a.sampleCard,
-}));
+const FALLBACK_LIVE_SERVER: InspectorSampleAgent = {
+  slug: "a2abench-live-evaluator",
+  name: "A2ABench Live Server",
+  cardUrl: "https://a2abench.com/.well-known/agent-card.json",
+  sampleCard: {
+    $schema: "https://a2a-protocol.org/schemas/agent-card.json",
+    protocolVersion: "0.3.0",
+    name: "A2ABench Evaluation & Trust Index Agent",
+    description:
+      "Independent live benchmark, A2A Agent Card protocol validator, autonomous agent routing recommender, and x402/AP2 payment trust index.",
+    version: "1.0.0",
+    provider: {
+      organization: "A2ABench",
+      url: "https://a2abench.com",
+    },
+    url: "https://a2abench.com/a2a/rpc",
+    capabilities: {
+      streaming: true,
+      pushNotifications: false,
+      stateTransitionHistory: true,
+    },
+    supportsAuthenticatedExtendedCard: true,
+    securitySchemes: {
+      x402Payment: {
+        type: "apiKey",
+        in: "header",
+        name: "PAYMENT-SIGNATURE",
+      },
+      ap2Mandate: {
+        type: "apiKey",
+        in: "header",
+        name: "X-AP2-Mandate",
+      },
+    },
+    extensions: {
+      x402: {
+        enabled: true,
+        asset: "USDC",
+        network: "eip155:8453",
+      },
+      ap2: {
+        mandatesSupported: true,
+      },
+    },
+    skills: [
+      {
+        id: "search_agents",
+        name: "Search Ranked A2A Agents",
+        description:
+          "Filter and rank indexed A2A agents by category, verification tier (L2/L1/L0), x402/AP2 payment support, latency, or keyword.",
+        tags: ["leaderboard", "search", "benchmark"],
+      },
+      {
+        id: "recommend_agents",
+        name: "Recommend Best A2A Agent",
+        description:
+          "Return ranked production A2A agent recommendations matching latency, protocol, and payment requirements.",
+        tags: ["routing", "recommendation", "x402"],
+      },
+    ],
+  },
+};
+
+const existingLiveServer = agents.find(
+  (a) =>
+    a.slug === "a2abench-live-evaluator" ||
+    a.cardUrl.toLowerCase().startsWith("https://a2abench.com/")
+);
+
+const firstLiveSample: InspectorSampleAgent = existingLiveServer
+  ? {
+      slug: existingLiveServer.slug,
+      name: existingLiveServer.name,
+      cardUrl: existingLiveServer.cardUrl,
+      sampleCard: existingLiveServer.sampleCard,
+    }
+  : FALLBACK_LIVE_SERVER;
+
+const otherSamples: InspectorSampleAgent[] = agents
+  .filter((a) => a.slug !== firstLiveSample.slug)
+  .slice(0, 5)
+  .map((a) => ({
+    slug: a.slug,
+    name: a.name,
+    cardUrl: a.cardUrl,
+    sampleCard: a.sampleCard,
+  }));
+
+const sampleAgents: InspectorSampleAgent[] = [firstLiveSample, ...otherSamples];
 ---
 
 <BaseLayout

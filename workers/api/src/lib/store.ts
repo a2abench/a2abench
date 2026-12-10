@@ -2,6 +2,7 @@
 
 import agentsSeedJson from "../../../../data/agents.seed.json";
 import reportsSeedJson from "../../../../data/reports.seed.json";
+import { computePercentile } from "../../../../packages/core/src/a2a-bench-runner";
 import { inspectAgentCardObject } from "../../../../packages/core/src/a2a-validator";
 import { SITE_URL } from "../../../../packages/core/src/attribution";
 import { computeCompositeScore, scoreToGrade, sortAgents } from "../../../../packages/core/src/scoring";
@@ -14,6 +15,7 @@ import type {
   AgentSkillSummary,
   BenchmarkReportRecord,
   Grade,
+  LiveBenchmarkResult,
   LocaleCode,
   VerificationTier,
 } from "../../../../packages/core/src/types";
@@ -213,9 +215,29 @@ function mapD1RowToAgent(row: D1AgentRow, existingSeed?: A2AAgentRecord): A2AAge
   };
 }
 
+interface D1BenchmarkTelemetryRow {
+  agent_slug: string | null;
+  rpc_p50_ms: number;
+  rpc_p95_ms: number;
+  rpc_p99_ms: number;
+  discovery_ttfb_ms: number;
+  success_rate_pct: number;
+  created_at: string;
+}
+
+function normalizeTimestampIso(raw: string | null | undefined): string {
+  if (!raw || !raw.trim()) return new Date().toISOString();
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(trimmed)) {
+    return `${trimmed.replace(" ", "T")}Z`;
+  }
+  return trimmed;
+}
+
 /**
- * Loads seed agents and merges any `status = 'published'` rows from D1.
- * Gracefully degrades to seed data if D1 is unavailable or unmigrated.
+ * Loads seed agents, merges any `status = 'published'` rows from D1, and overlays
+ * recent live benchmark telemetry (`benchmark_runs`) so real measurements feed back
+ * into the live index. Gracefully degrades if D1 is unavailable or unmigrated.
  */
 export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentRecord[]> {
   const bySlug = new Map<string, A2AAgentRecord>();
@@ -240,6 +262,81 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
         JSON.stringify({
           level: "warn",
           event: "d1_load_agents_fallback",
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
+
+    // Close the live telemetry loop: overlay latest successful benchmark runs (up to 10/slug)
+    try {
+      const telemetryRes = await env.DB.prepare(
+        `SELECT agent_slug, rpc_p50_ms, rpc_p95_ms, rpc_p99_ms, discovery_ttfb_ms, success_rate_pct, created_at
+         FROM benchmark_runs
+         WHERE agent_slug IS NOT NULL AND success_rate_pct > 0
+         ORDER BY created_at DESC
+         LIMIT 250`
+      ).all<D1BenchmarkTelemetryRow>();
+
+      if (Array.isArray(telemetryRes.results) && telemetryRes.results.length > 0) {
+        const grouped = new Map<string, D1BenchmarkTelemetryRow[]>();
+        for (const row of telemetryRes.results) {
+          if (!row || typeof row.agent_slug !== "string" || !row.agent_slug.trim()) continue;
+          const slug = row.agent_slug.trim();
+          const bucket = grouped.get(slug) ?? [];
+          if (bucket.length < 10) {
+            bucket.push(row);
+            grouped.set(slug, bucket);
+          }
+        }
+
+        for (const [slug, runs] of grouped.entries()) {
+          const existing = bySlug.get(slug);
+          if (!existing || runs.length === 0) continue;
+
+          const p50Samples = runs
+            .map((r) => (Number(r.rpc_p50_ms) > 0 ? Number(r.rpc_p50_ms) : Number(r.discovery_ttfb_ms)))
+            .filter((n) => Number.isFinite(n) && n > 0)
+            .sort((a, b) => a - b);
+          const p95Samples = runs
+            .map((r) => (Number(r.rpc_p95_ms) > 0 ? Number(r.rpc_p95_ms) : Number(r.discovery_ttfb_ms)))
+            .filter((n) => Number.isFinite(n) && n > 0)
+            .sort((a, b) => a - b);
+          const p99Samples = runs
+            .map((r) => {
+              if (Number(r.rpc_p99_ms) > 0) return Number(r.rpc_p99_ms);
+              if (Number(r.rpc_p95_ms) > 0) return Number(r.rpc_p95_ms);
+              return Number(r.discovery_ttfb_ms);
+            })
+            .filter((n) => Number.isFinite(n) && n > 0)
+            .sort((a, b) => a - b);
+
+          if (p50Samples.length === 0 && p95Samples.length === 0) continue;
+
+          const measuredP50 = Math.round(computePercentile(p50Samples, 50) || existing.p50Ms);
+          const measuredP95 = Math.max(
+            measuredP50,
+            Math.round(computePercentile(p95Samples, 95) || measuredP50)
+          );
+          const measuredP99 = Math.max(
+            measuredP95,
+            Math.round(computePercentile(p99Samples, 99) || measuredP95)
+          );
+
+          bySlug.set(slug, {
+            ...existing,
+            p50Ms: measuredP50,
+            p95Ms: measuredP95,
+            p99Ms: measuredP99,
+            lastProbedAt: normalizeTimestampIso(runs[0].created_at),
+            dataSource: "automated_probe",
+          });
+        }
+      }
+    } catch (err) {
+      console.log(
+        JSON.stringify({
+          level: "warn",
+          event: "d1_load_benchmark_telemetry_fallback",
           error: err instanceof Error ? err.message : String(err),
         })
       );
@@ -788,4 +885,447 @@ export async function insertAttributionAck(
     console.log(JSON.stringify({ level: "warn", event: "d1_insert_attribution_ack_skipped", error: message }));
     return { persisted: false, error: message };
   }
+}
+
+// =============================================================================
+// Migration 0002: Live 6-Stage Benchmark Runs (`benchmark_runs`)
+// =============================================================================
+
+export interface D1BenchmarkRunRow {
+  run_id: string;
+  agent_slug: string | null;
+  target_url: string;
+  resolved_card_url: string;
+  rpc_endpoint_url: string;
+  mode: string;
+  prompt_used: string;
+  overall_score: number;
+  grade: string;
+  score_protocol: number;
+  score_functionality: number;
+  score_performance: number;
+  score_usage: number;
+  score_security: number;
+  score_payment: number;
+  discovery_ttfb_ms: number;
+  rpc_p50_ms: number;
+  rpc_p95_ms: number;
+  rpc_p99_ms: number;
+  jitter_ms: number;
+  sse_ttft_ms: number | null;
+  success_rate_pct: number;
+  functional_passed: number;
+  streaming_passed: number;
+  cors_supported: number;
+  x402_detected: number;
+  auth_challenge_valid: number;
+  report_json?: string;
+  created_at: string;
+}
+
+export interface BenchmarkRunSummary {
+  runId: string;
+  agentSlug: string | null;
+  targetUrl: string;
+  resolvedCardUrl: string;
+  rpcEndpointUrl: string;
+  mode: "edge_live" | "cli_local";
+  promptUsed: string;
+  overallScore: number;
+  grade: Grade;
+  scores: {
+    protocol: number;
+    functionality: number;
+    performance: number;
+    usage: number;
+    security: number;
+    payment: number;
+  };
+  discoveryTtfbMs: number;
+  rpcP50Ms: number;
+  rpcP95Ms: number;
+  rpcP99Ms: number;
+  jitterMs: number;
+  sseTtftMs: number | null;
+  successRatePct: number;
+  functionalPassed: boolean;
+  streamingPassed: boolean;
+  corsSupported: boolean;
+  x402Detected: boolean;
+  authChallengeValid: boolean;
+  createdAt: string;
+}
+
+function redactSecretStrings(text: string): string {
+  return text
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED]")
+    .replace(/(authorization|payment-signature|x-ap2-mandate)\s*[:=]\s*[^\s,;"}]+/gi, "$1: [REDACTED]");
+}
+
+function sanitizeBenchmarkResultForStorage(result: LiveBenchmarkResult): LiveBenchmarkResult {
+  return {
+    ...result,
+    promptUsed: redactSecretStrings(result.promptUsed).slice(0, 1000),
+    functionality: {
+      ...result.functionality,
+      outputPreview: redactSecretStrings(result.functionality.outputPreview),
+    },
+    transcripts: result.transcripts.map((t) => ({
+      ...t,
+      requestPreview: t.requestPreview ? redactSecretStrings(t.requestPreview) : undefined,
+      responsePreview: redactSecretStrings(t.responsePreview),
+      error: t.error ? redactSecretStrings(t.error) : undefined,
+    })),
+  };
+}
+
+function mapD1RowToBenchmarkSummary(row: D1BenchmarkRunRow): BenchmarkRunSummary {
+  const validGrade = (["A+", "A", "B+", "B", "C", "D", "F"].includes(row.grade)
+    ? row.grade
+    : scoreToGrade(Number(row.overall_score) || 0)) as Grade;
+
+  return {
+    runId: row.run_id,
+    agentSlug: row.agent_slug ?? null,
+    targetUrl: row.target_url,
+    resolvedCardUrl: row.resolved_card_url,
+    rpcEndpointUrl: row.rpc_endpoint_url,
+    mode: row.mode === "cli_local" ? "cli_local" : "edge_live",
+    promptUsed: row.prompt_used,
+    overallScore: Number(row.overall_score) || 0,
+    grade: validGrade,
+    scores: {
+      protocol: Number(row.score_protocol) || 0,
+      functionality: Number(row.score_functionality) || 0,
+      performance: Number(row.score_performance) || 0,
+      usage: Number(row.score_usage) || 0,
+      security: Number(row.score_security) || 0,
+      payment: Number(row.score_payment) || 0,
+    },
+    discoveryTtfbMs: Number(row.discovery_ttfb_ms) || 0,
+    rpcP50Ms: Number(row.rpc_p50_ms) || 0,
+    rpcP95Ms: Number(row.rpc_p95_ms) || 0,
+    rpcP99Ms: Number(row.rpc_p99_ms) || 0,
+    jitterMs: Number(row.jitter_ms) || 0,
+    sseTtftMs: row.sse_ttft_ms === null || row.sse_ttft_ms === undefined ? null : Number(row.sse_ttft_ms),
+    successRatePct: Number(row.success_rate_pct) || 0,
+    functionalPassed: Boolean(row.functional_passed),
+    streamingPassed: Boolean(row.streaming_passed),
+    corsSupported: Boolean(row.cors_supported),
+    x402Detected: Boolean(row.x402_detected),
+    authChallengeValid: Boolean(row.auth_challenge_valid),
+    createdAt: normalizeTimestampIso(row.created_at),
+  };
+}
+
+export async function insertBenchmarkRun(
+  env: Partial<WorkerEnv>,
+  result: LiveBenchmarkResult
+): Promise<{ persisted: boolean; error?: string }> {
+  if (!env.DB) return { persisted: false, error: "DB binding not configured." };
+
+  const sanitized = sanitizeBenchmarkResultForStorage(result);
+  try {
+    await env.DB.prepare(
+      `INSERT INTO benchmark_runs (
+        run_id, agent_slug, target_url, resolved_card_url, rpc_endpoint_url, mode, prompt_used,
+        overall_score, grade,
+        score_protocol, score_functionality, score_performance, score_usage, score_security, score_payment,
+        discovery_ttfb_ms, rpc_p50_ms, rpc_p95_ms, rpc_p99_ms, jitter_ms, sse_ttft_ms,
+        success_rate_pct, functional_passed, streaming_passed, cors_supported, x402_detected, auth_challenge_valid,
+        report_json, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(
+        sanitized.runId,
+        sanitized.agentSlug,
+        sanitized.targetUrl,
+        sanitized.resolvedCardUrl,
+        sanitized.rpcEndpointUrl,
+        sanitized.mode,
+        sanitized.promptUsed,
+        sanitized.overallScore,
+        sanitized.grade,
+        sanitized.rubricScores.protocol,
+        sanitized.verdicts.functionality,
+        sanitized.verdicts.performance,
+        sanitized.verdicts.usage,
+        sanitized.rubricScores.security,
+        sanitized.rubricScores.payment,
+        Math.round(sanitized.performance.discoveryTtfbMs),
+        Math.round(sanitized.performance.p50Ms),
+        Math.round(sanitized.performance.p95Ms),
+        Math.round(sanitized.performance.p99Ms),
+        Math.round(sanitized.performance.jitterMs),
+        sanitized.performance.sseTtftMs !== null ? Math.round(sanitized.performance.sseTtftMs) : null,
+        sanitized.performance.successRatePct,
+        sanitized.functionality.taskExecuted && sanitized.functionality.nonEmptyOutput ? 1 : 0,
+        sanitized.functionality.streamingVerified ? 1 : 0,
+        sanitized.usage.corsPreflightSupported ? 1 : 0,
+        sanitized.usage.x402ChallengeDetected ? 1 : 0,
+        sanitized.usage.authChallengeClean ? 1 : 0,
+        JSON.stringify(sanitized),
+        sanitized.executedAt
+      )
+      .run();
+
+    // Optionally refresh rolling latency / last_probed_at on matching D1 `agents` row
+    if (
+      sanitized.agentSlug &&
+      (sanitized.recommendedTier === "L2" ||
+        (sanitized.performance.p95Ms > 0 && sanitized.performance.successRatePct > 0))
+    ) {
+      try {
+        const p50 = Math.round(sanitized.performance.p50Ms || sanitized.performance.discoveryTtfbMs);
+        const p95 = Math.max(p50, Math.round(sanitized.performance.p95Ms || p50));
+        await env.DB.prepare(
+          `UPDATE agents
+           SET p50_ms = ?, p95_ms = ?,
+               verification_tier = CASE WHEN ? = 'L2' THEN 'L2' ELSE verification_tier END,
+               last_probed_at = ?, updated_at = datetime('now')
+           WHERE slug = ?`
+        )
+          .bind(p50, p95, sanitized.recommendedTier, sanitized.executedAt, sanitized.agentSlug)
+          .run();
+      } catch {
+        // Non-fatal if `agents` row does not exist yet or schema differs
+      }
+    }
+
+    return { persisted: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(
+      JSON.stringify({ level: "warn", event: "d1_insert_benchmark_run_skipped", error: message })
+    );
+    return { persisted: false, error: message };
+  }
+}
+
+export async function listBenchmarkRuns(
+  env: Partial<WorkerEnv>,
+  options?: { slug?: string; limit?: number }
+): Promise<{ runs: BenchmarkRunSummary[]; persisted: boolean; error?: string }> {
+  if (!env.DB) return { runs: [], persisted: false, error: "DB binding not configured." };
+
+  const limit = Math.max(1, Math.min(50, Math.floor(options?.limit ?? 20)));
+  const slug = options?.slug?.trim();
+
+  try {
+    const selectCols = `
+      run_id, agent_slug, target_url, resolved_card_url, rpc_endpoint_url, mode, prompt_used,
+      overall_score, grade,
+      score_protocol, score_functionality, score_performance, score_usage, score_security, score_payment,
+      discovery_ttfb_ms, rpc_p50_ms, rpc_p95_ms, rpc_p99_ms, jitter_ms, sse_ttft_ms,
+      success_rate_pct, functional_passed, streaming_passed, cors_supported, x402_detected, auth_challenge_valid,
+      created_at
+    `;
+
+    const stmt = slug
+      ? env.DB.prepare(
+          `SELECT ${selectCols} FROM benchmark_runs WHERE agent_slug = ? ORDER BY created_at DESC LIMIT ?`
+        ).bind(slug, limit)
+      : env.DB.prepare(
+          `SELECT ${selectCols} FROM benchmark_runs ORDER BY created_at DESC LIMIT ?`
+        ).bind(limit);
+
+    const res = await stmt.all<D1BenchmarkRunRow>();
+    const runs = (res.results ?? [])
+      .filter((r): r is D1BenchmarkRunRow => Boolean(r && typeof r.run_id === "string"))
+      .map(mapD1RowToBenchmarkSummary);
+    return { runs, persisted: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(
+      JSON.stringify({ level: "warn", event: "d1_list_benchmark_runs_fallback", error: message })
+    );
+    return { runs: [], persisted: false, error: message };
+  }
+}
+
+export async function getBenchmarkRunById(
+  env: Partial<WorkerEnv>,
+  runId: string
+): Promise<{
+  run: LiveBenchmarkResult | null;
+  summary: BenchmarkRunSummary | null;
+  persisted: boolean;
+  error?: string;
+}> {
+  const cleanId = runId.trim();
+  if (!cleanId) return { run: null, summary: null, persisted: false };
+  if (!env.DB) return { run: null, summary: null, persisted: false, error: "DB binding not configured." };
+
+  try {
+    const row = await env.DB.prepare("SELECT * FROM benchmark_runs WHERE run_id = ?")
+      .bind(cleanId)
+      .first<D1BenchmarkRunRow>();
+
+    if (!row || typeof row.run_id !== "string") {
+      return { run: null, summary: null, persisted: true };
+    }
+
+    const parsed = safeJsonParse<LiveBenchmarkResult | null>(row.report_json, null);
+    const summary = mapD1RowToBenchmarkSummary(row);
+    return { run: parsed, summary, persisted: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(
+      JSON.stringify({ level: "warn", event: "d1_get_benchmark_run_fallback", error: message })
+    );
+    return { run: null, summary: null, persisted: false, error: message };
+  }
+}
+
+// =============================================================================
+// Migration 0002: Stateful A2A v1.0 Tasks (`a2a_tasks` + Bounded In-Memory LRU)
+// =============================================================================
+
+export interface StoredA2ATask {
+  id: string;
+  contextId: string;
+  kind: "task";
+  status: {
+    state: string;
+    timestamp: string;
+    message?: {
+      role: string;
+      parts: Array<Record<string, unknown>>;
+    };
+  };
+  artifacts?: Array<Record<string, unknown>>;
+  metadata?: Record<string, unknown>;
+  _attribution?: unknown;
+}
+
+const MAX_MEMORY_TASKS = 200;
+const memoryTaskLru = new Map<string, StoredA2ATask>();
+
+function lruSetTask(task: StoredA2ATask): void {
+  if (memoryTaskLru.has(task.id)) {
+    memoryTaskLru.delete(task.id);
+  }
+  memoryTaskLru.set(task.id, task);
+  if (memoryTaskLru.size > MAX_MEMORY_TASKS) {
+    const oldestKey = memoryTaskLru.keys().next().value;
+    if (oldestKey !== undefined) {
+      memoryTaskLru.delete(oldestKey);
+    }
+  }
+}
+
+function lruGetTask(taskId: string): StoredA2ATask | null {
+  const existing = memoryTaskLru.get(taskId);
+  if (!existing) return null;
+  memoryTaskLru.delete(taskId);
+  memoryTaskLru.set(taskId, existing);
+  return existing;
+}
+
+export async function saveA2ATask(
+  env: Partial<WorkerEnv>,
+  task: StoredA2ATask,
+  method: string = "message/send"
+): Promise<{ persisted: boolean; error?: string }> {
+  lruSetTask(task);
+
+  if (!env.DB) return { persisted: false, error: "DB binding not configured." };
+  try {
+    await env.DB.prepare(
+      `INSERT INTO a2a_tasks (task_id, context_id, method, state, task_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+       ON CONFLICT(task_id) DO UPDATE SET
+         state = excluded.state,
+         task_json = excluded.task_json,
+         updated_at = datetime('now')`
+    )
+      .bind(task.id, task.contextId, method, task.status.state, JSON.stringify(task))
+      .run();
+    return { persisted: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(JSON.stringify({ level: "warn", event: "d1_save_a2a_task_fallback", error: message }));
+    return { persisted: false, error: message };
+  }
+}
+
+export async function getA2ATask(
+  env: Partial<WorkerEnv>,
+  taskId: string
+): Promise<StoredA2ATask | null> {
+  const cleanId = taskId.trim();
+  if (!cleanId) return null;
+
+  if (env.DB) {
+    try {
+      const row = await env.DB.prepare(
+        "SELECT task_id, state, task_json FROM a2a_tasks WHERE task_id = ?"
+      )
+        .bind(cleanId)
+        .first<{ task_id: string; state: string; task_json: string }>();
+
+      if (row && typeof row.task_json === "string") {
+        const parsed = safeJsonParse<StoredA2ATask | null>(row.task_json, null);
+        if (parsed && typeof parsed.id === "string") {
+          lruSetTask(parsed);
+          return parsed;
+        }
+      }
+    } catch (err) {
+      console.log(
+        JSON.stringify({
+          level: "warn",
+          event: "d1_get_a2a_task_fallback",
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
+  }
+
+  return lruGetTask(cleanId);
+}
+
+export async function cancelA2ATask(
+  env: Partial<WorkerEnv>,
+  taskId: string
+): Promise<StoredA2ATask | null> {
+  const existing = await getA2ATask(env, taskId);
+  if (!existing) return null;
+
+  const canceled: StoredA2ATask = {
+    ...existing,
+    status: {
+      ...existing.status,
+      state: "canceled",
+      timestamp: new Date().toISOString(),
+      message: {
+        role: "agent",
+        parts: [{ kind: "text", text: `Task ${existing.id} was canceled.` }],
+      },
+    },
+  };
+
+  lruSetTask(canceled);
+
+  if (env.DB) {
+    try {
+      await env.DB.prepare(
+        `UPDATE a2a_tasks
+         SET state = 'canceled', task_json = ?, updated_at = datetime('now')
+         WHERE task_id = ?`
+      )
+        .bind(JSON.stringify(canceled), canceled.id)
+        .run();
+    } catch (err) {
+      console.log(
+        JSON.stringify({
+          level: "warn",
+          event: "d1_cancel_a2a_task_fallback",
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
+  }
+
+  return canceled;
 }

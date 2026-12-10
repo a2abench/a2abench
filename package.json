@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "astro dev",
     "dev:worker": "wrangler dev",
+    "bench": "node --experimental-strip-types packages/cli/src/index.ts",
     "build": "astro build",
     "preview": "astro preview",
     "check:i18n": "node scripts/check-i18n.mjs",

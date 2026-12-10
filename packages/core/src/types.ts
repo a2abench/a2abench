@@ -174,3 +174,117 @@ export interface BenchmarkReportRecord {
     body: Record<LocaleCode, string>;
   }>;
 }
+
+export type BenchmarkStageId =
+  | "discovery"
+  | "wire_conformance"
+  | "functionality"
+  | "streaming_sse"
+  | "performance"
+  | "usage_security";
+
+export type BenchmarkStageStatus = "pass" | "warn" | "fail" | "skipped";
+
+export interface BenchmarkStageResult {
+  id: BenchmarkStageId;
+  title: string;
+  status: BenchmarkStageStatus;
+  score: number;
+  latencyMs: number;
+  summary: string;
+  details: string[];
+}
+
+export interface WireTranscript {
+  stage: BenchmarkStageId;
+  method: "GET" | "POST" | "OPTIONS";
+  url: string;
+  rpcMethod?: string;
+  httpStatus: number;
+  latencyMs: number;
+  ok: boolean;
+  requestPreview?: string;
+  responsePreview: string;
+  error?: string;
+}
+
+export interface PerformanceTelemetry {
+  rounds: number;
+  discoveryTtfbMs: number;
+  minMs: number;
+  p50Ms: number;
+  p95Ms: number;
+  p99Ms: number;
+  avgMs: number;
+  jitterMs: number;
+  coldMs: number;
+  warmAvgMs: number;
+  sseTtftMs: number | null;
+  sseEventCount: number;
+  successRatePct: number;
+  throughputRps: number;
+  samplesMs: number[];
+}
+
+export interface FunctionalityTelemetry {
+  rpcMethodUsed: string | null;
+  taskExecuted: boolean;
+  authOrPaymentGated: boolean;
+  taskId: string | null;
+  taskState: string | null;
+  tasksGetVerified: boolean;
+  streamingDeclared: boolean;
+  streamingVerified: boolean;
+  nonEmptyOutput: boolean;
+  structuredArtifactsCount: number;
+  outputPreview: string;
+  assertionsTotal: number;
+  assertionsPassed: number;
+  assertionDetails: Array<{ rule: string; passed: boolean; detail: string }>;
+}
+
+export interface UsageTelemetry {
+  jsonRpcValidEnvelope: boolean;
+  negativeMethodErrorCode: number | null;
+  negativeParamsErrorCode: number | null;
+  corsPreflightSupported: boolean;
+  corsAllowOrigin: string | null;
+  authChallengeClean: boolean;
+  x402ChallengeDetected: boolean;
+  ap2MandateDeclared: boolean;
+  opaqueExecutionClean: boolean;
+  protocolVersion: string;
+  declaredSkillsCount: number;
+}
+
+export interface LiveBenchmarkResult {
+  runId: string;
+  mode: "edge_live" | "cli_local";
+  targetUrl: string;
+  resolvedCardUrl: string;
+  rpcEndpointUrl: string;
+  agentSlug: string | null;
+  agentName: string;
+  provider: string;
+  promptUsed: string;
+  executedAt: string;
+  totalDurationMs: number;
+  recommendedTier: VerificationTier;
+  overallScore: number;
+  grade: Grade;
+  /** Three high-level executive verdict scores requested by humans & orchestrators */
+  verdicts: {
+    performance: number;
+    functionality: number;
+    usage: number;
+  };
+  /** Full 6-pillar Rubric v1.1 breakdown derived from live measurements */
+  rubricScores: RubricScores;
+  stages: BenchmarkStageResult[];
+  performance: PerformanceTelemetry;
+  functionality: FunctionalityTelemetry;
+  usage: UsageTelemetry;
+  cardInspection: A2ACardInspectionResult | null;
+  transcripts: WireTranscript[];
+}
+

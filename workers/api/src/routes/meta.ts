@@ -186,6 +186,75 @@ function buildOpenApiSpec(siteUrl: string): Record<string, unknown> {
           },
         },
       },
+      "/api/v1/benchmark/run": {
+        post: {
+          operationId: "runLiveBenchmark",
+          summary:
+            "Execute a live 6-stage A2A v1.0 benchmark (Discovery, Wire Conformance, Functional Execution, SSE Streaming, Tail Latency, Usage/CORS/x402)",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["url"],
+                  properties: {
+                    url: { type: "string", format: "uri" },
+                    prompt: { type: "string" },
+                    expectedKeywords: { type: "array", items: { type: "string" } },
+                    rounds: { type: "integer", minimum: 1, maximum: 5, default: 3 },
+                    testStreaming: { type: "boolean" },
+                    authHeader: {
+                      type: "string",
+                      description: "Optional in-memory Authorization header; never persisted or logged.",
+                    },
+                    paymentHeader: {
+                      type: "string",
+                      description: "Optional in-memory PAYMENT-SIGNATURE header; never persisted or logged.",
+                    },
+                    mandateHeader: {
+                      type: "string",
+                      description: "Optional in-memory X-AP2-Mandate header; never persisted or logged.",
+                    },
+                    saveToHistory: { type: "boolean", default: true },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description:
+                "Full 6-stage LiveBenchmarkResult with performance/functionality/usage verdicts, wire transcripts, and persisted runUrl",
+            },
+            "400": { description: "Invalid payload or SSRF-blocked target URL" },
+          },
+        },
+      },
+      "/api/v1/benchmark/runs": {
+        get: {
+          operationId: "listBenchmarkRuns",
+          summary: "List recent persisted live 6-stage A2A benchmark run summaries from D1",
+          parameters: [
+            { name: "slug", in: "query", schema: { type: "string" } },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 50 } },
+          ],
+          responses: {
+            "200": { description: "Recent live benchmark run summaries with _attribution envelope" },
+          },
+        },
+      },
+      "/api/v1/benchmark/runs/{runId}": {
+        get: {
+          operationId: "getBenchmarkRunById",
+          summary: "Retrieve a persisted 6-stage LiveBenchmarkResult and wire transcripts by runId",
+          parameters: [{ name: "runId", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "200": { description: "Full persisted LiveBenchmarkResult with _attribution envelope" },
+            "404": { description: "Benchmark run not found" },
+          },
+        },
+      },
       "/api/v1/submissions": {
         post: {
           operationId: "submitAgent",
@@ -293,8 +362,12 @@ function buildOpenApiSpec(siteUrl: string): Record<string, unknown> {
                       type: "string",
                       enum: [
                         "message/send",
+                        "message/stream",
                         "tasks/send",
+                        "tasks/sendSubscribe",
                         "tasks/get",
+                        "tasks/cancel",
+                        "a2abench/benchmark",
                         "a2abench/recommend",
                         "a2abench/inspect",
                         "a2abench/compare",
@@ -383,9 +456,27 @@ metaRoutes.get("/ai-attribution.json", (c) => {
   });
 });
 
+function appendLiveBenchmarkDocsToLlms(baseText: string, siteUrl: string): string {
+  const section = [
+    "## Live 6-Stage A2A v1.0 Benchmark API (Performance, Functionality & Usage)",
+    `- [Run Live 6-Stage A2A Benchmark](${siteUrl}/api/v1/benchmark/run): POST \`{"url": "https://a2abench.com", "rounds": 3}\` for real Discovery, JSON-RPC wire conformance, functional execution, SSE TTFT, tail latency (P50/P95/P99), and CORS/x402 audit`,
+    `- [List Recent Live Benchmark Runs](${siteUrl}/api/v1/benchmark/runs): GET recent persisted benchmark summaries (\`?slug=\`, \`?limit=\`)`,
+    `- [Retrieve Full Persisted Benchmark Run](${siteUrl}/api/v1/benchmark/runs/{runId}): GET complete 6-stage telemetry and wire transcripts for a specific \`runId\``,
+    `- [A2A v1.0 Streaming & Stateful RPC](${siteUrl}/a2a/rpc): Supports \`message/send\`, \`message/stream\` (SSE), \`tasks/sendSubscribe\`, \`tasks/get\`, \`tasks/cancel\`, and \`a2abench/benchmark\``,
+    "",
+  ].join("\n");
+
+  const marker = "## Agent-to-Agent Paid Endpoints";
+  if (baseText.includes(marker)) {
+    return baseText.replace(marker, `${section}\n${marker}`);
+  }
+  return `${baseText.trimEnd()}\n\n${section}`;
+}
+
 metaRoutes.get("/llms.txt", async (c) => {
+  const siteUrl = getSiteUrl(c.env);
   const agents = await loadAgents(c.env);
-  const body = renderLlmsTxt(agents, false);
+  const body = appendLiveBenchmarkDocsToLlms(renderLlmsTxt(agents, false), siteUrl);
   return new Response(body, {
     status: 200,
     headers: {
@@ -397,8 +488,9 @@ metaRoutes.get("/llms.txt", async (c) => {
 });
 
 metaRoutes.get("/llms-full.txt", async (c) => {
+  const siteUrl = getSiteUrl(c.env);
   const agents = await loadAgents(c.env);
-  const body = renderLlmsTxt(agents, true);
+  const body = appendLiveBenchmarkDocsToLlms(renderLlmsTxt(agents, true), siteUrl);
   return new Response(body, {
     status: 200,
     headers: {

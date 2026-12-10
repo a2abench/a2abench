@@ -574,7 +574,10 @@ describe("A2ABench Own A2A Server & JSON-RPC 2.0", () => {
       env,
       ctx
     );
-    const msgJson = (await msgRes.json()) as { result: { status: { state: string }; metadata: { skill: string } } };
+    const msgJson = (await msgRes.json()) as {
+      result: { id: string; status: { state: string }; metadata: { skill: string } };
+    };
+    expect(msgJson.result.id).toBeTruthy();
     expect(msgJson.result.status.state).toBe("completed");
     expect(msgJson.result.metadata.skill).toBe("recommend_agents");
 
@@ -608,12 +611,17 @@ describe("A2ABench Own A2A Server & JSON-RPC 2.0", () => {
     const unknownJson = (await unknownRes.json()) as { error: { code: number } };
     expect(unknownJson.error.code).toBe(-32601);
 
-    // Validate tasks/get, a2abench/compare, a2abench/leaderboard, and dogfood own Agent Card
+    // Validate stateful tasks/get with the real task ID created above, plus -32001 on unknown IDs
     const tasksGet = await worker.fetch(
       new Request("https://a2abench.com/a2a/rpc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: "rpc-get", method: "tasks/get", params: { id: "task_abc" } }),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "rpc-get",
+          method: "tasks/get",
+          params: { id: msgJson.result.id },
+        }),
       }),
       env,
       ctx
@@ -621,6 +629,22 @@ describe("A2ABench Own A2A Server & JSON-RPC 2.0", () => {
     expect(((await tasksGet.json()) as { result: { status: { state: string } } }).result.status.state).toBe(
       "completed"
     );
+
+    const missingTask = await worker.fetch(
+      new Request("https://a2abench.com/a2a/rpc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "rpc-get-missing",
+          method: "tasks/get",
+          params: { id: "task_nonexistent_id" },
+        }),
+      }),
+      env,
+      ctx
+    );
+    expect(((await missingTask.json()) as { error: { code: number } }).error.code).toBe(-32001);
 
     const ownCardRes = await worker.fetch(
       new Request("https://a2abench.com/.well-known/agent-card.json"),

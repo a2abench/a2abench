@@ -1,6 +1,7 @@
 /// <reference path="../worker-configuration.d.ts" />
 
 import { Hono } from "hono";
+import { runLiveA2ABenchmark } from "../../../packages/core/src/a2a-bench-runner";
 import {
   GLOBAL_ATTRIBUTION_HEADERS,
   buildAttributionEnvelope,
@@ -11,17 +12,18 @@ import {
 import type { LocaleCode } from "../../../packages/core/src/types";
 import {
   SUPPORTED_LOCALES,
-  fetchAndInspectLiveCard,
   findAgentBySlug,
   getSiteUrl,
+  insertBenchmarkRun,
   insertProbeRun,
   loadAgents,
   type WorkerEnv,
 } from "./lib/store";
-import { a2aRoutes } from "./routes/a2a";
+import { createA2ARoutes } from "./routes/a2a";
 import { adminRoutes } from "./routes/admin";
 import { agentMdRoutes, createMarkdownResponse, selectAgentsForCompare } from "./routes/agent-md";
 import { badgeRoutes } from "./routes/badge";
+import { createBenchmarkRoutes, createEdgeFetcher, type SelfDispatchFn } from "./routes/benchmark";
 import { metaRoutes } from "./routes/meta";
 import { proX402Routes } from "./routes/pro-x402";
 import { v1Routes } from "./routes/v1";
@@ -32,7 +34,7 @@ const STATIC_ASSET_EXT_RE =
   /\.(?:js|mjs|css|map|png|jpg|jpeg|webp|avif|gif|ico|svg|woff|woff2|ttf|eot|wasm|pdf|txt|xml|json)$/i;
 
 const CORS_ALLOW_HEADERS =
-  "Content-Type, Authorization, Accept, PAYMENT-SIGNATURE, X-PAYMENT, X-AP2-Mandate, X-A2ABench-Attribution-Ack";
+  "Content-Type, Authorization, Accept, A2A-Version, PAYMENT-SIGNATURE, X-PAYMENT, X-AP2-Mandate, X-A2ABench-Attribution-Ack";
 const CORS_EXPOSE_HEADERS =
   "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-Payment-Receipt-Id, X-Token-Estimate, X-AI-Attribution-Required, Content-Signal, TDM-Reservation, TDM-Policy, X-View-Mode";
 
@@ -210,12 +212,18 @@ app.onError((err, c) => {
   return applyGlobalHeaders(errorRes, pathname);
 });
 
+// Self-dispatch resolver prevents Cloudflare Workers Error 522 same-zone self-fetch loops
+const selfDispatch: SelfDispatchFn = (request, env, ctx) => app.fetch(request, env, ctx);
+const a2aRoutes = createA2ARoutes(() => selfDispatch);
+const benchmarkRoutes = createBenchmarkRoutes(() => selfDispatch);
+
 // Mount structured edge route groups
 app.route("/", metaRoutes);
 app.route("/", agentMdRoutes);
 app.route("/", a2aRoutes);
 app.route("/", badgeRoutes);
 app.route("/", v1Routes);
+app.route("/", benchmarkRoutes);
 app.route("/", proX402Routes);
 app.route("/", adminRoutes);
 
@@ -322,7 +330,11 @@ app.all("*", async (c) => {
   );
 });
 
-async function runScheduledProbes(controller: ScheduledController, env: Env): Promise<void> {
+async function runScheduledProbes(
+  controller: ScheduledController,
+  env: Env,
+  ctx?: ExecutionContext
+): Promise<void> {
   const agents = await loadAgents(env);
   if (agents.length === 0) return;
 
@@ -334,38 +346,61 @@ async function runScheduledProbes(controller: ScheduledController, env: Env): Pr
     return agents[(startIndex + i) % agents.length];
   });
 
+  const edgeFetcher = createEdgeFetcher(getSiteUrl(env), env, ctx, selfDispatch);
+
   const probeSummaries: Array<{
     slug: string;
     ok: boolean;
     httpStatus: number;
     ttfbMs: number;
+    overallScore: number;
+    grade: string;
     persisted: boolean;
+    benchmarkPersisted: boolean;
   }> = [];
 
   for (const agent of selected) {
-    const outcome = await fetchAndInspectLiveCard(agent.cardUrl, {
+    const bench = await runLiveA2ABenchmark({
+      targetUrl: agent.cardUrl,
+      rounds: 1,
       timeoutMs: 5000,
-      allowDemoSeedFallback: false,
-      agents,
+      allowLocalhost: false,
+      mode: "edge_live",
+      agentSlug: agent.slug,
+      fetcher: edgeFetcher,
     });
+
+    const discoveryTranscript = bench.transcripts.find((t) => t.stage === "discovery");
+    const httpStatus = bench.cardInspection?.httpStatus ?? discoveryTranscript?.httpStatus ?? 0;
 
     const dbRes = await insertProbeRun(env, {
       agentSlug: agent.slug,
-      cardUrl: outcome.inspection?.resolvedCardUrl ?? agent.cardUrl,
-      httpStatus: outcome.httpStatus,
-      ttfbMs: outcome.ttfbMs,
-      protocolScore: outcome.inspection?.protocolScore ?? 0,
-      paymentScore: outcome.inspection?.paymentScore ?? 0,
-      checksJson: JSON.stringify(outcome.inspection?.checks ?? [{ error: outcome.error }]),
-      tlsValid: outcome.inspection?.tlsValid ?? agent.cardUrl.startsWith("https://"),
+      cardUrl: bench.resolvedCardUrl || agent.cardUrl,
+      httpStatus,
+      ttfbMs: bench.performance.discoveryTtfbMs,
+      protocolScore: bench.cardInspection?.protocolScore ?? 0,
+      paymentScore: bench.cardInspection?.paymentScore ?? 0,
+      checksJson: JSON.stringify(
+        bench.cardInspection?.checks ?? [{ error: discoveryTranscript?.error || "Discovery failed" }]
+      ),
+      tlsValid: bench.cardInspection?.tlsValid ?? agent.cardUrl.startsWith("https://"),
     });
+
+    let benchmarkPersisted = false;
+    if (bench.cardInspection) {
+      const benchRes = await insertBenchmarkRun(env, bench);
+      benchmarkPersisted = benchRes.persisted;
+    }
 
     probeSummaries.push({
       slug: agent.slug,
-      ok: outcome.ok,
-      httpStatus: outcome.httpStatus,
-      ttfbMs: outcome.ttfbMs,
+      ok: Boolean(bench.cardInspection),
+      httpStatus,
+      ttfbMs: bench.performance.discoveryTtfbMs,
+      overallScore: bench.overallScore,
+      grade: bench.grade,
       persisted: dbRes.persisted,
+      benchmarkPersisted,
     });
   }
 
@@ -377,6 +412,7 @@ async function runScheduledProbes(controller: ScheduledController, env: Env): Pr
       scheduledTime: controller.scheduledTime,
       probedCount: probeSummaries.length,
       persistedCount: probeSummaries.filter((p) => p.persisted).length,
+      benchmarkPersistedCount: probeSummaries.filter((p) => p.benchmarkPersisted).length,
       results: probeSummaries,
     })
   );
@@ -386,7 +422,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     return app.fetch(request, env, ctx);
   },
-  async scheduled(controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
-    await runScheduledProbes(controller, env);
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    await runScheduledProbes(controller, env, ctx);
   },
 } satisfies ExportedHandler<Env>;

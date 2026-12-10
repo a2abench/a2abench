@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  Activity,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -9,14 +10,303 @@ import {
   Copy,
   ExternalLink,
   GitCompareArrows,
-  RefreshCw,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import { RUBRIC_WEIGHTS } from "../../packages/core/src/scoring";
 import { SITE_URL } from "../../packages/core/src/attribution";
-import type { A2AAgentRecord, Grade, RubricScores } from "../../packages/core/src/types";
+import type {
+  A2AAgentRecord,
+  Grade,
+  LiveBenchmarkResult,
+  RubricScores,
+} from "../../packages/core/src/types";
+
+interface AgentD1RunItem {
+  runId: string;
+  executedAt: string;
+  overallScore: number;
+  grade: Grade;
+  performanceScore: number;
+  functionalityScore: number;
+  usageScore: number;
+  p50Ms: number;
+  p95Ms: number;
+  sseTtftMs: number | null;
+}
+
+interface ReportExtraLabels {
+  runLiveBenchmark: string;
+  liveRunsTitle: string;
+  liveRunsSubtitle: string;
+  pillarPerformance: string;
+  pillarFunctionality: string;
+  pillarUsage: string;
+  rawRunJson: string;
+  openInLab: string;
+  auditEvidence: string;
+  protocolControls: string;
+  copyJson: string;
+  minLabel: string;
+  maxLabel: string;
+  latestLabel: string;
+}
+
+const REPORT_EXTRA: Record<LocaleCode, ReportExtraLabels> = {
+  en: {
+    runLiveBenchmark: "Run Live 6-Stage Benchmark",
+    liveRunsTitle: "Live Verified Benchmark Runs (D1 Telemetry)",
+    liveRunsSubtitle: "Real persisted 6-stage edge probes recorded for this agent in Cloudflare D1.",
+    pillarPerformance: "Performance",
+    pillarFunctionality: "Functionality",
+    pillarUsage: "Usage",
+    rawRunJson: "Raw Run JSON",
+    openInLab: "Open in Lab",
+    auditEvidence: "Audit Evidence",
+    protocolControls: "Protocol Controls",
+    copyJson: "Copy JSON",
+    minLabel: "Min",
+    maxLabel: "Max",
+    latestLabel: "Latest",
+  },
+  zh: {
+    runLiveBenchmark: "运行 6 阶段实时评测",
+    liveRunsTitle: "实时实测基准记录（D1 遥测）",
+    liveRunsSubtitle: "来自 Cloudflare D1 的该 Agent 真实 6 阶段边缘实测历史记录。",
+    pillarPerformance: "性能",
+    pillarFunctionality: "功能",
+    pillarUsage: "使用",
+    rawRunJson: "原始运行 JSON",
+    openInLab: "在实验室打开",
+    auditEvidence: "审计依据",
+    protocolControls: "协议能力控制",
+    copyJson: "复制 JSON",
+    minLabel: "最低",
+    maxLabel: "最高",
+    latestLabel: "最新",
+  },
+  de: {
+    runLiveBenchmark: "6-Stufen Live-Benchmark starten",
+    liveRunsTitle: "Verifizierte Live-Benchmark-Läufe (D1-Telemetrie)",
+    liveRunsSubtitle: "Echte 6-Stufen-Edge-Messungen für diesen Agenten aus Cloudflare D1.",
+    pillarPerformance: "Leistung",
+    pillarFunctionality: "Funktion",
+    pillarUsage: "Nutzung",
+    rawRunJson: "Roh-JSON",
+    openInLab: "Im Labor öffnen",
+    auditEvidence: "Prüfnachweise",
+    protocolControls: "Protokollfunktionen",
+    copyJson: "JSON kopieren",
+    minLabel: "Min",
+    maxLabel: "Max",
+    latestLabel: "Aktuell",
+  },
+  fr: {
+    runLiveBenchmark: "Lancer le benchmark live 6 étapes",
+    liveRunsTitle: "Exécutions live vérifiées (Télémétrie D1)",
+    liveRunsSubtitle: "Mesures réelles en 6 étapes persistées pour cet agent dans Cloudflare D1.",
+    pillarPerformance: "Performance",
+    pillarFunctionality: "Fonctionnalité",
+    pillarUsage: "Usage",
+    rawRunJson: "JSON brut",
+    openInLab: "Ouvrir au labo",
+    auditEvidence: "Preuves d'audit",
+    protocolControls: "Contrôles protocole",
+    copyJson: "Copier JSON",
+    minLabel: "Min",
+    maxLabel: "Max",
+    latestLabel: "Dernier",
+  },
+  ja: {
+    runLiveBenchmark: "6段階ライブ評価を実行",
+    liveRunsTitle: "ライブ検証済ベンチマーク履歴（D1 テレメトリ）",
+    liveRunsSubtitle: "Cloudflare D1 に保存されたこのエージェントの6段階実測履歴です。",
+    pillarPerformance: "性能",
+    pillarFunctionality: "機能",
+    pillarUsage: "実用",
+    rawRunJson: "生 JSON",
+    openInLab: "ラボで開く",
+    auditEvidence: "監査エビデンス",
+    protocolControls: "プロトコル制御",
+    copyJson: "JSON コピー",
+    minLabel: "最小",
+    maxLabel: "最大",
+    latestLabel: "最新",
+  },
+  ko: {
+    runLiveBenchmark: "6단계 라이브 벤치마크 실행",
+    liveRunsTitle: "실시간 검증 벤치마크 기록 (D1 텔레메트리)",
+    liveRunsSubtitle: "Cloudflare D1에 저장된 이 에이전트의 실제 6단계 엣지 실측 기록입니다.",
+    pillarPerformance: "성능",
+    pillarFunctionality: "기능",
+    pillarUsage: "사용성",
+    rawRunJson: "원본 JSON",
+    openInLab: "랩에서 열기",
+    auditEvidence: "감사 근거",
+    protocolControls: "프로토콜 제어",
+    copyJson: "JSON 복사",
+    minLabel: "최소",
+    maxLabel: "최대",
+    latestLabel: "최신",
+  },
+  pt: {
+    runLiveBenchmark: "Executar Benchmark ao Vivo 6 Etapas",
+    liveRunsTitle: "Execuções ao Vivo Verificadas (Telemetria D1)",
+    liveRunsSubtitle: "Sondagens reais em 6 etapas persistidas para este agente no Cloudflare D1.",
+    pillarPerformance: "Desempenho",
+    pillarFunctionality: "Funcionalidade",
+    pillarUsage: "Uso",
+    rawRunJson: "JSON Bruto",
+    openInLab: "Abrir no Lab",
+    auditEvidence: "Evidências de Auditoria",
+    protocolControls: "Controles de Protocolo",
+    copyJson: "Copiar JSON",
+    minLabel: "Mín",
+    maxLabel: "Máx",
+    latestLabel: "Recente",
+  },
+  ar: {
+    runLiveBenchmark: "تشغيل القياس المباشر (6 مراحل)",
+    liveRunsTitle: "عمليات القياس المباشرة الموثّقة (قياسات D1)",
+    liveRunsSubtitle: "اختبارات حافة حقيقية من 6 مراحل محفوظة لهذا الوكيل في Cloudflare D1.",
+    pillarPerformance: "الأداء",
+    pillarFunctionality: "الوظائف",
+    pillarUsage: "الاستخدام",
+    rawRunJson: "JSON الخام",
+    openInLab: "فتح في المختبر",
+    auditEvidence: "أدلة التدقيق",
+    protocolControls: "ضوابط البروتوكول",
+    copyJson: "نسخ JSON",
+    minLabel: "الأدنى",
+    maxLabel: "الأقصى",
+    latestLabel: "الأحدث",
+  },
+};
+
+function normalizeD1Grade(raw: unknown): Grade {
+  if (
+    raw === "A+" ||
+    raw === "A" ||
+    raw === "B+" ||
+    raw === "B" ||
+    raw === "C" ||
+    raw === "D" ||
+    raw === "F"
+  ) {
+    return raw;
+  }
+  return "C";
+}
+
+function normalizeAgentD1Run(raw: unknown): AgentD1RunItem | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+
+  let parsedFull: Partial<LiveBenchmarkResult> | null = null;
+  if (typeof r.resultJson === "string" || typeof r.result_json === "string") {
+    try {
+      const obj = JSON.parse(String(r.resultJson ?? r.result_json)) as Partial<LiveBenchmarkResult>;
+      if (obj && typeof obj === "object") parsedFull = obj;
+    } catch {
+      // ignore invalid JSON
+    }
+  } else if (r.result && typeof r.result === "object") {
+    parsedFull = r.result as Partial<LiveBenchmarkResult>;
+  }
+
+  const runId =
+    typeof r.runId === "string"
+      ? r.runId
+      : typeof r.run_id === "string"
+        ? r.run_id
+        : typeof r.id === "string"
+          ? r.id
+          : typeof parsedFull?.runId === "string"
+            ? parsedFull.runId
+            : "";
+  if (!runId) return null;
+
+  const verdicts =
+    r.verdicts && typeof r.verdicts === "object"
+      ? (r.verdicts as Record<string, unknown>)
+      : null;
+  const scoresObj =
+    r.scores && typeof r.scores === "object"
+      ? (r.scores as Record<string, unknown>)
+      : null;
+  const perf =
+    r.performance && typeof r.performance === "object"
+      ? (r.performance as Record<string, unknown>)
+      : null;
+
+  const toNum = (v: unknown, fallback = 0): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const toNullableNum = (v: unknown): number | null => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  return {
+    runId,
+    executedAt: String(
+      r.executedAt ?? r.executed_at ?? r.createdAt ?? r.created_at ?? parsedFull?.executedAt ?? ""
+    ),
+    overallScore: toNum(r.overallScore ?? r.overall_score ?? parsedFull?.overallScore, 0),
+    grade: normalizeD1Grade(r.grade ?? parsedFull?.grade),
+    performanceScore: toNum(
+      verdicts?.performance ??
+        scoresObj?.performance ??
+        r.performanceScore ??
+        r.score_performance ??
+        r.performance_score ??
+        parsedFull?.verdicts?.performance,
+      0
+    ),
+    functionalityScore: toNum(
+      verdicts?.functionality ??
+        scoresObj?.functionality ??
+        r.functionalityScore ??
+        r.score_functionality ??
+        r.functionality_score ??
+        parsedFull?.verdicts?.functionality,
+      0
+    ),
+    usageScore: toNum(
+      verdicts?.usage ??
+        scoresObj?.usage ??
+        r.usageScore ??
+        r.score_usage ??
+        r.usage_score ??
+        parsedFull?.verdicts?.usage,
+      0
+    ),
+    p50Ms: toNum(
+      perf?.p50Ms ??
+        r.rpcP50Ms ??
+        r.rpc_p50_ms ??
+        r.p50Ms ??
+        r.p50_ms ??
+        parsedFull?.performance?.p50Ms,
+      0
+    ),
+    p95Ms: toNum(
+      perf?.p95Ms ??
+        r.rpcP95Ms ??
+        r.rpc_p95_ms ??
+        r.p95Ms ??
+        r.p95_ms ??
+        parsedFull?.performance?.p95Ms,
+      0
+    ),
+    sseTtftMs: toNullableNum(
+      perf?.sseTtftMs ?? r.sseTtftMs ?? r.sse_ttft_ms ?? parsedFull?.performance?.sseTtftMs
+    ),
+  };
+}
 
 export interface AgentReportViewProps {
   locale: LocaleCode;
@@ -187,17 +477,59 @@ export default function AgentReportView({
   agent,
   peerSlugs,
 }: AgentReportViewProps) {
+  const extra = REPORT_EXTRA[locale] ?? REPORT_EXTRA.en;
+
   const [trendMetric, setTrendMetric] = useState<TrendMetric>("latency");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [expandedPillar, setExpandedPillar] = useState<PillarKey | null>("protocol");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [badgeImgError, setBadgeImgError] = useState(false);
+  const [liveRuns, setLiveRuns] = useState<AgentD1RunItem[]>([]);
 
   const compareIds = peerSlugs[0] ? `${agent.slug},${peerSlugs[0]}` : agent.slug;
   const compareHref = localizePath(locale, `/compare?ids=${encodeURIComponent(compareIds)}`);
-  const inspectHref = localizePath(locale, `/inspector?url=${encodeURIComponent(agent.cardUrl)}`);
+  const liveBenchmarkHref = localizePath(
+    locale,
+    `/inspector?url=${encodeURIComponent(agent.cardUrl)}&mode=benchmark`
+  );
   const leaderboardHref = localizePath(locale, "/");
   const badgeMarkdown = `[![A2ABench Score](${SITE_URL}/badge/${agent.slug}.svg)](${SITE_URL}/${locale}/agents/${agent.slug})`;
+
+  // Dynamically fetch persisted live benchmark runs from D1 for this agent
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/benchmark/runs?slug=${encodeURIComponent(agent.slug)}&limit=5`,
+          { headers: { Accept: "application/json" } }
+        );
+        const ct = res.headers.get("content-type") ?? "";
+        if (!res.ok || !ct.includes("application/json")) return;
+        const payload = (await res.json()) as unknown;
+        let rawList: unknown[] = [];
+        if (Array.isArray(payload)) {
+          rawList = payload;
+        } else if (payload && typeof payload === "object") {
+          const obj = payload as Record<string, unknown>;
+          if (Array.isArray(obj.runs)) rawList = obj.runs;
+          else if (Array.isArray(obj.results)) rawList = obj.results;
+          else if (Array.isArray(obj.items)) rawList = obj.items;
+        }
+        const normalized = rawList
+          .map(normalizeAgentD1Run)
+          .filter((item): item is AgentD1RunItem => item !== null);
+        if (!cancelled) {
+          setLiveRuns(normalized);
+        }
+      } catch {
+        // Gracefully ignore when running static preview without D1/Worker API
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [agent.slug]);
 
   const copyText = async (key: string, text: string) => {
     try {
@@ -456,7 +788,9 @@ export default function AgentReportView({
         <div className="text-[13px] font-normal text-[var(--text-tertiary)] flex items-center gap-2">
           <span>{messages.report.lastProbed}</span>
           <span className="font-extralight text-[var(--border-strong)]">/</span>
-          <span className="num-tabular">{formatUtcTimestamp(agent.lastProbedAt)}</span>
+          <span dir="ltr" className="num-tabular ltr-isolate">
+            {formatUtcTimestamp(agent.lastProbedAt)}
+          </span>
         </div>
       </div>
 
@@ -490,11 +824,11 @@ export default function AgentReportView({
                 {messages.categories[agent.category]}
               </span>
               <span className="font-extralight text-[var(--text-tertiary)]">/</span>
-              <span className="font-mono text-[12.5px] text-[var(--text-secondary)] ltr-isolate">
+              <span dir="ltr" className="font-mono text-[12.5px] text-[var(--text-secondary)] ltr-isolate">
                 A2A v{agent.protocolVersion}
               </span>
               <span className="font-extralight text-[var(--text-tertiary)]">/</span>
-              <span className="font-medium text-[var(--text-secondary)] ltr-isolate">
+              <span dir="ltr" className="font-medium text-[var(--text-secondary)] ltr-isolate">
                 {paymentSummaryTokens}
               </span>
             </div>
@@ -515,7 +849,7 @@ export default function AgentReportView({
                   <ExternalLink className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
                 </a>
                 <span className="font-extralight text-[var(--text-tertiary)]">|</span>
-                <span className="text-[var(--text-tertiary)] font-normal ltr-isolate">
+                <span dir="ltr" className="text-[var(--text-tertiary)] font-normal ltr-isolate">
                   {agent.slug}
                 </span>
               </div>
@@ -557,8 +891,8 @@ export default function AgentReportView({
           </div>
 
           {/* End side: Composite Score + Actions */}
-          <div className="flex flex-col items-start lg:items-end justify-between gap-6 shrink-0 lg:min-w-[280px]">
-            <div className="flex items-baseline gap-3">
+          <div className="flex flex-col items-start lg:items-end justify-between gap-6 shrink-0 lg:min-w-[300px]">
+            <div dir="ltr" className="flex items-baseline gap-3 ltr-isolate">
               <div className="flex items-baseline">
                 <span className="text-[40px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
                   {agent.compositeScore.toFixed(1)}
@@ -568,7 +902,8 @@ export default function AgentReportView({
                 </span>
               </div>
               <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[13px] font-semibold num-tabular ${getGradeBadgeClasses(
+                dir="ltr"
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[13px] font-semibold num-tabular ltr-isolate ${getGradeBadgeClasses(
                   agent.grade
                 )}`}
               >
@@ -585,11 +920,11 @@ export default function AgentReportView({
                 <span>+ {messages.nav.compare}</span>
               </a>
               <a
-                href={inspectHref}
+                href={liveBenchmarkHref}
                 className="btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13.5px]"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                <span>Re-Inspect</span>
+                <Activity className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                <span>{extra.runLiveBenchmark}</span>
               </a>
               <button
                 type="button"
@@ -612,7 +947,7 @@ export default function AgentReportView({
             {messages.report.kpiProtocol}
           </span>
           <div>
-            <div className="flex items-baseline">
+            <div dir="ltr" className="flex items-baseline ltr-isolate">
               <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
                 {agent.scores.protocol.toFixed(0)}
               </span>
@@ -620,7 +955,7 @@ export default function AgentReportView({
                 /100
               </span>
             </div>
-            <p className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] truncate ltr-isolate">
+            <p dir="ltr" className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] truncate ltr-isolate">
               {agent.transports.join(" · ")}
             </p>
           </div>
@@ -632,7 +967,7 @@ export default function AgentReportView({
             {messages.report.kpiUtility}
           </span>
           <div>
-            <div className="flex items-baseline">
+            <div dir="ltr" className="flex items-baseline ltr-isolate">
               <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
                 {agent.scores.utility.toFixed(0)}
               </span>
@@ -641,7 +976,10 @@ export default function AgentReportView({
               </span>
             </div>
             <p className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)]">
-              <span className="num-tabular">{agent.skills.length}</span> {messages.report.skillsTitle}
+              <span dir="ltr" className="num-tabular ltr-isolate">
+                {agent.skills.length}
+              </span>{" "}
+              {messages.report.skillsTitle}
             </p>
           </div>
         </div>
@@ -652,7 +990,7 @@ export default function AgentReportView({
             {messages.report.kpiLatency}
           </span>
           <div>
-            <div className="flex items-baseline">
+            <div dir="ltr" className="flex items-baseline ltr-isolate">
               <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
                 {agent.p95Ms}
               </span>
@@ -660,7 +998,7 @@ export default function AgentReportView({
                 ms
               </span>
             </div>
-            <p className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] num-tabular">
+            <p dir="ltr" className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] num-tabular ltr-isolate">
               P50 {agent.p50Ms}ms · P99 {agent.p99Ms}ms
             </p>
           </div>
@@ -672,7 +1010,7 @@ export default function AgentReportView({
             {messages.report.kpiUptime}
           </span>
           <div>
-            <div className="flex items-baseline">
+            <div dir="ltr" className="flex items-baseline ltr-isolate">
               <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
                 {agent.uptime30d.toFixed(2)}
               </span>
@@ -682,8 +1020,10 @@ export default function AgentReportView({
             </div>
             <p className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)]">
               {messages.report.kpiSecurity}:{" "}
-              <span className="num-tabular">{agent.scores.security}</span>
-              <span className="font-extralight">/100</span>
+              <span dir="ltr" className="num-tabular ltr-isolate">
+                {agent.scores.security}
+                <span className="font-extralight">/100</span>
+              </span>
             </p>
           </div>
         </div>
@@ -695,7 +1035,7 @@ export default function AgentReportView({
           </span>
           <div>
             {agent.payment.pricePerTaskUsd !== null ? (
-              <div className="flex items-baseline">
+              <div dir="ltr" className="flex items-baseline ltr-isolate">
                 <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
                   ${agent.payment.pricePerTaskUsd}
                 </span>
@@ -712,13 +1052,167 @@ export default function AgentReportView({
                 </span>
               </div>
             )}
-            <p className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] ltr-isolate">
-              {paymentSummaryTokens} · <span className="num-tabular">{agent.scores.payment}</span>
-              <span className="font-extralight">/100</span>
+            <p dir="ltr" className="mt-2.5 text-[12.5px] font-normal text-[var(--text-tertiary)] ltr-isolate">
+              {paymentSummaryTokens} ·{" "}
+              <span className="num-tabular">
+                {agent.scores.payment}
+                <span className="font-extralight">/100</span>
+              </span>
             </p>
           </div>
         </div>
       </section>
+
+      {/* 2.5 Live Verified Benchmark Runs (D1 Telemetry) — shown when real D1 runs exist */}
+      {liveRuns.length > 0 && (
+        <section className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] shrink-0" />
+                <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                  {extra.liveRunsTitle}
+                </h2>
+                <span
+                  dir="ltr"
+                  className="text-[13px] font-light text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                >
+                  ({liveRuns.length})
+                </span>
+              </div>
+              <p className="text-[13px] text-[var(--text-secondary)]">
+                {extra.liveRunsSubtitle}
+              </p>
+            </div>
+
+            <a
+              href={liveBenchmarkHref}
+              className="btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px]"
+            >
+              <Activity className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+              <span>{extra.runLiveBenchmark}</span>
+            </a>
+          </div>
+
+          <div className="divide-y divide-[var(--border-hairline)]">
+            {liveRuns.map((run) => (
+              <div
+                key={run.runId}
+                className="min-h-[60px] py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={`/api/v1/benchmark/runs/${encodeURIComponent(run.runId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      dir="ltr"
+                      className="font-mono text-[13px] font-medium text-[var(--text-primary)] hover:underline ltr-isolate"
+                    >
+                      {run.runId}
+                    </a>
+                    <span
+                      dir="ltr"
+                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[12px] font-semibold num-tabular ltr-isolate ${getGradeBadgeClasses(
+                        run.grade
+                      )}`}
+                    >
+                      {run.grade}
+                    </span>
+                    <span
+                      dir="ltr"
+                      className="text-[14px] font-light text-[var(--text-primary)] num-tabular ltr-isolate"
+                    >
+                      {run.overallScore.toFixed(1)}
+                      <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
+                    </span>
+                    <span className="font-extralight text-[var(--border-strong)]">·</span>
+                    <span
+                      dir="ltr"
+                      className="text-[12.5px] font-mono text-[var(--text-tertiary)] num-tabular ltr-isolate"
+                    >
+                      {formatUtcTimestamp(run.executedAt)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[var(--text-secondary)]">
+                    <span>
+                      {extra.pillarPerformance}:{" "}
+                      <strong dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
+                        {Math.round(run.performanceScore)}
+                        <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
+                      </strong>
+                    </span>
+                    <span>
+                      {extra.pillarFunctionality}:{" "}
+                      <strong dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
+                        {Math.round(run.functionalityScore)}
+                        <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
+                      </strong>
+                    </span>
+                    <span>
+                      {extra.pillarUsage}:{" "}
+                      <strong dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
+                        {Math.round(run.usageScore)}
+                        <span className="font-extralight text-[var(--text-tertiary)]">/100</span>
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="shrink-0 flex flex-wrap items-center gap-3">
+                  <div
+                    dir="ltr"
+                    className="flex items-center gap-2.5 text-[12.5px] font-mono text-[var(--text-secondary)] num-tabular ltr-isolate"
+                  >
+                    <span>
+                      P50 <strong className="font-medium text-[var(--text-primary)]">{run.p50Ms}</strong>
+                      <span className="font-extralight text-[var(--text-tertiary)]">ms</span>
+                    </span>
+                    <span className="font-extralight text-[var(--border-strong)]">/</span>
+                    <span>
+                      P95 <strong className="font-medium text-[var(--text-primary)]">{run.p95Ms}</strong>
+                      <span className="font-extralight text-[var(--text-tertiary)]">ms</span>
+                    </span>
+                    {run.sseTtftMs !== null && (
+                      <>
+                        <span className="font-extralight text-[var(--border-strong)]">/</span>
+                        <span>
+                          SSE TTFT{" "}
+                          <strong className="font-medium text-[var(--text-primary)]">
+                            {run.sseTtftMs}
+                          </strong>
+                          <span className="font-extralight text-[var(--text-tertiary)]">ms</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  <a
+                    href={localizePath(
+                      locale,
+                      `/inspector?mode=benchmark&runId=${encodeURIComponent(run.runId)}`
+                    )}
+                    className="btn-subtle inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px]"
+                  >
+                    <span>{extra.openInLab}</span>
+                  </a>
+
+                  <a
+                    href={`/api/v1/benchmark/runs/${encodeURIComponent(run.runId)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-subtle inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px]"
+                  >
+                    <span>{extra.rawRunJson}</span>
+                    <ArrowUpRight className="w-3 h-3 text-[var(--text-secondary)]" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 3. 2-Column Analytics Section: Single-Axis Trend + Expandable 6-Pillar Breakdown */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -730,7 +1224,7 @@ export default function AgentReportView({
                 {messages.report.trendTitle}
               </h2>
               {activePoint && (
-                <p className="mt-1 text-[13px] font-normal text-[var(--text-secondary)] num-tabular">
+                <p dir="ltr" className="mt-1 text-[13px] font-normal text-[var(--text-secondary)] num-tabular ltr-isolate">
                   {activePoint.date} ·{" "}
                   {trendMetric === "latency"
                     ? `${activePoint.p95Ms} ms`
@@ -884,16 +1378,16 @@ export default function AgentReportView({
           <div className="pt-4 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-4 text-[13px]">
             <div className="flex items-center gap-5">
               <div>
-                <span className="text-[var(--text-tertiary)] me-1.5">Min</span>
-                <span className="font-medium text-[var(--text-primary)] num-tabular">
+                <span className="text-[var(--text-tertiary)] me-1.5">{extra.minLabel}</span>
+                <span dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
                   {trendMetric === "latency"
                     ? `${chartData.minVal}ms`
                     : `${chartData.minVal.toFixed(2)}%`}
                 </span>
               </div>
               <div>
-                <span className="text-[var(--text-tertiary)] me-1.5">Max</span>
-                <span className="font-medium text-[var(--text-primary)] num-tabular">
+                <span className="text-[var(--text-tertiary)] me-1.5">{extra.maxLabel}</span>
+                <span dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
                   {trendMetric === "latency"
                     ? `${chartData.maxVal}ms`
                     : `${chartData.maxVal.toFixed(2)}%`}
@@ -901,8 +1395,8 @@ export default function AgentReportView({
               </div>
             </div>
             <div className="text-[var(--text-tertiary)] font-normal">
-              Latest:{" "}
-              <span className="font-medium text-[var(--text-primary)] num-tabular">
+              {extra.latestLabel}:{" "}
+              <span dir="ltr" className="font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
                 {trendMetric === "latency"
                   ? `${chartData.latestVal}ms`
                   : `${chartData.latestVal.toFixed(2)}%`}
@@ -940,12 +1434,12 @@ export default function AgentReportView({
                         <span className="text-[14px] font-medium text-[var(--text-primary)] truncate">
                           {pillar.label}
                         </span>
-                        <span className="text-[12px] font-light text-[var(--text-tertiary)] num-tabular">
+                        <span dir="ltr" className="text-[12px] font-light text-[var(--text-tertiary)] num-tabular ltr-isolate">
                           ({pillar.weightPct}%)
                         </span>
                       </div>
                       <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="text-[14.5px] font-medium text-[var(--text-primary)] num-tabular">
+                        <span dir="ltr" className="text-[14.5px] font-medium text-[var(--text-primary)] num-tabular ltr-isolate">
                           {pillar.score.toFixed(0)}
                           <span className="ms-0.5 text-[12px] font-extralight text-[var(--text-tertiary)]">
                             /100
@@ -975,10 +1469,10 @@ export default function AgentReportView({
                     <div className="mt-2 mb-2 px-4 py-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
                         <span className="font-medium text-[var(--text-primary)]">
-                          Audit Evidence
+                          {extra.auditEvidence}
                         </span>
-                        <span className="font-normal text-[var(--text-secondary)] num-tabular">
-                          Weight {pillar.weightPct}% → +{pillar.contribution.toFixed(1)} pts
+                        <span dir="ltr" className="font-normal text-[var(--text-secondary)] num-tabular ltr-isolate">
+                          {pillar.weightPct}% → +{pillar.contribution.toFixed(1)} pts
                         </span>
                       </div>
                       <ul className="space-y-1.5 text-[13.5px] leading-[1.65] text-[var(--text-body)]">
@@ -1009,7 +1503,7 @@ export default function AgentReportView({
             <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               {messages.report.skillsTitle}
             </h2>
-            <span className="text-[13px] font-light text-[var(--text-tertiary)] num-tabular">
+            <span dir="ltr" className="text-[13px] font-light text-[var(--text-tertiary)] num-tabular ltr-isolate">
               ({agent.skills.length})
             </span>
           </div>
@@ -1095,7 +1589,7 @@ export default function AgentReportView({
 
             <div className="space-y-1.5">
               <span className="text-[12.5px] font-medium text-[var(--text-tertiary)]">
-                Protocol Controls
+                {extra.protocolControls}
               </span>
               <p className="text-[13.5px] font-normal text-[var(--text-body)]">
                 {agent.supportsStreaming ? "SSE Streaming" : "Sync HTTP"} ·{" "}
@@ -1205,7 +1699,7 @@ export default function AgentReportView({
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                  <span>Copy JSON</span>
+                  <span>{extra.copyJson}</span>
                 </>
               )}
             </button>

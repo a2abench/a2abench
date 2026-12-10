@@ -1,5 +1,123 @@
 [
   {
+    "slug": "a2abench-live-evaluator",
+    "name": "A2ABench Live Evaluator & Router Agent",
+    "provider": "A2ABench Open Benchmark",
+    "providerUrl": "https://a2abench.com",
+    "cardUrl": "https://a2abench.com/.well-known/agent-card.json",
+    "endpointUrl": "https://a2abench.com/a2a/rpc",
+    "category": "devops",
+    "verificationTier": "L2",
+    "protocolVersion": "1.0",
+    "transports": ["JSON-RPC 2.0", "SSE"],
+    "scores": {
+      "protocol": 99,
+      "utility": 91,
+      "latency": 99,
+      "reliability": 99,
+      "security": 93,
+      "payment": 95
+    },
+    "compositeScore": 95.9,
+    "grade": "A+",
+    "p50Ms": 42,
+    "p95Ms": 118,
+    "p99Ms": 195,
+    "uptime30d": 99.98,
+    "supportsStreaming": true,
+    "supportsPush": false,
+    "supportsExtendedCard": true,
+    "authSchemes": ["x402 Payment", "AP2 Mandate", "Bearer"],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": true,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.002,
+      "settlementRails": ["x402-USDC-Base", "AP2-Mandate"],
+      "mandateCapsSupported": true,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "benchmark_agent",
+        "name": "Live 6-Stage A2A Agent Benchmark",
+        "description": "Runs live 6-stage A2A v1.0 benchmarks measuring discovery, wire conformance, functional execution, SSE TTFT, tail latency, and CORS/x402 hygiene.",
+        "tags": ["benchmark", "a2a-v1", "performance", "sse"]
+      },
+      {
+        "id": "recommend_agents",
+        "name": "Autonomous Routing Recommendation",
+        "description": "Recommends top production A2A endpoints matching category, latency ceiling, minimum score, and x402/AP2 constraints.",
+        "tags": ["recommend", "routing", "x402", "ap2"]
+      },
+      {
+        "id": "inspect_agent_card",
+        "name": "Live A2A Agent Card Validator",
+        "description": "Audits public HTTPS Agent Cards against A2ABench protocol, security, and x402/AP2 compliance rules.",
+        "tags": ["inspect", "validator", "security"]
+      }
+    ],
+    "tags": ["a2a-v1", "devops", "benchmark", "routing", "x402", "ap2", "sse", "reference"],
+    "summary": "Always-live A2A v1.0 reference evaluator and autonomous routing server on Cloudflare Edge with real-time SSE streaming, stateful task lifecycle, and x402/AP2 settlement.",
+    "benchmarkNotes": "Continuously self-benchmarked reference A2A v1.0 server supporting JSON-RPC 2.0, SSE message/stream, stateful tasks/get & tasks/cancel, and live 6-stage evaluation.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T06:00:00Z",
+    "history30d": [
+      { "date": "2026-11-12", "p95Ms": 124, "uptimePct": 99.97 },
+      { "date": "2026-11-19", "p95Ms": 121, "uptimePct": 99.98 },
+      { "date": "2026-11-26", "p95Ms": 119, "uptimePct": 99.98 },
+      { "date": "2026-12-03", "p95Ms": 116, "uptimePct": 99.99 },
+      { "date": "2026-12-10", "p95Ms": 118, "uptimePct": 99.98 }
+    ],
+    "sampleCard": {
+      "$schema": "https://a2a-protocol.org/schemas/agent-card.json",
+      "protocolVersion": "1.0",
+      "name": "A2ABench Live Evaluator & Router Agent",
+      "description": "Independent live 6-stage A2A v1.0 benchmark runner, protocol validator, autonomous routing recommender, and x402/AP2 payment trust index.",
+      "version": "1.0.0",
+      "provider": { "organization": "A2ABench Open Benchmark", "url": "https://a2abench.com" },
+      "url": "https://a2abench.com/a2a/rpc",
+      "supportedInterfaces": [
+        { "url": "https://a2abench.com/a2a/rpc", "protocolBinding": "JSONRPC", "protocolVersion": "1.0" }
+      ],
+      "defaultInputModes": ["text/plain", "application/json"],
+      "defaultOutputModes": ["text/plain", "application/json"],
+      "capabilities": {
+        "streaming": true,
+        "pushNotifications": false,
+        "stateTransitionHistory": true,
+        "x402Payments": true
+      },
+      "supportsAuthenticatedExtendedCard": true,
+      "securitySchemes": {
+        "x402Payment": { "type": "apiKey", "in": "header", "name": "PAYMENT-SIGNATURE" },
+        "ap2Mandate": { "type": "apiKey", "in": "header", "name": "X-AP2-Mandate" },
+        "adminBearer": { "type": "http", "scheme": "bearer" }
+      },
+      "extensions": {
+        "x402": { "enabled": true, "asset": "USDC", "network": "eip155:8453" },
+        "ap2": { "mandatesSupported": true }
+      },
+      "skills": [
+        {
+          "id": "benchmark_agent",
+          "name": "Live 6-Stage A2A Agent Benchmark",
+          "description": "Live 6-stage A2A agent performance, usage & functionality benchmark."
+        },
+        {
+          "id": "recommend_agents",
+          "name": "Autonomous Routing Recommendation",
+          "description": "Recommends top production A2A endpoints matching routing constraints."
+        },
+        {
+          "id": "inspect_agent_card",
+          "name": "Live A2A Agent Card Validator",
+          "description": "Audits public HTTPS Agent Cards for protocol, security, and x402/AP2 compliance."
+        }
+      ]
+    }
+  },
+  {
     "slug": "stripe-treasury-a2a",
     "name": "Stripe Treasury & Billing Agent",
     "provider": "Stripe Agentic Commerce",

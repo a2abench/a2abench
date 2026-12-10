@@ -45,11 +45,36 @@ A2ABench serves **three native audiences** on a single Cloudflare Edge platform:
 
 ---
 
+## Live 6-Stage A2A Evaluation (Performance, Functionality & Usage)
+
+Benchmark any live A2A endpoint (public HTTPS via Cloudflare Edge or localhost/staging via CLI):
+
+```bash
+# Run a live 6-stage benchmark via CLI (supports localhost, private VPC & CI quality gates)
+pnpm run bench -- https://a2abench.com --rounds 5 --stream --min-score 85
+
+# Or trigger the live Edge benchmark API directly
+curl -sS -X POST https://a2abench.com/api/v1/benchmark/run \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://a2abench.com","rounds":3,"testStreaming":true}'
+```
+
+The 6 active benchmark stages verify:
+1. **Discovery & Schema (`GET /.well-known/agent-card.json`)** — A2A v1.0 `supportedInterfaces` / v0.3 schema & Discovery TTFB
+2. **JSON-RPC 2.0 Wire & Error Conformance** — real `-32601` / `-32602` negative probes & opaque error safety
+3. **Functional Task Execution (`message/send` + `tasks/get`)** — real task execution, custom prompts, keyword assertions & stateful retrieval
+4. **SSE Real-Time Streaming (`message/stream`)** — real `text/event-stream` frames & Time-To-First-Event (SSE TTFT)
+5. **Performance & Tail Latency Battery** — N timed rounds computing Min / P50 / P95 / P99 / Jitter / Cold vs Warm / RPS
+6. **Usage, CORS, Security & x402 Payment Handshake** — `OPTIONS` CORS preflight, auth & HTTP 402 `x402`/`AP2` audit
+
+---
+
 ## Local Development & Deployment
 
 ```bash
 pnpm install
 pnpm run verify          # i18n check + Vitest + wrangler types + tsc + Astro build + wrangler dry-run
+pnpm run bench -- https://a2abench.com --rounds 3 --stream
 pnpm run dev             # Astro frontend dev server
 pnpm run dev:worker      # Local Cloudflare Workers + D1 dev server
 pnpm run deploy          # Build & deploy to Cloudflare Workers (a2abench.com)
