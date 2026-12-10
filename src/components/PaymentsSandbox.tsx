@@ -212,7 +212,7 @@ export default function PaymentsSandbox({
     [selectedEndpoint]
   );
 
-  const primarySlug = agents[0]?.slug ?? "a2abench-live-evaluator";
+  const primarySlug = agents[0]?.slug ?? "khoaphan-a2a-engineering";
 
   const copyText = async (key: string, value: string) => {
     try {

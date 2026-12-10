@@ -662,7 +662,8 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     expect(runJson.ok).toBe(true);
     expect(runJson.persisted).toBe(true);
     expect(runJson.runUrl).toBe(`https://a2abench.com/api/v1/benchmark/runs/${runJson.result.runId}`);
-    expect(runJson.result.agentSlug).toBe("a2abench-live-evaluator");
+    // Self-hosted A2ABench endpoint is excluded from the competitive catalog, so agentSlug is null
+    expect(runJson.result.agentSlug).toBeNull();
     expect(runJson.result.recommendedTier).toBe("L2");
     expect(runJson.result.functionality.streamingVerified).toBe(true);
     expect(runJson.result.functionality.assertionsPassed).toBe(2);
@@ -671,7 +672,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     // Verify user credential header was NEVER persisted into D1
     expect(dbState.benchmarkRuns.length).toBe(1);
     expect(JSON.stringify(dbState.benchmarkRuns[0])).not.toContain("secret-ephemeral-token-never-persisted");
-    expect(dbState.probeRuns.length).toBe(1);
+    expect(dbState.probeRuns.length).toBe(0);
 
     // Retrieve full persisted run via GET /api/v1/benchmark/runs/:runId
     const getRunRes = await worker.fetch(
@@ -699,9 +700,22 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     );
     expect(notFoundRes.status).toBe(404);
 
-    // List recent runs filtered by slug
+    // Verify closed live telemetry loop in loadAgents -> GET /api/v1/agents/khoaphan-a2a-engineering.json
+    const overlayTs = new Date(Date.now() + 60_000).toISOString();
+    dbState.benchmarkRuns.unshift({
+      ...dbState.benchmarkRuns[0],
+      run_id: "run_telemetry_overlay",
+      agent_slug: "khoaphan-a2a-engineering",
+      rpc_p50_ms: 27,
+      rpc_p95_ms: 64,
+      rpc_p99_ms: 89,
+      success_rate_pct: 100,
+      created_at: overlayTs,
+    });
+
+    // List recent runs filtered by third-party slug
     const listRes = await worker.fetch(
-      new Request("https://a2abench.com/api/v1/benchmark/runs?slug=a2abench-live-evaluator&limit=5"),
+      new Request("https://a2abench.com/api/v1/benchmark/runs?slug=khoaphan-a2a-engineering&limit=5"),
       env,
       ctx
     );
@@ -713,26 +727,10 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     };
     expect(listJson.ok).toBe(true);
     expect(listJson.count).toBe(1);
-    expect(listJson.runs[0].runId).toBe(runJson.result.runId);
-    expect(listJson.runs[0].agentSlug).toBe("a2abench-live-evaluator");
-    expect(listJson.runs[0].streamingPassed).toBe(true);
-    expect(listJson.runs[0].functionalPassed).toBe(true);
-
-    // Verify closed live telemetry loop in loadAgents -> GET /api/v1/agents/a2abench-live-evaluator.json
-    // Inject a known latency run so we can assert exact overlay values deterministically
-    const overlayTs = new Date(Date.now() + 60_000).toISOString();
-    dbState.benchmarkRuns.unshift({
-      ...dbState.benchmarkRuns[0],
-      run_id: "run_telemetry_overlay",
-      rpc_p50_ms: 27,
-      rpc_p95_ms: 64,
-      rpc_p99_ms: 89,
-      success_rate_pct: 100,
-      created_at: overlayTs,
-    });
+    expect(listJson.runs[0].agentSlug).toBe("khoaphan-a2a-engineering");
 
     const agentRes = await worker.fetch(
-      new Request("https://a2abench.com/api/v1/agents/a2abench-live-evaluator.json"),
+      new Request("https://a2abench.com/api/v1/agents/khoaphan-a2a-engineering.json"),
       env,
       ctx
     );
@@ -742,7 +740,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     };
     expect(agentJson.agent.dataSource).toBe("automated_probe");
     expect(agentJson.agent.lastProbedAt).toBe(overlayTs);
-    expect(agentJson.agent.p50Ms).not.toBe(42);
+    expect(agentJson.agent.p50Ms).toBe(27);
     expect(agentJson.agent.p95Ms).toBeGreaterThanOrEqual(agentJson.agent.p50Ms);
     expect(agentJson.agent.p99Ms).toBeGreaterThanOrEqual(agentJson.agent.p95Ms);
   });

@@ -90,11 +90,11 @@ describe("SSRF Protection Guard", () => {
 
 describe("A2A Agent Card Validator", () => {
   it("grades a complete x402+AP2 A2A Agent Card as A+", () => {
-    const refAgent = agents.find((a) => a.slug === "a2abench-live-evaluator") ?? agents[0];
+    const refAgent = agents.find((a) => a.slug === "mandateshield-payments-a2a") ?? agents[0];
     const inspection = inspectAgentCardObject({
       inputUrl: refAgent.cardUrl,
       resolvedCardUrl: refAgent.cardUrl,
-      card: refAgent.sampleCard,
+      card: { ...refAgent.sampleCard, supportsAuthenticatedExtendedCard: true },
       fetchedLive: true,
       httpStatus: 200,
       ttfbMs: 142,

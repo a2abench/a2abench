@@ -36,7 +36,7 @@ export default function CiteAttributionBox({
   title,
   url,
   date = "2026-12-10",
-  slug = "a2abench-live-evaluator",
+  slug = "khoaphan-a2a-engineering",
   messages,
 }: CiteAttributionBoxProps) {
   const m = messages ?? getMessages(locale);

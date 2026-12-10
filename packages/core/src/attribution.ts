@@ -344,7 +344,7 @@ export function renderLlmsTxt(agents: A2AAgentRecord[], full: boolean = false): 
     `- [Compact Markdown Leaderboard (~280 tokens)](${SITE_URL}/index.md): Zero-HTML pipe table of ranked A2A agents`,
     `- [Weekly Connectivity & Reliability Audit (~320 tokens)](${SITE_URL}/audits/weekly.md): Automated weekly edge connectivity, reliability & schema-drift check`,
     `- [Single Agent Compact Report (~180 tokens)](${SITE_URL}/agents/{slug}.md): YAML frontmatter + 6-pillar scores + connectivity + x402 flags`,
-    `- [Head-to-Head Compact Diff (~220 tokens)](${SITE_URL}/compare.md?ids=a2abench-live-evaluator,mandateshield-payments-a2a): Side-by-side comparison`,
+    `- [Head-to-Head Compact Diff (~220 tokens)](${SITE_URL}/compare.md?ids=khoaphan-a2a-engineering,mandateshield-payments-a2a): Side-by-side comparison`,
     `- [JSON Weekly Audit API](${SITE_URL}/api/v1/audits/weekly): Structured weekly connectivity & reliability snapshot`,
     `- [TSV Spreadsheet Export](${SITE_URL}/api/v1/leaderboard.tsv): Tab-separated raw numeric benchmark table`,
     `- [JSON Leaderboard API](${SITE_URL}/api/v1/leaderboard.json): Supports ?category=, ?x402=true, ?format=compact`,

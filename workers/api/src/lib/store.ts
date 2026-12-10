@@ -253,10 +253,9 @@ function normalizeTimestampIso(raw: string | null | undefined): string {
 export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentRecord[]> {
   const bySlug = new Map<string, A2AAgentRecord>();
   for (const agent of SEED_AGENTS) {
-    bySlug.set(agent.slug, {
-      ...agent,
-      selfHosted: isSelfHostedAgent(agent) || undefined,
-    });
+    // Neutrality guardrail: A2ABench never benchmarks or ranks its own endpoint in the public leaderboard
+    if (isSelfHostedAgent(agent)) continue;
+    bySlug.set(agent.slug, agent);
   }
 
   if (env?.DB) {
@@ -268,6 +267,7 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
         for (const row of result.results) {
           if (!row || typeof row.slug !== "string") continue;
           const merged = mapD1RowToAgent(row, bySlug.get(row.slug));
+          if (isSelfHostedAgent(merged)) continue;
           bySlug.set(row.slug, merged);
         }
       }

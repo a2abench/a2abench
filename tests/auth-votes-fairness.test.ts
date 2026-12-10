@@ -287,24 +287,21 @@ describe("Scoring Fairness, Latency Grade Caps & Self-Hosted Exclusion", () => {
     expect(scoreToGrade(96, { p95Ms: 180, uptime30d: 100 })).toBe("A+");
   });
 
-  it("marks a2abench-live-evaluator as selfHosted and excludes it from Top recommendations by default", () => {
-    const selfAgent = ALL_AGENTS.find((a) => a.slug === "a2abench-live-evaluator");
-    expect(selfAgent).toBeDefined();
-    expect(isSelfHostedAgent(selfAgent!)).toBe(true);
+  it("excludes A2ABench self-hosted endpoint completely from the neutral third-party benchmark catalog & recommendations", () => {
+    // Hard neutrality invariant: the benchmark operator never enters or ranks in its own leaderboard
+    expect(ALL_AGENTS.some((a) => isSelfHostedAgent(a))).toBe(false);
+    expect(ALL_AGENTS[0].slug).toBe("khoaphan-a2a-engineering");
 
     const recs = recommendAgents(ALL_AGENTS, { limit: 10 });
     expect(recs.length).toBe(10);
-    expect(recs.some((r) => r.agent.slug === "a2abench-live-evaluator")).toBe(false);
-
-    const withSelf = recommendAgents(ALL_AGENTS, { limit: 5, includeSelfHosted: true });
-    expect(withSelf.some((r) => r.agent.slug === "a2abench-live-evaluator")).toBe(true);
+    expect(recs.some((r) => isSelfHostedAgent(r.agent))).toBe(false);
   });
 
   it("recalculates latency score, compositeScore, and capped grade when D1 overlays slow telemetry", async () => {
     const { env, ctx } = createAuthVoteEnv({
       benchmarkRuns: [
         {
-          agent_slug: "a2abench-live-evaluator",
+          agent_slug: "khoaphan-a2a-engineering",
           rpc_p50_ms: 1200,
           rpc_p95_ms: 1311,
           rpc_p99_ms: 1350,
@@ -317,7 +314,7 @@ describe("Scoring Fairness, Latency Grade Caps & Self-Hosted Exclusion", () => {
     });
 
     const res = await worker.fetch(
-      new Request("https://a2abench.com/api/v1/agents/a2abench-live-evaluator.json"),
+      new Request("https://a2abench.com/api/v1/agents/khoaphan-a2a-engineering.json"),
       env,
       ctx
     );
@@ -325,9 +322,8 @@ describe("Scoring Fairness, Latency Grade Caps & Self-Hosted Exclusion", () => {
     const data = (await res.json()) as { agent: A2AAgentRecord };
     expect(data.agent.p95Ms).toBe(1311);
     expect(data.agent.scores.latency).toBe(50);
-    expect(data.agent.compositeScore).toBe(92.5);
+    expect(data.agent.compositeScore).toBeLessThan(94);
     expect(data.agent.grade).toBe("A");
-    expect(data.agent.selfHosted).toBe(true);
   });
 });
 

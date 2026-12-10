@@ -18,7 +18,7 @@ export interface CompareWorkbenchProps {
 type DiffFilterMode = "all" | "diff" | "winners";
 
 const DEFAULT_COMPARE_SLUGS: readonly string[] = [
-  "a2abench-live-evaluator",
+  "khoaphan-a2a-engineering",
   "mandateshield-payments-a2a",
   "amplitude-discovery-a2a",
 ] as const;

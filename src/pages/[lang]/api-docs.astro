@@ -42,10 +42,10 @@ const a2aRpcExample = `curl -sS -X POST ${SITE_URL}/a2a/rpc \\
   }'`;
 
 const x402Example = `# Step 1: Unpaid call returns HTTP 402 + PAYMENT-REQUIRED header
-curl -i "${SITE_URL}/api/v1/pro/deep-trace?slug=a2abench-live-evaluator"
+curl -i "${SITE_URL}/api/v1/pro/deep-trace?slug=khoaphan-a2a-engineering"
 
 # Step 2: Retry with PAYMENT-SIGNATURE + AP2 spend cap + Attribution Ack
-curl -sS "${SITE_URL}/api/v1/pro/deep-trace?slug=a2abench-live-evaluator" \\
+curl -sS "${SITE_URL}/api/v1/pro/deep-trace?slug=khoaphan-a2a-engineering" \\
   -H "PAYMENT-SIGNATURE: x402-sandbox-demo" \\
   -H 'X-AP2-Mandate: {"mandate_id":"mnd_01","max_usd":0.50}' \\
   -H "X-A2ABench-Attribution-Ack: CC-BY-4.0; source=${SITE_URL}"`;
