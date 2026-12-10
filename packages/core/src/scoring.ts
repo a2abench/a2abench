@@ -131,6 +131,8 @@ export function recommendAgents(
   agents: A2AAgentRecord[],
   criteria: {
     category?: string;
+    region?: string;
+    language?: string;
     skill?: string;
     minScore?: number;
     maxP95Ms?: number;
@@ -144,6 +146,8 @@ export function recommendAgents(
   const limit = Math.max(1, Math.min(20, criteria.limit ?? 5));
   const skillQuery = criteria.skill?.trim().toLowerCase();
   const categoryQuery = criteria.category?.trim().toLowerCase();
+  const regionQuery = criteria.region?.trim().toLowerCase();
+  const languageQuery = criteria.language?.trim().toLowerCase();
 
   const scored = agents
     .filter((agent) => {
@@ -152,6 +156,20 @@ export function recommendAgents(
       }
       if (categoryQuery && categoryQuery !== "all" && agent.category !== categoryQuery) {
         return false;
+      }
+      if (regionQuery && regionQuery !== "all") {
+        const agentRegion = (agent.region ?? "global").toLowerCase();
+        if (agentRegion !== regionQuery && agentRegion !== "global") {
+          return false;
+        }
+      }
+      if (languageQuery && languageQuery !== "all") {
+        const langs = (agent.languages && agent.languages.length > 0 ? agent.languages : ["en"]).map(
+          (l) => l.toLowerCase()
+        );
+        if (!langs.includes(languageQuery)) {
+          return false;
+        }
       }
       if (typeof criteria.minScore === "number" && agent.compositeScore < criteria.minScore) {
         return false;
@@ -210,6 +228,15 @@ export function recommendAgents(
 
       if (agent.p95Ms <= 350) {
         reasons.push(`Low latency (P95 ${agent.p95Ms} ms)`);
+      }
+
+      if (regionQuery && regionQuery !== "all" && (agent.region ?? "global") === regionQuery) {
+        bonus += 6;
+        reasons.push(`Native ${regionQuery.toUpperCase()} service region`);
+      }
+
+      if (languageQuery && languageQuery !== "all") {
+        reasons.push(`Supports language: ${languageQuery}`);
       }
 
       return {

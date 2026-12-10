@@ -32,8 +32,8 @@ const OWN_SKILLS = [
     id: "search_agents",
     name: "Search Ranked A2A Agents",
     description:
-      "Filter and rank indexed A2A agents by category, verification tier (L2/L1/L0), x402/AP2 payment support, latency, or keyword.",
-    tags: ["leaderboard", "search", "benchmark", "discovery"],
+      "Filter and rank indexed A2A agents by category, service region, supported language, verification tier (L2/L1/L0), x402/AP2 payment support, latency, or keyword.",
+    tags: ["leaderboard", "search", "benchmark", "discovery", "region", "language"],
   },
   {
     id: "get_agent_report",
@@ -53,8 +53,8 @@ const OWN_SKILLS = [
     id: "recommend_agents",
     name: "Autonomous Routing Recommendation",
     description:
-      "Recommend top-N production A2A endpoints matching category, skill, latency ceiling (maxP95Ms), minimum score, and x402/AP2 constraints.",
-    tags: ["recommend", "routing", "x402", "ap2"],
+      "Recommend top-N production A2A endpoints matching category, service region, language, skill, latency ceiling (maxP95Ms), minimum score, and x402/AP2 constraints.",
+    tags: ["recommend", "routing", "region", "language", "x402", "ap2"],
   },
   {
     id: "inspect_agent_card",
@@ -347,6 +347,9 @@ function compactAgentSummary(a: A2AAgentRecord) {
     name: a.name,
     provider: a.provider,
     category: a.category,
+    region: a.region ?? "global",
+    countryCode: a.countryCode ?? null,
+    languages: a.languages ?? ["en"],
     verificationTier: a.verificationTier,
     grade: a.grade,
     compositeScore: a.compositeScore,
@@ -483,6 +486,13 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
     const runLeaderboard = (p: Record<string, unknown>, contextId?: string) => {
       const category = typeof p.category === "string" ? p.category.trim().toLowerCase() : undefined;
       const tier = typeof p.tier === "string" ? p.tier.trim().toUpperCase() : undefined;
+      const region = typeof p.region === "string" ? p.region.trim().toLowerCase() : undefined;
+      const language =
+        typeof p.language === "string"
+          ? p.language.trim().toLowerCase()
+          : typeof p.lang === "string"
+            ? p.lang.trim().toLowerCase()
+            : undefined;
       const requireX402 = p.x402 === true || p.requireX402 === true;
       const requireAP2 = p.ap2 === true || p.requireAP2 === true;
       const q = typeof p.q === "string" ? p.q.trim().toLowerCase() : undefined;
@@ -495,10 +505,14 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
         agents.filter((a) => {
           if (category && category !== "all" && a.category !== category) return false;
           if (tier && tier !== "ALL" && a.verificationTier !== tier) return false;
+          if (region && region !== "all" && (a.region ?? "global") !== region) return false;
+          if (language && language !== "all" && !(a.languages ?? ["en"]).includes(language as never)) {
+            return false;
+          }
           if (requireX402 && !a.payment.supportsX402) return false;
           if (requireAP2 && !a.payment.supportsAP2) return false;
           if (q) {
-            const hay = `${a.slug} ${a.name} ${a.provider} ${a.category} ${a.summary} ${a.tags.join(" ")}`.toLowerCase();
+            const hay = `${a.slug} ${a.name} ${a.provider} ${a.category} ${a.region ?? "global"} ${a.countryCode ?? ""} ${(a.languages ?? ["en"]).join(" ")} ${a.summary} ${a.tags.join(" ")}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -557,6 +571,13 @@ export function createA2ARoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
     const runRecommend = (p: Record<string, unknown>, contextId?: string) => {
       const recs = recommendAgents(agents, {
         category: typeof p.category === "string" ? p.category : undefined,
+        region: typeof p.region === "string" ? p.region : undefined,
+        language:
+          typeof p.language === "string"
+            ? p.language
+            : typeof p.lang === "string"
+              ? p.lang
+              : undefined,
         skill: typeof p.skill === "string" && p.skill !== "recommend_agents" && p.skill !== "recommend" ? p.skill : undefined,
         minScore: typeof p.minScore === "number" ? p.minScore : undefined,
         maxP95Ms: typeof p.maxP95Ms === "number" ? p.maxP95Ms : undefined,

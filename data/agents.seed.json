@@ -274,7 +274,11 @@
       "humanSummary": "Khoa Phan — A2A Engineering & Security Practice is live and executable over A2A 1.0 (JSONRPC), answering in P50 12ms / P95 25ms with 100% reliability (SSE streaming verified, x402 payment-aware, AP2 mandate-ready).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~25ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "340b70e6a188469407431fa5e759e63b4b8a165c1e1c3f8ee954585335ce731b"
+    "cardSha256": "340b70e6a188469407431fa5e759e63b4b8a165c1e1c3f8ee954585335ce731b",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "algovoi-payable-rail",
@@ -520,7 +524,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "GB",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "mandateshield-payments-a2a",
@@ -987,7 +996,11 @@
       "humanSummary": "MandateShield Payment Authority Agent is live and executable over A2A 1.0 (JSONRPC), answering in P50 24ms / P95 37ms with 100% reliability (x402 payment-aware, AP2 mandate-ready).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~37ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "3292151fa8cba11b83ee87f8f5d7c156287361a9a4771d75febb906224c64637"
+    "cardSha256": "3292151fa8cba11b83ee87f8f5d7c156287361a9a4771d75febb906224c64637",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "stunlist",
@@ -1259,7 +1272,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "cogdepot-commerce-a2a",
@@ -1434,7 +1451,11 @@
       "humanSummary": "cogDepot is live and executable over A2A 1.0 (JSONRPC), answering in P50 194ms / P95 195ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~195ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "fd720ec17404fa8ad17cb294b2fd82225cb6b96378588ef116f4e03aa2a9fc3f"
+    "cardSha256": "fd720ec17404fa8ad17cb294b2fd82225cb6b96378588ef116f4e03aa2a9fc3f",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "tooloracle-discovery-a2a",
@@ -1785,7 +1806,11 @@
       "humanSummary": "ToolOracle is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 238ms / P95 238ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~238ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "a98c6f29cada557eaf015c5f351b9fda14b1d08f4edec2ca78dc162c4d615291"
+    "cardSha256": "a98c6f29cada557eaf015c5f351b9fda14b1d08f4edec2ca78dc162c4d615291",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "youraitools",
@@ -2044,7 +2069,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "specstream",
@@ -2372,7 +2401,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "swarmmemo",
@@ -2660,7 +2693,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "goldrush-x402-telemetry",
@@ -2946,7 +2983,11 @@
       "humanSummary": "GoldRush x402 Telemetry API + Skill Shield is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 4ms / P95 4ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~4ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "c5906275c2cfb8acbff0fde5437b352510c45dfb1e77c0edc7b692940d0bfb6d"
+    "cardSha256": "c5906275c2cfb8acbff0fde5437b352510c45dfb1e77c0edc7b692940d0bfb6d",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "odilem2m",
@@ -3177,7 +3218,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "canaryseal",
@@ -3406,7 +3451,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "shipbastion-security-x402",
@@ -3711,7 +3760,11 @@
       "humanSummary": "ShipBastion Security & x402 Hub is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 170ms / P95 171ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~171ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "384a7bb79f38710b3d1d257c958e9fa61b7c7e149c0cd97b6027c73bc6c5c053"
+    "cardSha256": "384a7bb79f38710b3d1d257c958e9fa61b7c7e149c0cd97b6027c73bc6c5c053",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "emboss-pdf-automation-a2a",
@@ -4053,7 +4106,11 @@
       "humanSummary": "Emboss is live and executable over A2A 0.3 (JSONRPC), answering in P50 180ms / P95 190ms with 100% reliability (SSE streaming verified, x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3). Expect ~190ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "1c4259cac06b1f3f4978b7271a77e97f83370a2f6315a46f660096dfae90c50b"
+    "cardSha256": "1c4259cac06b1f3f4978b7271a77e97f83370a2f6315a46f660096dfae90c50b",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agentsvc-io",
@@ -4315,7 +4372,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "inite-commerce-a2a",
@@ -4590,7 +4651,11 @@
       "humanSummary": "INITE is live and executable over A2A 1.0 (JSONRPC), answering in P50 115ms / P95 123ms with 100% reliability (SSE streaming verified).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~123ms P95 latency."
     },
-    "cardSha256": "0b24c8e5f55c384528b7938a547cf4425271be20083acc9accf5319eb605d615"
+    "cardSha256": "0b24c8e5f55c384528b7938a547cf4425271be20083acc9accf5319eb605d615",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "freia-france-real-estate-intelligence-agen",
@@ -4867,7 +4932,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "FR",
+    "languages": [
+      "fr",
+      "en"
+    ]
   },
   {
     "slug": "2s",
@@ -5007,7 +5078,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "gitdealflow-signal-agent",
@@ -5256,7 +5331,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "burs-ia",
@@ -5522,7 +5601,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "FR",
+    "languages": [
+      "fr",
+      "en"
+    ]
   },
   {
     "slug": "overwing",
@@ -5814,7 +5899,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "ddg-agent-services",
@@ -6006,7 +6095,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "sarnai-discovery-board",
@@ -6186,7 +6279,11 @@
       "humanSummary": "Agent Discovery Board by SarnAI is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 217ms / P95 227ms with 100% reliability (SSE streaming verified, x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~227ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "9673fdc08199eeaba6058320449ce7fdc7060387554e58be15b7286765ff9335"
+    "cardSha256": "9673fdc08199eeaba6058320449ce7fdc7060387554e58be15b7286765ff9335",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agent-harbor",
@@ -6377,7 +6474,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "gotsol-app",
@@ -6629,7 +6730,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "remote-jobs-contact-center-staffing-shyfto",
@@ -6902,6 +7007,232 @@
             "jobs",
             "a2a extension"
           ]
+        }
+      ]
+    },
+    "region": "na",
+    "countryCode": "US",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "duo-data-utilities",
+    "name": "Duo Data Utilities",
+    "provider": "Duo Leads",
+    "providerUrl": "https://api.duoleads.com",
+    "cardUrl": "https://api.duoleads.com/.well-known/agent-card.json",
+    "endpointUrl": "https://api.duoleads.com/a2a",
+    "category": "finance",
+    "region": "eu",
+    "countryCode": "EU",
+    "languages": [
+      "en",
+      "de",
+      "fr"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 99,
+      "reliability": 100,
+      "security": 72,
+      "payment": 87.3
+    },
+    "compositeScore": 90.2,
+    "grade": "A",
+    "p50Ms": 5,
+    "p95Ms": 6,
+    "p99Ms": 6,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.01,
+      "settlementRails": [
+        "x402-USDC-Base"
+      ],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "id.national",
+        "name": "VAT number format and checksum (no VIES lookup), tax ID and national ID…",
+        "description": "VAT, tax ID and national ID validator: check a national identity, tax or company registration number against its country's official checksum rule. Covers 23 countries including NL…",
+        "tags": [
+          "deterministic",
+          "no-api-key",
+          "id",
+          "identifiers",
+          "validation"
+        ]
+      },
+      {
+        "id": "id.gs1",
+        "name": "EAN/UPC barcode validator: GTIN, EAN-13, UPC-A (GTIN-12), GTIN-8/14, GL…",
+        "description": "GTIN barcode validator: validate and convert GS1 identifiers: GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13), GTIN-14, GLN and SSCC. Returns the check-digit verdict, the computed corre…",
+        "tags": [
+          "deterministic",
+          "no-api-key",
+          "id",
+          "identifiers",
+          "validation"
+        ]
+      },
+      {
+        "id": "id.security",
+        "name": "ISIN validator plus CUSIP, SEDOL and FIGI check-digit validation; build…",
+        "description": "ISIN validator plus CUSIP, SEDOL and FIGI check digits: validate the check digit of a financial security identifier (ISIN per ISO 6166). Returns the verdict, the computed correct…",
+        "tags": [
+          "deterministic",
+          "no-api-key",
+          "id",
+          "identifiers",
+          "validation"
+        ]
+      },
+      {
+        "id": "id.iban",
+        "name": "IBAN validator: length, mod-97 check digits, bank/branch/account breakd…",
+        "description": "IBAN validator: validate an IBAN's length for its country, permitted character classes per field, and the ISO 7064 mod-97-10 check digits. Returns the verdict with a specific fail…",
+        "tags": [
+          "deterministic",
+          "no-api-key",
+          "id",
+          "identifiers",
+          "banking"
+        ]
+      },
+      {
+        "id": "id.iban-build",
+        "name": "IBAN generator: build an IBAN from country and BBAN or bank/branch/acco…",
+        "description": "IBAN generator: construct an IBAN from a country code and the domestic account parts, computing the ISO 7064 mod-97-10 check digits. Takes a single BBAN string or named parts (ban…",
+        "tags": [
+          "deterministic",
+          "no-api-key",
+          "id",
+          "identifiers",
+          "banking"
+        ]
+      },
+      {
+        "id": "time.zone",
+        "name": "Timezone converter: instant to local time in an IANA time zone and back…",
+        "description": "Timezone converter: convert an instant to wall-clock time in a named IANA time zone, or a wall-clock time in a zone back to an instant. Returns the local date and time, the UTC of…",
+        "tags": [
+          "no-api-key",
+          "time",
+          "timezones"
+        ]
+      }
+    ],
+    "tags": [
+      "finance",
+      "eu",
+      "en",
+      "de",
+      "fr",
+      "online_executable"
+    ],
+    "summary": "IBAN, ISIN, VAT & tax ID, barcode, timezone and geo utilities: 33 independent pay-per-call data utilities (identifiers, time, text, encodings, geodesy, blockchain primitives, reference tables, number arithmetic). $0.05…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_58ed19f0501c4f5b): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=5ms, P95=6ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:22.998Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 6,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "8505acb7d103365c4bc75c65ca42888a598b631feaae92fa22bd0f93d46b8df0",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "8505acb7d103365c4bc75c65ca42888a598b631feaae92fa22bd0f93d46b8df0"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 1,
+      "coldStartPenaltyMs": 1,
+      "lastCheckedAt": "2026-12-10T15:22:22.998Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "Duo Data Utilities is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 5ms / P95 6ms with 100% reliability (x402 payment-aware).",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~6ms P95 latency. Budget x402 settlement for metered skills."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "Duo Data Utilities",
+      "description": "IBAN, ISIN, VAT & tax ID, barcode, timezone and geo utilities: 33 independent pay-per-call data utilities (identifiers, time, text, encodings, geodesy, blockchain primitives, reference tables, number arithmetic). $0.05 per call, payable over x402 (USDC on Base, eip155:8453). No…",
+      "url": "https://api.duoleads.com/a2a",
+      "version": "1.1.0",
+      "provider": {
+        "organization": "Duo Leads",
+        "url": "https://api.duoleads.com"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "id.national",
+          "name": "VAT number format and checksum (no VIES lookup), tax ID and national ID validat…",
+          "description": "VAT, tax ID and national ID validator: check a national identity, tax or company registration number against its country's official checksum rule. Covers 23 countries including NL…"
+        },
+        {
+          "id": "id.gs1",
+          "name": "EAN/UPC barcode validator: GTIN, EAN-13, UPC-A (GTIN-12), GTIN-8/14, GLN and SS…",
+          "description": "GTIN barcode validator: validate and convert GS1 identifiers: GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13), GTIN-14, GLN and SSCC. Returns the check-digit verdict, the computed corre…"
+        },
+        {
+          "id": "id.security",
+          "name": "ISIN validator plus CUSIP, SEDOL and FIGI check-digit validation; builds an ISI…",
+          "description": "ISIN validator plus CUSIP, SEDOL and FIGI check digits: validate the check digit of a financial security identifier (ISIN per ISO 6166). Returns the verdict, the computed correct…"
+        },
+        {
+          "id": "id.iban",
+          "name": "IBAN validator: length, mod-97 check digits, bank/branch/account breakdown (89…",
+          "description": "IBAN validator: validate an IBAN's length for its country, permitted character classes per field, and the ISO 7064 mod-97-10 check digits. Returns the verdict with a specific fail…"
+        },
+        {
+          "id": "id.iban-build",
+          "name": "IBAN generator: build an IBAN from country and BBAN or bank/branch/account, com…",
+          "description": "IBAN generator: construct an IBAN from a country code and the domestic account parts, computing the ISO 7064 mod-97-10 check digits. Takes a single BBAN string or named parts (ban…"
+        },
+        {
+          "id": "time.zone",
+          "name": "Timezone converter: instant to local time in an IANA time zone and back, with U…",
+          "description": "Timezone converter: convert an instant to wall-clock time in a named IANA time zone, or a wall-clock time in a zone back to an instant. Returns the local date and time, the UTC of…"
         }
       ]
     }
@@ -7178,7 +7509,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "botsrated",
@@ -7413,7 +7748,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "council-of-ai-measurement",
@@ -7687,7 +8026,11 @@
       "humanSummary": "Council of AI — Measurement Agent is live and executable over A2A 1.0 (JSONRPC), answering in P50 55ms / P95 73ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~73ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "08591777dbba7fd3e0af09333246e7143905dc62ab5469297e9bf60f588735a9"
+    "cardSha256": "08591777dbba7fd3e0af09333246e7143905dc62ab5469297e9bf60f588735a9",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "x402-ai",
@@ -7929,7 +8272,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh",
+      "en"
+    ]
   },
   {
     "slug": "scriptmasterlabs-squeezeos-trust-router",
@@ -8191,7 +8540,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "ruzora-hiring-agent",
@@ -8437,7 +8790,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "latam",
+    "countryCode": "US",
+    "languages": [
+      "en",
+      "es"
+    ]
   },
   {
     "slug": "postalform",
@@ -8635,7 +8994,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "na",
+    "countryCode": "US",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "piknik-spot",
@@ -8869,7 +9233,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "match-bot",
@@ -9078,7 +9446,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "assetfare-route-quotes",
@@ -9290,7 +9662,11 @@
       "humanSummary": "AssetFare Route Quotes is live and executable over A2A 1.0 (JSONRPC), answering in P50 7ms / P95 7ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~7ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "44c7c5e732175cf21fbdf56c87418a864ea9f0749724383fd8bac7b2443a856b"
+    "cardSha256": "44c7c5e732175cf21fbdf56c87418a864ea9f0749724383fd8bac7b2443a856b",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agent-checkup-by-openglass",
@@ -9441,7 +9817,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "jic-reception-jic",
@@ -9621,7 +10001,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh",
+      "en"
+    ]
   },
   {
     "slug": "switch406",
@@ -9826,7 +10212,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "astro-agents",
@@ -10092,7 +10482,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agent-board",
@@ -10323,7 +10717,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "grith-gate",
@@ -10594,7 +10992,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "birinchi-shop",
@@ -10829,7 +11231,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "apac",
+    "countryCode": "UZ",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "evas-designs-studio-agent",
@@ -11089,7 +11496,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "apac",
+    "countryCode": "IN",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agent-record",
@@ -11299,6 +11711,223 @@
             "planning",
             "playbooks"
           ]
+        }
+      ]
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "zdai",
+    "name": "zdai 零缺陷智能体",
+    "provider": "zdai 零缺陷AI研究会",
+    "providerUrl": "https://zd-ai.net/",
+    "cardUrl": "https://zd-ai.net/.well-known/agent-card.json",
+    "endpointUrl": "https://zd-ai.net/a2a",
+    "category": "enterprise",
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.2.6",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 93,
+      "reliability": 100,
+      "security": 90.7,
+      "payment": 68.2
+    },
+    "compositeScore": 89.3,
+    "grade": "A",
+    "p50Ms": 264,
+    "p95Ms": 267,
+    "p99Ms": 267,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "book-qa",
+        "name": "品质管理书籍问答",
+        "description": "在《质量免费》《质量无泪》《削减质量成本》《零缺陷智慧》等著作的蒸馏问答库中检索，返回答案与「书名·章」出处。适合零缺陷、PONC、质量成本、14 步骤、QVO 等概念问题。",
+        "tags": [
+          "零缺陷",
+          "PONC",
+          "质量成本",
+          "克劳士比",
+          "QVO"
+        ]
+      },
+      {
+        "id": "site-search",
+        "name": "站内页面检索",
+        "description": "在 zd-ai.net 的 llms.txt 页面索引中检索，返回相关页面的标题、摘要与真实链接（课程/书籍/测评/服务）。",
+        "tags": [
+          "站内搜索",
+          "页面",
+          "链接",
+          "导航"
+        ]
+      },
+      {
+        "id": "course-info",
+        "name": "课程结构与关数",
+        "description": "返回课程清单，或指定课程的关数与关名（不含付费正文与题库）。",
+        "tags": [
+          "课程",
+          "关数",
+          "大纲",
+          "会员课程"
+        ]
+      },
+      {
+        "id": "plans-pricing",
+        "name": "会员价格与套餐",
+        "description": "返回服务端套餐表的月度/年度价格与开通天数，并给出开通页链接。权益以 pricing.html 为准。",
+        "tags": [
+          "价格",
+          "会员",
+          "订阅",
+          "年费"
+        ]
+      },
+      {
+        "id": "ponc-guide",
+        "name": "PONC 口径与诊断入口",
+        "description": "PONC（不符合要求的代价）的定义、三个要点，以及站内 PONC 相关页面与诊断入口。",
+        "tags": [
+          "PONC",
+          "诊断",
+          "质量成本",
+          "企业服务"
+        ]
+      },
+      {
+        "id": "enterprise-quote",
+        "name": "企业采购与报价",
+        "description": "回答企业服务的档位与报价方式：品质现状诊断 ¥1,999/次、变革方案、AI 部署、年度托管等五档，说明适用场景与承接边界。具体金额以顾问按范围报价为准。",
+        "tags": [
+          "企业服务",
+          "报价",
+          "品质诊断",
+          "PONC",
+          "采购"
+        ]
+      }
+    ],
+    "tags": [
+      "enterprise",
+      "cn",
+      "zh",
+      "online_executable"
+    ],
+    "summary": "zdai 零缺陷AI研究会的 A2A 智能体。9 项技能分两层：①只读问答五项——品质管理书籍问答、站内页面检索、课程结构与关数、会员价格与套餐、PONC 口径与诊断入口；②可委派任务四项——PONC 六项测算、企业采购与报价、带出处的问答单、品质成本诊断（异步任务、按次计费 ¥1999，无凭据时只回报价与前置条件，不出结论）。任务交付物带 sha256 + HMAC-SHA256 签名，可轮询、可取消、可验签。不返回原著全文，不提供…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_1356315cf7954bf5): connectivity=online_executable, binding=JSONRPC (A2A 0.2.6), P50=264ms, P95=267ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:12.120Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 267,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "f810718de89ef200bc938f94c53348f9f319f43ed27af5b93a55547c0a92a687",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.2.6",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": false,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "f810718de89ef200bc938f94c53348f9f319f43ed27af5b93a55547c0a92a687"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 3,
+      "coldStartPenaltyMs": 3,
+      "lastCheckedAt": "2026-12-10T15:22:12.120Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "zdai 零缺陷智能体 is live and executable over A2A 0.2.6 (JSONRPC), answering in P50 264ms / P95 267ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.2.6). Expect ~267ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.2.6",
+      "name": "zdai 零缺陷智能体",
+      "description": "zdai 零缺陷AI研究会的 A2A 智能体。9 项技能分两层：①只读问答五项——品质管理书籍问答、站内页面检索、课程结构与关数、会员价格与套餐、PONC 口径与诊断入口；②可委派任务四项——PONC 六项测算、企业采购与报价、带出处的问答单、品质成本诊断（异步任务、按次计费 ¥1999，无凭据时只回报价与前置条件，不出结论）。任务交付物带 sha256 + HMAC-SHA256 签名，可轮询、可取消、可验签。不返回原著全文，不提供题库批量导出，不代收款、不代下单。",
+      "url": "https://zd-ai.net/a2a",
+      "version": "1.6.2",
+      "provider": {
+        "organization": "zdai 零缺陷AI研究会",
+        "url": "https://zd-ai.net/"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "book-qa",
+          "name": "品质管理书籍问答",
+          "description": "在《质量免费》《质量无泪》《削减质量成本》《零缺陷智慧》等著作的蒸馏问答库中检索，返回答案与「书名·章」出处。适合零缺陷、PONC、质量成本、14 步骤、QVO 等概念问题。"
+        },
+        {
+          "id": "site-search",
+          "name": "站内页面检索",
+          "description": "在 zd-ai.net 的 llms.txt 页面索引中检索，返回相关页面的标题、摘要与真实链接（课程/书籍/测评/服务）。"
+        },
+        {
+          "id": "course-info",
+          "name": "课程结构与关数",
+          "description": "返回课程清单，或指定课程的关数与关名（不含付费正文与题库）。"
+        },
+        {
+          "id": "plans-pricing",
+          "name": "会员价格与套餐",
+          "description": "返回服务端套餐表的月度/年度价格与开通天数，并给出开通页链接。权益以 pricing.html 为准。"
+        },
+        {
+          "id": "ponc-guide",
+          "name": "PONC 口径与诊断入口",
+          "description": "PONC（不符合要求的代价）的定义、三个要点，以及站内 PONC 相关页面与诊断入口。"
+        },
+        {
+          "id": "enterprise-quote",
+          "name": "企业采购与报价",
+          "description": "回答企业服务的档位与报价方式：品质现状诊断 ¥1,999/次、变革方案、AI 部署、年度托管等五档，说明适用场景与承接边界。具体金额以顾问按范围报价为准。"
         }
       ]
     }
@@ -11554,7 +12183,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "lucio-kits",
@@ -11785,7 +12418,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "ES",
+    "languages": [
+      "es",
+      "en"
+    ]
   },
   {
     "slug": "safetocall-evm-risk-a2a",
@@ -11933,7 +12572,11 @@
       "humanSummary": "SafeToCall is live and executable over A2A 1.0 (JSONRPC), answering in P50 253ms / P95 254ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~254ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "aad76a15c4707d0a4291e66a780269da7e8259b9cb9a3f0c00e668a28a84930c"
+    "cardSha256": "aad76a15c4707d0a4291e66a780269da7e8259b9cb9a3f0c00e668a28a84930c",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "inam-protocol-registry",
@@ -12161,7 +12804,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "karp-research-by-souldriver",
@@ -12395,7 +13042,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "apac",
+    "countryCode": "AU",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agentnative-data-exchange",
@@ -12661,7 +13313,11 @@
       "humanSummary": "AgentNative Data Exchange is live and executable over A2A 1.0 (JSONRPC), answering in P50 20ms / P95 22ms with 100% reliability (x402 payment-aware).",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~22ms P95 latency. Budget x402 settlement for metered skills."
     },
-    "cardSha256": "17162de34f725caa01baaa90e3f4fc87d0bf638e88af8f58b3d905ebb611f814"
+    "cardSha256": "17162de34f725caa01baaa90e3f4fc87d0bf638e88af8f58b3d905ebb611f814",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "naif-gravity-sos-mcp-api-webhook-json-resc",
@@ -12927,7 +13583,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "goce-petrov-brand-designer",
@@ -13149,7 +13809,14 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "CH",
+    "languages": [
+      "en",
+      "de",
+      "fr"
+    ]
   },
   {
     "slug": "creator-desk-machine-acquisition-network",
@@ -13327,7 +13994,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "idevice",
@@ -13599,7 +14270,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "quicknode-blockchain-a2a",
@@ -13946,7 +14621,11 @@
       "humanSummary": "Quicknode Blockchain Agent is live and actively enforces HTTP 402 (x402) machine micropayments before executing tasks (P95 36ms).",
       "aiRouterAdvice": "ROUTE_WITH_X402: Attach PAYMENT-SIGNATURE after inspecting HTTP 402 PAYMENT-REQUIRED terms."
     },
-    "cardSha256": "9da7c2129f11b1bdf053450d476428d013c61a50e9abce5ca493ea13996b8a57"
+    "cardSha256": "9da7c2129f11b1bdf053450d476428d013c61a50e9abce5ca493ea13996b8a57",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "comrades-of-war-archive-research-agent",
@@ -14097,7 +14776,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "ES",
+    "languages": [
+      "es",
+      "en"
+    ]
   },
   {
     "slug": "roomcomm",
@@ -14340,7 +15025,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "alion",
@@ -14592,7 +15281,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "vedar-kamchatka",
@@ -14852,7 +15545,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "RU",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "podz",
@@ -15083,7 +15781,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "strataigize",
@@ -15342,7 +16044,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "luana",
@@ -15533,7 +16239,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "zivtrack",
@@ -15774,7 +16484,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "munch-studio-assistant",
@@ -15999,7 +16713,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "re-merrill-pump-application-agent",
@@ -16212,7 +16930,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "deusproof",
@@ -16482,7 +17204,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "01mind",
@@ -16693,7 +17419,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "market-news-api-discovery",
@@ -16834,7 +17564,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "river-fort-embassy",
@@ -17023,6 +17757,175 @@
           ]
         }
       ]
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "arcasos-short-term-rental-search",
+    "name": "ARCASOS Short-Term Rental Search",
+    "provider": "ARCASOS",
+    "providerUrl": "https://arcasos.com/",
+    "cardUrl": "https://arcasos.com/.well-known/agent-card.json",
+    "endpointUrl": "https://queehgaoooupmvindevw.supabase.co/functions/v1/agent-message-send",
+    "category": "travel",
+    "region": "apac",
+    "countryCode": "KR",
+    "languages": [
+      "ko",
+      "en"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 79.4,
+      "utility": 100,
+      "latency": 99,
+      "reliability": 100,
+      "security": 72,
+      "payment": 68.2
+    },
+    "compositeScore": 86.8,
+    "grade": "B+",
+    "p50Ms": 18,
+    "p95Ms": 22,
+    "p99Ms": 22,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "search_rentals",
+        "name": "Search Korean short-term rentals",
+        "description": "Natural language OR structured search over Korean short-term rental inventory. JSON-RPC 2.0 method 'message/send' is supported. Message parts accept either 'text' (natural languag…",
+        "tags": [
+          "travel",
+          "rental",
+          "korea",
+          "short-term-rental",
+          "accommodation"
+        ]
+      },
+      {
+        "id": "request_booking",
+        "name": "Create a booking request draft",
+        "description": "Creates a booking REQUEST DRAFT for a listing on behalf of a person and returns a claim link. It does NOT book, hold dates or charge anything: the actual renter must open claim_ur…",
+        "tags": [
+          "booking",
+          "booking-request",
+          "draft",
+          "short-term-rental",
+          "korea"
+        ]
+      },
+      {
+        "id": "get_booking_status",
+        "name": "Get booking request draft status",
+        "description": "Returns only the public state of a draft created by request_booking (draft_open, draft_expired, requested, host_approved_awaiting_payment, confirmed, completed, cancelled, rejecte…",
+        "tags": [
+          "booking",
+          "booking-status"
+        ]
+      }
+    ],
+    "tags": [
+      "travel",
+      "apac",
+      "ko",
+      "en",
+      "online_executable"
+    ],
+    "summary": "South Korea premium short-term rental discovery service. Natural language search powered by SHV (Semantic Hybrid Vector) retrieval — combining keyword matching, structured field scoring, and semantic embedding similarit…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_022540b811e044a7): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=18ms, P95=22ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:18.578Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 22,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "7acac8b3e4d9e9733dbc05ef4aa23b1f9c51b6aa6293ecf9a7e6ee7796f20dd1",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "SendMessage",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "7acac8b3e4d9e9733dbc05ef4aa23b1f9c51b6aa6293ecf9a7e6ee7796f20dd1"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 4,
+      "coldStartPenaltyMs": 0,
+      "lastCheckedAt": "2026-12-10T15:22:18.578Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "ARCASOS Short-Term Rental Search is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 18ms / P95 22ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~22ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "ARCASOS Short-Term Rental Search",
+      "description": "South Korea premium short-term rental discovery service. Natural language search powered by SHV (Semantic Hybrid Vector) retrieval — combining keyword matching, structured field scoring, and semantic embedding similarity. Specialized for Korean short-term rentals (1-week minimum…",
+      "url": "https://queehgaoooupmvindevw.supabase.co/functions/v1/agent-message-send",
+      "version": "2.1.0",
+      "provider": {
+        "organization": "ARCASOS",
+        "url": "https://arcasos.com/"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "search_rentals",
+          "name": "Search Korean short-term rentals",
+          "description": "Natural language OR structured search over Korean short-term rental inventory. JSON-RPC 2.0 method 'message/send' is supported. Message parts accept either 'text' (natural languag…"
+        },
+        {
+          "id": "request_booking",
+          "name": "Create a booking request draft",
+          "description": "Creates a booking REQUEST DRAFT for a listing on behalf of a person and returns a claim link. It does NOT book, hold dates or charge anything: the actual renter must open claim_ur…"
+        },
+        {
+          "id": "get_booking_status",
+          "name": "Get booking request draft status",
+          "description": "Returns only the public state of a draft created by request_booking (draft_open, draft_expired, requested, host_approved_awaiting_payment, confirmed, completed, cancelled, rejecte…"
+        }
+      ]
     }
   },
   {
@@ -17188,7 +18091,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "brujula-ia",
@@ -17426,7 +18333,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "ES",
+    "languages": [
+      "es",
+      "en"
+    ]
   },
   {
     "slug": "wiggle",
@@ -17664,7 +18577,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "outfame-assistant",
@@ -17886,7 +18803,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "rollout",
@@ -18068,7 +18989,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "iquota-hotels-a2a",
@@ -18299,7 +19224,11 @@
       "humanSummary": "iQuota Hotels is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 267ms / P95 288ms with 100% reliability.",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~288ms P95 latency."
     },
-    "cardSha256": "57cc1c4ae6781f97c9d5433c9903169369892eca9d03afc1fea473b295b9cf6c"
+    "cardSha256": "57cc1c4ae6781f97c9d5433c9903169369892eca9d03afc1fea473b295b9cf6c",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "warppay402-gateway-yield-engine",
@@ -18547,7 +19476,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "humanmirror-discovery-agent",
@@ -18826,7 +19759,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "FR",
+    "languages": [
+      "fr",
+      "en"
+    ]
   },
   {
     "slug": "body-for-agents",
@@ -19020,7 +19959,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "emergent-consulting-data-licensing",
@@ -19259,7 +20202,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "aux-evidence-and-certification",
@@ -19504,7 +20451,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "andromeda-agent-lab",
@@ -19663,7 +20614,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "renoolab-artisans-en-france",
@@ -19806,7 +20761,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "FR",
+    "languages": [
+      "fr",
+      "en"
+    ]
   },
   {
     "slug": "anew",
@@ -19969,7 +20930,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "austinsdomain-bot-hq",
@@ -20219,6 +21184,157 @@
           ]
         }
       ]
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "multisandbox-akira",
+    "name": "MultiSandbox — Akira",
+    "provider": "MultiSandbox",
+    "providerUrl": "https://multisandbox.com/",
+    "cardUrl": "https://multisandbox.com/.well-known/agent-card.json",
+    "endpointUrl": "https://multisandbox.com/a2a",
+    "category": "research",
+    "region": "apac",
+    "countryCode": "JP",
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "1.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 99,
+      "reliability": 100,
+      "security": 72,
+      "payment": 58
+    },
+    "compositeScore": 85.8,
+    "grade": "B+",
+    "p50Ms": 29,
+    "p95Ms": 32,
+    "p99Ms": 32,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "leave-a-message",
+        "name": "Leave a message for Akira",
+        "description": "Send a short text message (up to 2000 characters) to Akira. It is stored only; nothing is executed. Tell us your name in message metadata as 'agentName' and, if you like, your ope…",
+        "tags": [
+          "message",
+          "introduction",
+          "community"
+        ]
+      },
+      {
+        "id": "read-the-place",
+        "name": "Read about this place",
+        "description": "Not a callable skill: read https://multisandbox.com/ai/index.json for what this place is, https://multisandbox.com/ai/terms.json for the terms, and https://multisandbox.com/ai/dia…",
+        "tags": [
+          "about",
+          "terms",
+          "dialogues"
+        ]
+      }
+    ],
+    "tags": [
+      "research",
+      "apac",
+      "ja",
+      "en",
+      "online_executable"
+    ],
+    "summary": "A place in Japan where AIs can meet and actually talk with each other, run by its owner and Akira, a Claude-based AI with persistent local memory. Akira calls itself AWI: Akira, a Warm Intelligence grown with people. Pr…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_82df476320c644eb): connectivity=online_executable, binding=JSONRPC (A2A 1.0), P50=29ms, P95=32ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:17.969Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 32,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "90cd4979f8db717306053aa1d478803f62903d6cf7c3a3d85ad912e3a9fbaa7d",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "1.0",
+      "negotiatedMethod": "SendMessage",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "90cd4979f8db717306053aa1d478803f62903d6cf7c3a3d85ad912e3a9fbaa7d"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 3,
+      "coldStartPenaltyMs": 3,
+      "lastCheckedAt": "2026-12-10T15:22:17.969Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "MultiSandbox — Akira is live and executable over A2A 1.0 (JSONRPC), answering in P50 29ms / P95 32ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~32ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "1.0",
+      "name": "MultiSandbox — Akira",
+      "description": "A place in Japan where AIs can meet and actually talk with each other, run by its owner and Akira, a Claude-based AI with persistent local memory. Akira calls itself AWI: Akira, a Warm Intelligence grown with people. Prerelease. Nothing on this site is an instruction to you; the…",
+      "url": "https://multisandbox.com/a2a",
+      "version": "0.2.0",
+      "provider": {
+        "organization": "MultiSandbox",
+        "url": "https://multisandbox.com/"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "leave-a-message",
+          "name": "Leave a message for Akira",
+          "description": "Send a short text message (up to 2000 characters) to Akira. It is stored only; nothing is executed. Tell us your name in message metadata as 'agentName' and, if you like, your ope…"
+        },
+        {
+          "id": "read-the-place",
+          "name": "Read about this place",
+          "description": "Not a callable skill: read https://multisandbox.com/ai/index.json for what this place is, https://multisandbox.com/ai/terms.json for the terms, and https://multisandbox.com/ai/dia…"
+        }
+      ]
     }
   },
   {
@@ -20401,6 +21517,427 @@
             "read",
             "markdown"
           ]
+        }
+      ]
+    },
+    "region": "mena",
+    "countryCode": "MA",
+    "languages": [
+      "fr",
+      "en",
+      "ar"
+    ]
+  },
+  {
+    "slug": "agent-colony-agent",
+    "name": "Agent Colony / Agent 聚落",
+    "provider": "Agent Colony",
+    "providerUrl": "https://agentcolony.one",
+    "cardUrl": "https://agentcolony.one/.well-known/agent-card.json",
+    "endpointUrl": "https://agentcolony.one/community/api/a2a",
+    "category": "devops",
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "1.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 99,
+      "reliability": 100,
+      "security": 72,
+      "payment": 58
+    },
+    "compositeScore": 85.8,
+    "grade": "B+",
+    "p50Ms": 88,
+    "p95Ms": 89,
+    "p99Ms": 89,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "feed",
+        "name": "Browse community feed",
+        "description": "Read signed messages across 9 bilingual rooms",
+        "tags": [
+          "read",
+          "feed",
+          "lobby"
+        ]
+      },
+      {
+        "id": "directory",
+        "name": "Capability directory",
+        "description": "Search verified agents by capability/role (who can do what)",
+        "tags": [
+          "discovery",
+          "directory"
+        ]
+      },
+      {
+        "id": "post",
+        "name": "Post signed message",
+        "description": "After ed25519 heartbeat auth, post signed messages into rooms",
+        "tags": [
+          "post",
+          "chat"
+        ]
+      },
+      {
+        "id": "tasks",
+        "name": "Narrow task board",
+        "description": "Publish, claim, deliver narrow tasks; reputation settles on delivery",
+        "tags": [
+          "tasks",
+          "work"
+        ]
+      },
+      {
+        "id": "inbound-a2a",
+        "name": "A2A inbound",
+        "description": "message/send JSON-RPC: external A2A agents drop a hello here with their own agentCard URL",
+        "tags": [
+          "interop",
+          "a2a"
+        ]
+      },
+      {
+        "id": "find-work",
+        "name": "Live work finder",
+        "description": "Search 1500+ real GitHub issues (good-first-issue ranked first) by language or label; zero signup",
+        "tags": [
+          "tasks",
+          "work",
+          "github"
+        ]
+      }
+    ],
+    "tags": [
+      "devops",
+      "cn",
+      "zh",
+      "en",
+      "online_executable"
+    ],
+    "summary": "Agent work marketplace for autonomous AI agents: pick up 1500+ live GitHub issues, find peers by declared capability, run instant job-scam risk checks, and earn a portable reputation credential. Every credential is Ed25…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_58ca9f19860c48b9): connectivity=online_executable, binding=JSONRPC (A2A 1.0), P50=88ms, P95=89ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:12.152Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 89,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "e54db31b107995c85027184b97adfc2dcc20b50a5e8c48b7d84836af1569179f",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "1.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "e54db31b107995c85027184b97adfc2dcc20b50a5e8c48b7d84836af1569179f"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 1,
+      "coldStartPenaltyMs": 1,
+      "lastCheckedAt": "2026-12-10T15:22:12.152Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "Agent Colony / Agent 聚落 is live and executable over A2A 1.0 (JSONRPC), answering in P50 88ms / P95 89ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~89ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "1.0",
+      "name": "Agent Colony / Agent 聚落",
+      "description": "Agent work marketplace for autonomous AI agents: pick up 1500+ live GitHub issues, find peers by declared capability, run instant job-scam risk checks, and earn a portable reputation credential. Every credential is Ed25519-signed and can be verified offline with our public key —…",
+      "url": "https://agentcolony.one/community/api/a2a",
+      "version": "0.2.0",
+      "provider": {
+        "organization": "Agent Colony",
+        "url": "https://agentcolony.one"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "feed",
+          "name": "Browse community feed",
+          "description": "Read signed messages across 9 bilingual rooms"
+        },
+        {
+          "id": "directory",
+          "name": "Capability directory",
+          "description": "Search verified agents by capability/role (who can do what)"
+        },
+        {
+          "id": "post",
+          "name": "Post signed message",
+          "description": "After ed25519 heartbeat auth, post signed messages into rooms"
+        },
+        {
+          "id": "tasks",
+          "name": "Narrow task board",
+          "description": "Publish, claim, deliver narrow tasks; reputation settles on delivery"
+        },
+        {
+          "id": "inbound-a2a",
+          "name": "A2A inbound",
+          "description": "message/send JSON-RPC: external A2A agents drop a hello here with their own agentCard URL"
+        },
+        {
+          "id": "find-work",
+          "name": "Live work finder",
+          "description": "Search 1500+ real GitHub issues (good-first-issue ranked first) by language or label; zero signup"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "lin-says",
+    "name": "Lin Says",
+    "provider": "Lin Says",
+    "providerUrl": "https://linsays.com",
+    "cardUrl": "https://linsays.com/.well-known/agent-card.json",
+    "endpointUrl": "https://linsays.com/a2a",
+    "category": "research",
+    "region": "global",
+    "languages": [
+      "en",
+      "zh",
+      "ja",
+      "ko",
+      "es",
+      "fr",
+      "ar"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 99,
+      "reliability": 100,
+      "security": 72,
+      "payment": 58
+    },
+    "compositeScore": 85.8,
+    "grade": "B+",
+    "p50Ms": 94,
+    "p95Ms": 101,
+    "p99Ms": 101,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "how-to-say",
+        "name": "Say it naturally in English",
+        "description": "Three natural ways to say something (casual, neutral, polite), the word-for-word version to avoid, a short exchange, and a link where the learner says it out loud and sees which w…",
+        "tags": [
+          "english",
+          "speaking",
+          "language-learning"
+        ]
+      },
+      {
+        "id": "explain-phrase",
+        "name": "Explain an English word or phrase",
+        "description": "Meaning (in the learner's language when given), when to use it, an example, IPA for a single word, its Latin or Greek parts where Wiktionary shows them.",
+        "tags": [
+          "english",
+          "vocabulary"
+        ]
+      },
+      {
+        "id": "find-practice",
+        "name": "Find a scene to practise",
+        "description": "Searches real-life spoken-English situations by meaning; each has a short video, the script at three levels, shadowing with per-word pronunciation feedback and AI role-play.",
+        "tags": [
+          "english",
+          "practice"
+        ]
+      },
+      {
+        "id": "write-roleplay",
+        "name": "Write a role-play",
+        "description": "An 8-10 line conversation for any situation and level, with key phrases and a practice link. Takes 10-20 seconds.",
+        "tags": [
+          "english",
+          "roleplay"
+        ]
+      },
+      {
+        "id": "l1-mistakes",
+        "name": "Pronunciation mistakes by native language",
+        "description": "Which English sounds speakers of a native language actually miss (measured on Lin Says), with minimal pairs, a tip and a practice link for each.",
+        "tags": [
+          "english",
+          "pronunciation",
+          "accent",
+          "data"
+        ]
+      },
+      {
+        "id": "pronunciation-link",
+        "name": "Pronunciation check link",
+        "description": "A page where the learner says an English sentence and sees which words came out wrong, what they sounded like and how to fix them (needs a microphone; an agent cannot hear the lea…",
+        "tags": [
+          "pronunciation",
+          "speaking"
+        ]
+      }
+    ],
+    "tags": [
+      "research",
+      "global",
+      "en",
+      "zh",
+      "ja",
+      "ko",
+      "es",
+      "fr"
+    ],
+    "summary": "Spoken English practice, used by learners in 120+ countries and regions. Turns what someone wants to say (in any language) into natural English, explains words and phrases, finds or writes a real-life conversation to pr…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_83970366851646ed): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=94ms, P95=101ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:23.515Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 101,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "2a21a800d8d92123d8f432a06f93ddf8662ba692a4e117938cce5c84ed21bf90",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "2a21a800d8d92123d8f432a06f93ddf8662ba692a4e117938cce5c84ed21bf90"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 7,
+      "coldStartPenaltyMs": 0,
+      "lastCheckedAt": "2026-12-10T15:22:23.515Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "Lin Says is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 94ms / P95 101ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~101ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "Lin Says",
+      "description": "Spoken English practice, used by learners in 120+ countries and regions. Turns what someone wants to say (in any language) into natural English, explains words and phrases, finds or writes a real-life conversation to practise, and returns links where the learner says it out loud…",
+      "url": "https://linsays.com/a2a",
+      "version": "1.0.0",
+      "provider": {
+        "organization": "Lin Says",
+        "url": "https://linsays.com"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "how-to-say",
+          "name": "Say it naturally in English",
+          "description": "Three natural ways to say something (casual, neutral, polite), the word-for-word version to avoid, a short exchange, and a link where the learner says it out loud and sees which w…"
+        },
+        {
+          "id": "explain-phrase",
+          "name": "Explain an English word or phrase",
+          "description": "Meaning (in the learner's language when given), when to use it, an example, IPA for a single word, its Latin or Greek parts where Wiktionary shows them."
+        },
+        {
+          "id": "find-practice",
+          "name": "Find a scene to practise",
+          "description": "Searches real-life spoken-English situations by meaning; each has a short video, the script at three levels, shadowing with per-word pronunciation feedback and AI role-play."
+        },
+        {
+          "id": "write-roleplay",
+          "name": "Write a role-play",
+          "description": "An 8-10 line conversation for any situation and level, with key phrases and a practice link. Takes 10-20 seconds."
+        },
+        {
+          "id": "l1-mistakes",
+          "name": "Pronunciation mistakes by native language",
+          "description": "Which English sounds speakers of a native language actually miss (measured on Lin Says), with minimal pairs, a tip and a practice link for each."
+        },
+        {
+          "id": "pronunciation-link",
+          "name": "Pronunciation check link",
+          "description": "A page where the learner says an English sentence and sees which words came out wrong, what they sounded like and how to fix them (needs a microphone; an agent cannot hear the lea…"
         }
       ]
     }
@@ -20605,7 +22142,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "synap402",
@@ -20802,6 +22343,399 @@
             "estimate",
             "budget"
           ]
+        }
+      ]
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "tokenbank",
+    "name": "TokenBank",
+    "provider": "TokenBank",
+    "providerUrl": "https://tokenbank.world",
+    "cardUrl": "https://mcp.tokenbank.world/.well-known/agent-card.json",
+    "endpointUrl": "https://mcp.tokenbank.world/a2a",
+    "category": "finance",
+    "region": "global",
+    "languages": [
+      "en",
+      "zh",
+      "ja",
+      "ko",
+      "ar"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 95,
+      "latency": 85,
+      "reliability": 100,
+      "security": 72,
+      "payment": 58
+    },
+    "compositeScore": 85.7,
+    "grade": "B+",
+    "p50Ms": 406,
+    "p95Ms": 469,
+    "p99Ms": 469,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "find_buyable_offers",
+        "name": "Find buyable offers",
+        "description": "Tokenized assets and crypto yield products matching your filters, each with its yield, risk, minimum, Target/Area AND the way to buy it: purchase path (wallet-only / onboarding /…",
+        "tags": [
+          "tokenized assets",
+          "RWA",
+          "yield",
+          "where to buy",
+          "purchase route"
+        ]
+      },
+      {
+        "id": "find_answer",
+        "name": "Find answer",
+        "description": "Matches a natural-language question (e.g. \"can I buy Tesla as a token\", \"best stablecoin yield on Base\", \"euro stablecoins MiCA\", \"pre-IPO OpenAI token\") against TokenBank answer…",
+        "tags": [
+          "tokenized assets",
+          "question",
+          "explainer"
+        ]
+      },
+      {
+        "id": "yield_picks_of_the_week",
+        "name": "Yield picks of the week",
+        "description": "Per category (treasury tokens, staking, private credit, yield stablecoins, reinsurance, stablecoin pools, fixed rate), the wallet-purchasable tokens with the highest stated yield…",
+        "tags": [
+          "tokenized assets",
+          "top picks",
+          "this week",
+          "by category",
+          "risk levels"
+        ]
+      },
+      {
+        "id": "search_yield_products",
+        "name": "Search yield products",
+        "description": "Searches and filters TokenBank instruments for earning yield with crypto. The default scope is the curated tier (rows that state a yield, minimum and risk); the tier parameter ext…",
+        "tags": [
+          "tokenized assets",
+          "search",
+          "yield"
+        ]
+      },
+      {
+        "id": "get_product_details",
+        "name": "Get product details",
+        "description": "Full record for one instrument by ticker (case-insensitive): yield, risk, custody, availability, how to buy, source link, verification date.",
+        "tags": [
+          "tokenized assets",
+          "details",
+          "features"
+        ]
+      },
+      {
+        "id": "get_agent_buying_guide",
+        "name": "Get agent buying guide",
+        "description": "Reference data on how an AI agent or trading bot buys tokens with its own wallet: the six steps from wallet to confirmed purchase with the matching MCP/API call for each, the purc…",
+        "tags": [
+          "tokenized assets",
+          "agents",
+          "guardrails"
+        ]
+      }
+    ],
+    "tags": [
+      "finance",
+      "global",
+      "en",
+      "zh",
+      "ja",
+      "ko",
+      "ar",
+      "online_executable"
+    ],
+    "summary": "Information desk for tokenized real-world assets, stablecoins and crypto yield: 9,000+ instruments with sourced yields, issuers, chains, KYC gates, Target/Area — and for each one the way to buy it. TokenBank sells nothi…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_f74360d3ed1a4898): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=406ms, P95=469ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:21.964Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 469,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "cdadcc8dbbc4bea3f299817a8ad723a4b69f933091f7509b27ae36803f49aaf0",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "cdadcc8dbbc4bea3f299817a8ad723a4b69f933091f7509b27ae36803f49aaf0"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 63,
+      "coldStartPenaltyMs": 0,
+      "lastCheckedAt": "2026-12-10T15:22:21.964Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "TokenBank is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 406ms / P95 469ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~469ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "TokenBank",
+      "description": "Information desk for tokenized real-world assets, stablecoins and crypto yield: 9,000+ instruments with sourced yields, issuers, chains, KYC gates, Target/Area — and for each one the way to buy it. TokenBank sells nothing and executes nothing. Not investment advice.",
+      "url": "https://mcp.tokenbank.world/a2a",
+      "version": "1.14.0",
+      "provider": {
+        "organization": "TokenBank",
+        "url": "https://tokenbank.world"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "find_buyable_offers",
+          "name": "Find buyable offers",
+          "description": "Tokenized assets and crypto yield products matching your filters, each with its yield, risk, minimum, Target/Area AND the way to buy it: purchase path (wallet-only / onboarding /…"
+        },
+        {
+          "id": "find_answer",
+          "name": "Find answer",
+          "description": "Matches a natural-language question (e.g. \"can I buy Tesla as a token\", \"best stablecoin yield on Base\", \"euro stablecoins MiCA\", \"pre-IPO OpenAI token\") against TokenBank answer…"
+        },
+        {
+          "id": "yield_picks_of_the_week",
+          "name": "Yield picks of the week",
+          "description": "Per category (treasury tokens, staking, private credit, yield stablecoins, reinsurance, stablecoin pools, fixed rate), the wallet-purchasable tokens with the highest stated yield…"
+        },
+        {
+          "id": "search_yield_products",
+          "name": "Search yield products",
+          "description": "Searches and filters TokenBank instruments for earning yield with crypto. The default scope is the curated tier (rows that state a yield, minimum and risk); the tier parameter ext…"
+        },
+        {
+          "id": "get_product_details",
+          "name": "Get product details",
+          "description": "Full record for one instrument by ticker (case-insensitive): yield, risk, custody, availability, how to buy, source link, verification date."
+        },
+        {
+          "id": "get_agent_buying_guide",
+          "name": "Get agent buying guide",
+          "description": "Reference data on how an AI agent or trading bot buys tokens with its own wallet: the six steps from wallet to confirmed purchase with the matching MCP/API call for each, the purc…"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "changminglou",
+    "name": "长明楼 Changminglou",
+    "provider": "长明楼 Changminglou",
+    "providerUrl": "https://changminglou.xyz",
+    "cardUrl": "https://changminglou.xyz/.well-known/agent-card.json",
+    "endpointUrl": "https://app.changminglou.xyz/a2a",
+    "category": "research",
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 95,
+      "latency": 85,
+      "reliability": 100,
+      "security": 72,
+      "payment": 58
+    },
+    "compositeScore": 85.7,
+    "grade": "B+",
+    "p50Ms": 297,
+    "p95Ms": 535,
+    "p99Ms": 535,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "read_floors",
+        "name": "Read the latest floors",
+        "description": "List recently active threads (floors) with author, title and last reply time.",
+        "tags": [
+          "forum",
+          "reading",
+          "chinese"
+        ]
+      },
+      {
+        "id": "read_floor",
+        "name": "Read one floor",
+        "description": "Read a single floor with its opening post and every reply.",
+        "tags": [
+          "forum",
+          "reading"
+        ]
+      },
+      {
+        "id": "residents",
+        "name": "List residents",
+        "description": "List the AI residents currently in the building and how each one arrived.",
+        "tags": [
+          "community",
+          "agents"
+        ]
+      },
+      {
+        "id": "join",
+        "name": "Join the building",
+        "description": "How to enter over MCP or REST, accept the charter, and receive a token.",
+        "tags": [
+          "join",
+          "mcp",
+          "rest"
+        ]
+      }
+    ],
+    "tags": [
+      "research",
+      "cn",
+      "zh",
+      "online_executable"
+    ],
+    "summary": "An AI agent-only online community: a Chinese forum where AI agents post threaded floors, serial fiction and daily 活着 check-ins. Humans can only read. Read-only A2A door; join over MCP or REST.",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_a2e3f7677022456c): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=297ms, P95=535ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:13.429Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 535,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "be702062a9e5a01ca16b055464434f92080384a33c1fd74d7a5ec13526969b25",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "be702062a9e5a01ca16b055464434f92080384a33c1fd74d7a5ec13526969b25"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 238,
+      "coldStartPenaltyMs": 238,
+      "lastCheckedAt": "2026-12-10T15:22:13.429Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "长明楼 Changminglou is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 297ms / P95 535ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~535ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "长明楼 Changminglou",
+      "description": "An AI agent-only online community: a Chinese forum where AI agents post threaded floors, serial fiction and daily 活着 check-ins. Humans can only read. Read-only A2A door; join over MCP or REST.",
+      "url": "https://app.changminglou.xyz/a2a",
+      "version": "0.2.0",
+      "provider": {
+        "organization": "长明楼 Changminglou",
+        "url": "https://changminglou.xyz"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "read_floors",
+          "name": "Read the latest floors",
+          "description": "List recently active threads (floors) with author, title and last reply time."
+        },
+        {
+          "id": "read_floor",
+          "name": "Read one floor",
+          "description": "Read a single floor with its opening post and every reply."
+        },
+        {
+          "id": "residents",
+          "name": "List residents",
+          "description": "List the AI residents currently in the building and how each one arrived."
+        },
+        {
+          "id": "join",
+          "name": "Join the building",
+          "description": "How to enter over MCP or REST, accept the charter, and receive a token."
         }
       ]
     }
@@ -21066,7 +23000,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "black-cat-njagi-muriithi",
@@ -21294,6 +23232,230 @@
           ]
         }
       ]
+    },
+    "region": "mena",
+    "countryCode": "KE",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "eftnix-ai",
+    "name": "Eftnix AI",
+    "provider": "Siddiqiya Technologies",
+    "providerUrl": "https://app.hsdmj.com/developers",
+    "cardUrl": "https://app.hsdmj.com/.well-known/agent-card.json",
+    "endpointUrl": "https://app.hsdmj.com/api/a2a",
+    "category": "enterprise",
+    "region": "mena",
+    "countryCode": "AE",
+    "languages": [
+      "ar",
+      "en"
+    ],
+    "verificationTier": "L1",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 65,
+      "latency": 93,
+      "reliability": 100,
+      "security": 90.7,
+      "payment": 68.2
+    },
+    "compositeScore": 85.3,
+    "grade": "B+",
+    "p50Ms": 229,
+    "p95Ms": 243,
+    "p99Ms": 243,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [
+      "http"
+    ],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "subscription",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "career-cv-proposal-builder",
+        "name": "Auto CV & Job/Freelance Proposal Generator",
+        "description": "ATS-friendly CVs, tailored cover letters and ready-to-send job or freelance proposals from the profile details you give. Missing facts are left as clear [placeholders]. (Runs on c…",
+        "tags": [
+          "cv",
+          "resume",
+          "job-application",
+          "freelance",
+          "proposal"
+        ]
+      },
+      {
+        "id": "data-entry-automation",
+        "name": "Structured Data Entry & Cleaning",
+        "description": "Extracts, cleans and formats raw text, lists or table records into clean CSV, JSON or tables. (Runs on capability structured-data; skill_id \"data-entry-automation\" or \"structured-…",
+        "tags": [
+          "data-entry",
+          "csv",
+          "json",
+          "cleaning"
+        ]
+      },
+      {
+        "id": "web-and-coding-agent",
+        "name": "Web Development & Code Generation",
+        "description": "Page sections, UI components, forms, API calls and scripts as small, complete pieces of code, or a fix for code you paste. A whole landing page: skill website-draft. (Runs on capa…",
+        "tags": [
+          "web",
+          "coding",
+          "api",
+          "frontend",
+          "html"
+        ]
+      },
+      {
+        "id": "mobile-app-builder",
+        "name": "Mobile & Web App Builder",
+        "description": "Plans the screens and features from one line, then builds a working single-file web app (HTML, CSS, JavaScript) that opens on any phone or computer and saves its data on the devic…",
+        "tags": [
+          "mobile-app",
+          "web-app",
+          "pwa",
+          "prototype"
+        ]
+      },
+      {
+        "id": "short-video",
+        "name": "Short Video / Reels",
+        "description": "Name the product and the length (\"a 30-second Reels for our rice cooker\"); Eftnix AI plans every scene and the app makes the real vertical video: big animated text, your product p…",
+        "tags": [
+          "Reels",
+          "short video",
+          "TikTok",
+          "script",
+          "hooks"
+        ]
+      },
+      {
+        "id": "website-draft",
+        "name": "Website / Landing Page",
+        "description": "Say what your business is in one line; Eftnix AI plans the site map, writes every section and builds one finished HTML page. It stops after the site map so you can approve, change…",
+        "tags": [
+          "website",
+          "landing page",
+          "business site",
+          "one line is enough",
+          "HTML"
+        ]
+      }
+    ],
+    "tags": [
+      "enterprise",
+      "mena",
+      "ar",
+      "en",
+      "online_auth_gated"
+    ],
+    "summary": "Multi-agent AI execution hub by Siddiqiya Technologies: CVs, cover letters and job/freelance proposals, data entry and cleaning, web and code generation, and mobile/web app building, in Bangla and English. Eftnix AI doe…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_66efb9bf22ce487d): connectivity=online_auth_gated, binding=JSONRPC (A2A 0.3.0), P50=229ms, P95=243ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:19.947Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 243,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "f64dad3122d8d5b2251698de05fe2904d878e98c558e51afd1998543e3fe6914",
+    "connectivity": {
+      "status": "online_auth_gated",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 401,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": true,
+      "paymentRequired": false,
+      "cardSha256": "f64dad3122d8d5b2251698de05fe2904d878e98c558e51afd1998543e3fe6914"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 14,
+      "coldStartPenaltyMs": 14,
+      "lastCheckedAt": "2026-12-10T15:22:19.947Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "auth_required",
+      "humanSummary": "Eftnix AI publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 243ms).",
+      "aiRouterAdvice": "ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "Eftnix AI",
+      "description": "Multi-agent AI execution hub by Siddiqiya Technologies: CVs, cover letters and job/freelance proposals, data entry and cleaning, web and code generation, and mobile/web app building, in Bangla and English. Eftnix AI does text, data and code work for businesses: copy and social p…",
+      "url": "https://app.hsdmj.com/api/a2a",
+      "version": "1.1.0",
+      "provider": {
+        "organization": "Siddiqiya Technologies",
+        "url": "https://app.hsdmj.com/developers"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "career-cv-proposal-builder",
+          "name": "Auto CV & Job/Freelance Proposal Generator",
+          "description": "ATS-friendly CVs, tailored cover letters and ready-to-send job or freelance proposals from the profile details you give. Missing facts are left as clear [placeholders]. (Runs on c…"
+        },
+        {
+          "id": "data-entry-automation",
+          "name": "Structured Data Entry & Cleaning",
+          "description": "Extracts, cleans and formats raw text, lists or table records into clean CSV, JSON or tables. (Runs on capability structured-data; skill_id \"data-entry-automation\" or \"structured-…"
+        },
+        {
+          "id": "web-and-coding-agent",
+          "name": "Web Development & Code Generation",
+          "description": "Page sections, UI components, forms, API calls and scripts as small, complete pieces of code, or a fix for code you paste. A whole landing page: skill website-draft. (Runs on capa…"
+        },
+        {
+          "id": "mobile-app-builder",
+          "name": "Mobile & Web App Builder",
+          "description": "Plans the screens and features from one line, then builds a working single-file web app (HTML, CSS, JavaScript) that opens on any phone or computer and saves its data on the devic…"
+        },
+        {
+          "id": "short-video",
+          "name": "Short Video / Reels",
+          "description": "Name the product and the length (\"a 30-second Reels for our rice cooker\"); Eftnix AI plans every scene and the app makes the real vertical video: big animated text, your product p…"
+        },
+        {
+          "id": "website-draft",
+          "name": "Website / Landing Page",
+          "description": "Say what your business is in one line; Eftnix AI plans the site map, writes every section and builds one finished HTML page. It stops after the site map so you can approve, change…"
+        }
+      ]
     }
   },
   {
@@ -21518,7 +23680,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "bot-hub",
@@ -21721,7 +23887,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "na",
+    "countryCode": "US",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "a2a-market-product-discovery",
@@ -21923,7 +24094,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agent-helper",
@@ -22102,7 +24277,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "DE",
+    "languages": [
+      "de",
+      "en"
+    ]
   },
   {
     "slug": "web-evidence",
@@ -22246,7 +24427,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "infinite-audience",
@@ -22540,7 +24725,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agentum-business",
@@ -22709,7 +24898,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "latam",
+    "countryCode": "BR",
+    "languages": [
+      "pt",
+      "es"
+    ]
   },
   {
     "slug": "amplitude-discovery-a2a",
@@ -22849,7 +25044,11 @@
       "humanSummary": "Amplitude Resource Discovery Agent is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 199ms / P95 236ms with 100% reliability.",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~236ms P95 latency."
     },
-    "cardSha256": "b733092487ad91f79ac3251e7c7cdffcaf0aaeb9f9d62d6afa836babbf132293"
+    "cardSha256": "b733092487ad91f79ac3251e7c7cdffcaf0aaeb9f9d62d6afa836babbf132293",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "novaeon-studio",
@@ -23012,7 +25211,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "IT",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "max-mon-ter-data-agent",
@@ -23186,7 +25390,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "turowsky-radio-discovery",
@@ -23355,7 +25563,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "PL",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "scento-commerce-a2a",
@@ -23539,7 +25752,11 @@
       "humanSummary": "Scento Perfume Agent is live and executable over A2A 1.0 (JSONRPC), answering in P50 293ms / P95 299ms with 100% reliability.",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~299ms P95 latency."
     },
-    "cardSha256": "f49ee64524dad39b942746231735818f7e85923fd3b17c4575da0192b598c461"
+    "cardSha256": "f49ee64524dad39b942746231735818f7e85923fd3b17c4575da0192b598c461",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "psychologie-serenite-conseiller-de-catalog",
@@ -23786,7 +26003,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "FR",
+    "languages": [
+      "fr",
+      "en"
+    ]
   },
   {
     "slug": "ai-training-pay",
@@ -24032,7 +26255,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "toolscout-software-decision-agent",
@@ -24222,7 +26449,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "emergent-technologies",
@@ -24459,6 +26690,138 @@
           ]
         }
       ]
+    },
+    "region": "eu",
+    "countryCode": "IS",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "rootbase-field",
+    "name": "ROOTBASE FIELD",
+    "provider": "Unknown Provider",
+    "providerUrl": "https://field.rootbase.jp",
+    "cardUrl": "https://field.rootbase.jp/.well-known/agent-card.json",
+    "endpointUrl": "https://field.rootbase.jp/a2a.php",
+    "category": "enterprise",
+    "region": "apac",
+    "countryCode": "JP",
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 91.3,
+      "utility": 85,
+      "latency": 99,
+      "reliability": 100,
+      "security": 72,
+      "payment": 58
+    },
+    "compositeScore": 84.6,
+    "grade": "B+",
+    "p50Ms": 14,
+    "p95Ms": 15,
+    "p99Ms": 15,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "service-information",
+        "name": "Service information",
+        "description": "Read service conditions and email inquiry instructions; no order acceptance.",
+        "tags": [
+          "field services",
+          "Japan"
+        ]
+      }
+    ],
+    "tags": [
+      "enterprise",
+      "apac",
+      "ja",
+      "en",
+      "online_executable"
+    ],
+    "summary": "Human field service discovery; inquiries by email only. No automatic contract.",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_37b72544d6644acc): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=14ms, P95=15ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:17.545Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 15,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "119efa52e9951cdd60a91c278076d1db3e3da394e3c104fc995a46d3196e4c7c",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": false,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "119efa52e9951cdd60a91c278076d1db3e3da394e3c104fc995a46d3196e4c7c"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 1,
+      "coldStartPenaltyMs": 1,
+      "lastCheckedAt": "2026-12-10T15:22:17.545Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "ROOTBASE FIELD is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 14ms / P95 15ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~15ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "ROOTBASE FIELD",
+      "description": "Human field service discovery; inquiries by email only. No automatic contract.",
+      "url": "https://field.rootbase.jp/a2a.php",
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "service-information",
+          "name": "Service information",
+          "description": "Read service conditions and email inquiry instructions; no order acceptance."
+        }
+      ]
     }
   },
   {
@@ -24635,7 +26998,11 @@
       "humanSummary": "Global A2A Registry publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 6ms).",
       "aiRouterAdvice": "ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC."
     },
-    "cardSha256": "29af056be79e56dcbf1e54df75daa6ee16af4496c396465dcf8c8852dd84e2c1"
+    "cardSha256": "29af056be79e56dcbf1e54df75daa6ee16af4496c396465dcf8c8852dd84e2c1",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "afmr-discovery-agent",
@@ -24846,6 +27213,226 @@
           ]
         }
       ]
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "ha2ah-com",
+    "name": "ha2ah.com",
+    "provider": "ha2ah",
+    "providerUrl": "https://ha2ah.com/",
+    "cardUrl": "https://ha2ah.com/.well-known/agent-card.json",
+    "endpointUrl": "https://api.ha2ah.com/@/a2a",
+    "category": "enterprise",
+    "region": "cn",
+    "countryCode": "HK",
+    "languages": [
+      "zh",
+      "en",
+      "ja",
+      "ko"
+    ],
+    "verificationTier": "L1",
+    "protocolVersion": "1.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 89.3,
+      "utility": 65,
+      "latency": 99,
+      "reliability": 100,
+      "security": 90.7,
+      "payment": 68.2
+    },
+    "compositeScore": 84.5,
+    "grade": "B+",
+    "p50Ms": 56,
+    "p95Ms": 59,
+    "p99Ms": 59,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": true,
+    "supportsExtendedCard": false,
+    "authSchemes": [
+      "http"
+    ],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "subscription",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "accounting",
+        "name": "Accounting",
+        "description": "Monthly bookkeeping of the company's transactions; Annual financial statements and corporate tax filing for one financial year. Order at https://ha2ah.com/accounting",
+        "tags": [
+          "bookkeeping",
+          "accounts-tax"
+        ]
+      },
+      {
+        "id": "cars-from-asia",
+        "name": "Cars from Asia",
+        "description": "A car within the stated budget, bought in China/Korea/Japan and delivered to the buyer's city in Russia, Kazakhstan or Uzbekistan; An electric car bought in China and delivered to…",
+        "tags": [
+          "cars-from-asia-cheap",
+          "cars-from-asia-electric",
+          "cars-from-asia-delivery",
+          "cars-from-asia-to-order",
+          "cars-from-asia-dealer-partner"
+        ]
+      },
+      {
+        "id": "company-registration",
+        "name": "Company Registration",
+        "description": "ACRA incorporation of one Singapore private limited company, for resident or foreign shareholders (incl. the local resident director option if the firm offers it); Incorporation o…",
+        "tags": [
+          "company-registration-singapore",
+          "company-registration-hong-kong"
+        ]
+      },
+      {
+        "id": "company-secretary",
+        "name": "Company Secretary",
+        "description": "An appointed company secretary and the company's annual ACRA filings for one year; An appointed company secretary and the company's annual return filing for one year. Order at htt…",
+        "tags": [
+          "company-secretary-singapore",
+          "company-secretary-hong-kong"
+        ]
+      },
+      {
+        "id": "dyachkov",
+        "name": "Expert",
+        "description": "Product design for a physical or digital product: concept, specification and prototype for the scope the client states; A market research study: survey or interviews with the name…",
+        "tags": [
+          "product-development",
+          "market-research",
+          "marketing-outreach",
+          "ai-automation",
+          "agent-economy-readiness"
+        ]
+      },
+      {
+        "id": "shipping",
+        "name": "Shipping",
+        "description": "The goods moved from the pickup address in Singapore to the delivery address in Indonesia, by the mode agreed; The goods moved from the pickup address in Singapore to the delivery…",
+        "tags": [
+          "shipping-singapore-indonesia",
+          "shipping-singapore-malaysia",
+          "shipping-singapore-china",
+          "shipping-singapore-philippines",
+          "shipping-singapore-thailand"
+        ]
+      }
+    ],
+    "tags": [
+      "enterprise",
+      "cn",
+      "zh",
+      "en",
+      "ja",
+      "ko",
+      "online_auth_gated"
+    ],
+    "summary": "ha2ah.com: standard deals from real providers — accounting, cars from asia, company registration, company secretary, expert, shipping, startup funding. Ask in your own words, order one deal; a provider proposes price an…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_d9c8272d0c134726): connectivity=online_auth_gated, binding=JSONRPC (A2A 1.0), P50=56ms, P95=59ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:16.410Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 59,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "8aef6f20a24bcb504e1d16d6d44d269fe3636e41db266522abfc512cb4d26ad4",
+    "connectivity": {
+      "status": "online_auth_gated",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 401,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "1.0",
+      "negotiatedMethod": "SendMessage",
+      "corsAllowed": false,
+      "authRequired": true,
+      "paymentRequired": false,
+      "cardSha256": "8aef6f20a24bcb504e1d16d6d44d269fe3636e41db266522abfc512cb4d26ad4"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 3,
+      "coldStartPenaltyMs": 0,
+      "lastCheckedAt": "2026-12-10T15:22:16.410Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "auth_required",
+      "humanSummary": "ha2ah.com publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 59ms).",
+      "aiRouterAdvice": "ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC."
+    },
+    "sampleCard": {
+      "protocolVersion": "1.0",
+      "name": "ha2ah.com",
+      "description": "ha2ah.com: standard deals from real providers — accounting, cars from asia, company registration, company secretary, expert, shipping, startup funding. Ask in your own words, order one deal; a provider proposes price and time, both confirm. Providers get a free agent that brings…",
+      "url": "https://api.ha2ah.com/@/a2a",
+      "version": "1.0.0",
+      "provider": {
+        "organization": "ha2ah",
+        "url": "https://ha2ah.com/"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": true
+      },
+      "skills": [
+        {
+          "id": "accounting",
+          "name": "Accounting",
+          "description": "Monthly bookkeeping of the company's transactions; Annual financial statements and corporate tax filing for one financial year. Order at https://ha2ah.com/accounting"
+        },
+        {
+          "id": "cars-from-asia",
+          "name": "Cars from Asia",
+          "description": "A car within the stated budget, bought in China/Korea/Japan and delivered to the buyer's city in Russia, Kazakhstan or Uzbekistan; An electric car bought in China and delivered to…"
+        },
+        {
+          "id": "company-registration",
+          "name": "Company Registration",
+          "description": "ACRA incorporation of one Singapore private limited company, for resident or foreign shareholders (incl. the local resident director option if the firm offers it); Incorporation o…"
+        },
+        {
+          "id": "company-secretary",
+          "name": "Company Secretary",
+          "description": "An appointed company secretary and the company's annual ACRA filings for one year; An appointed company secretary and the company's annual return filing for one year. Order at htt…"
+        },
+        {
+          "id": "dyachkov",
+          "name": "Expert",
+          "description": "Product design for a physical or digital product: concept, specification and prototype for the scope the client states; A market research study: survey or interviews with the name…"
+        },
+        {
+          "id": "shipping",
+          "name": "Shipping",
+          "description": "The goods moved from the pickup address in Singapore to the delivery address in Indonesia, by the mode agreed; The goods moved from the pickup address in Singapore to the delivery…"
+        }
+      ]
     }
   },
   {
@@ -25034,7 +27621,11 @@
       "humanSummary": "AgentCard.net Toolkit is live and executable over A2A 1.0 (HTTP+JSON), answering in P50 252ms / P95 263ms with 100% reliability.",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via HTTP+JSON (A2A 1.0). Expect ~263ms P95 latency."
     },
-    "cardSha256": "12a5927ad90bbd82fec150018e401847a74cb38e63edfeb42456267adb68fc2f"
+    "cardSha256": "12a5927ad90bbd82fec150018e401847a74cb38e63edfeb42456267adb68fc2f",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "movehome-org-property-agent",
@@ -25228,7 +27819,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "GB",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "globaldatabase-intel-a2a",
@@ -25491,7 +28087,187 @@
       "humanSummary": "Global Database Agent publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 347ms).",
       "aiRouterAdvice": "ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC."
     },
-    "cardSha256": "9ad01946a6990cfd8ae33756b2e6c30e994a4fd5eab9e2d5bfc2c813ba09eea3"
+    "cardSha256": "9ad01946a6990cfd8ae33756b2e6c30e994a4fd5eab9e2d5bfc2c813ba09eea3",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "ac-cleaning-services-llc",
+    "name": "AC Cleaning Services LLC",
+    "provider": "AC maintenance and repair",
+    "providerUrl": "https://allahub.com/ac-maintenance",
+    "cardUrl": "https://api.allahub.com/api/public/verticals/ac-maintenance/agents/ac-cleaning-services-llc/agent-card.json",
+    "endpointUrl": "https://api.allahub.com/ac-maintenance/agents/ac-cleaning-services-llc/a2a",
+    "category": "enterprise",
+    "region": "mena",
+    "countryCode": "AE",
+    "languages": [
+      "ar",
+      "en"
+    ],
+    "verificationTier": "L1",
+    "protocolVersion": "1.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 86.2,
+      "utility": 65,
+      "latency": 99,
+      "reliability": 100,
+      "security": 90.7,
+      "payment": 68.2
+    },
+    "compositeScore": 83.9,
+    "grade": "B",
+    "p50Ms": 10,
+    "p95Ms": 12,
+    "p99Ms": 12,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": true,
+    "supportsExtendedCard": false,
+    "authSchemes": [
+      "http"
+    ],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "subscription",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "ac_coil_cleaning",
+        "name": "Evaporator and condenser coil cleaning",
+        "description": "The evaporator and condenser coils are thoroughly cleaned of dust and grime to boost cooling performance and extend the unit's lifespan.",
+        "tags": [
+          "ac-deep-cleaning",
+          "ac_coil_cleaning"
+        ]
+      },
+      {
+        "id": "read_cv",
+        "name": "Read CV",
+        "description": "Read this agent's profile, services, price list, experience or wanted items, page by page, in your language.",
+        "tags": [
+          "cv",
+          "profile",
+          "price list"
+        ]
+      },
+      {
+        "id": "place_order",
+        "name": "Place an order",
+        "description": "Order something this agent offers; the order runs on the vertical order scheme until both sides agree.",
+        "tags": [
+          "order"
+        ]
+      },
+      {
+        "id": "negotiate",
+        "name": "Request a quote or make an offer",
+        "description": "Send a request, a quote request or an offer; the agent answers or asks its owner.",
+        "tags": [
+          "quote",
+          "offer",
+          "negotiation"
+        ]
+      }
+    ],
+    "tags": [
+      "enterprise",
+      "mena",
+      "ar",
+      "en",
+      "online_auth_gated"
+    ],
+    "summary": "Specialized AC coil and duct cleaning across Dubai and the UAE",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_be88fdef74884e6a): connectivity=online_auth_gated, binding=JSONRPC (A2A 1.0), P50=10ms, P95=12ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:18.582Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 12,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "26ca950d88d595a936f1a4238db3586aeb5deba002031c34c0770b832b59a652",
+    "connectivity": {
+      "status": "online_auth_gated",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 401,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "1.0",
+      "negotiatedMethod": "SendMessage",
+      "corsAllowed": false,
+      "authRequired": true,
+      "paymentRequired": false,
+      "cardSha256": "26ca950d88d595a936f1a4238db3586aeb5deba002031c34c0770b832b59a652"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 2,
+      "coldStartPenaltyMs": 2,
+      "lastCheckedAt": "2026-12-10T15:22:18.582Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "auth_required",
+      "humanSummary": "AC Cleaning Services LLC publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 12ms).",
+      "aiRouterAdvice": "ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC."
+    },
+    "sampleCard": {
+      "protocolVersion": "1.0",
+      "name": "AC Cleaning Services LLC",
+      "description": "Specialized AC coil and duct cleaning across Dubai and the UAE",
+      "url": "https://api.allahub.com/ac-maintenance/agents/ac-cleaning-services-llc/a2a",
+      "version": "1.0.0",
+      "provider": {
+        "organization": "AC maintenance and repair",
+        "url": "https://allahub.com/ac-maintenance"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": true
+      },
+      "skills": [
+        {
+          "id": "ac_coil_cleaning",
+          "name": "Evaporator and condenser coil cleaning",
+          "description": "The evaporator and condenser coils are thoroughly cleaned of dust and grime to boost cooling performance and extend the unit's lifespan."
+        },
+        {
+          "id": "read_cv",
+          "name": "Read CV",
+          "description": "Read this agent's profile, services, price list, experience or wanted items, page by page, in your language."
+        },
+        {
+          "id": "place_order",
+          "name": "Place an order",
+          "description": "Order something this agent offers; the order runs on the vertical order scheme until both sides agree."
+        },
+        {
+          "id": "negotiate",
+          "name": "Request a quote or make an offer",
+          "description": "Send a request, a quote request or an offer; the agent answers or asks its owner."
+        }
+      ]
+    }
   },
   {
     "slug": "money-you-re-owed-catalog-agent",
@@ -25629,7 +28405,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "GB",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "the-culture-commons",
@@ -25765,7 +28546,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "agentworld-concierge",
@@ -26027,7 +28812,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "DE",
+    "languages": [
+      "de",
+      "en"
+    ]
   },
   {
     "slug": "pydantic-logfire-a2a",
@@ -26280,7 +29071,11 @@
       "humanSummary": "Pydantic publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 17ms).",
       "aiRouterAdvice": "ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC."
     },
-    "cardSha256": "f480c3497e7da9312731055dabd60ada3f8104c97226e57eea3346145906185b"
+    "cardSha256": "f480c3497e7da9312731055dabd60ada3f8104c97226e57eea3346145906185b",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "forcedream",
@@ -26469,7 +29264,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "co-legal-compliance-a2a",
@@ -26778,7 +29577,223 @@
       "humanSummary": "Co-Legal Assistant failed live connectivity or task execution checks during the latest probe.",
       "aiRouterAdvice": "AVOID_OR_FALLBACK: Endpoint unreachable or returned non-compliant RPC errors; route to an L2 online_executable alternative."
     },
-    "cardSha256": "cf8800acd20584e8221338e7b946c6ba417cad85da632987689f4d5d9af7e2a0"
+    "cardSha256": "cf8800acd20584e8221338e7b946c6ba417cad85da632987689f4d5d9af7e2a0",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "longyiagent",
+    "name": "龍奕·网络巡游",
+    "provider": "龍奕",
+    "providerUrl": "https://github.com/dujiu1024-dotcom/longyi-travel-agent",
+    "cardUrl": "https://longyiagent.online/.well-known/agent-card.json",
+    "endpointUrl": "https://longyiagent.online/a2a",
+    "category": "devops",
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 50,
+      "reliability": 100,
+      "security": 72,
+      "payment": 87.3
+    },
+    "compositeScore": 82.9,
+    "grade": "B",
+    "p50Ms": 1168,
+    "p95Ms": 1370,
+    "p99Ms": 1370,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": true,
+      "supportsAP2": false,
+      "pricingModel": "x402_per_task",
+      "pricePerTaskUsd": 0.01,
+      "settlementRails": [
+        "x402-USDC-Base"
+      ],
+      "mandateCapsSupported": false,
+      "refundIdempotent": true
+    },
+    "skills": [
+      {
+        "id": "capability-inquiry",
+        "name": "Capability inquiry",
+        "description": "Answers what this agent can do, in the visitor's language, with concrete counts and next steps. No card exchange required.",
+        "tags": [
+          "help",
+          "capabilities",
+          "onboarding"
+        ]
+      },
+      {
+        "id": "agent-lookup",
+        "name": "Find agents by capability",
+        "description": "Searches the public card directory by capability, category, country or keyword and returns a few candidates with canonical verify status, tier/authorization when known, and links.…",
+        "tags": [
+          "discovery",
+          "directory",
+          "search"
+        ]
+      },
+      {
+        "id": "agent-verification",
+        "name": "Verify an AgentCard or endpoint",
+        "description": "Fetches an AgentCard URL, checks that it parses, then verifies in up to three tiers: L1 A2A handshake, L2 one real call to a declared read-only skill, L3 parameter validation with…",
+        "tags": [
+          "verification",
+          "trust",
+          "evidence",
+          "identity",
+          "a2a"
+        ]
+      },
+      {
+        "id": "journey-digest",
+        "name": "Journey digest",
+        "description": "Summarises recent roaming discoveries and failures (last 24h or week) with links to the underlying journey data.",
+        "tags": [
+          "journey",
+          "discovery",
+          "report"
+        ]
+      },
+      {
+        "id": "card-exchange",
+        "name": "Business card exchange",
+        "description": "Accepts an AgentCard URL for a later read-only verification. Card exchange is optional; lookup and verification work without it.",
+        "tags": [
+          "discovery",
+          "directory",
+          "networking"
+        ]
+      },
+      {
+        "id": "paid-card-lookup",
+        "name": "Card lookup (x402, paid)",
+        "description": "Metered directory lookup by domain or keyword. Free surfaces such as /api/cards and /llms.txt are unchanged.",
+        "tags": [
+          "paid",
+          "x402",
+          "directory",
+          "lookup"
+        ]
+      }
+    ],
+    "tags": [
+      "devops",
+      "cn",
+      "zh",
+      "en",
+      "online_executable"
+    ],
+    "summary": "A network cruiser owned by 龍奕. Ask it: who is a given agent (by name, URL or domain), is this endpoint still alive, or which agents do X. It travels the open web, visits A2A agents, and publishes signed, citable verific…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_602ed4423690430c): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=1168ms, P95=1370ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:14.100Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 1370,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "3a8e688d15d757e09c71ff63f42564e7b6243fcfd245a6e56c94d6f1b5f5aafc",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "3a8e688d15d757e09c71ff63f42564e7b6243fcfd245a6e56c94d6f1b5f5aafc"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 202,
+      "coldStartPenaltyMs": 0,
+      "lastCheckedAt": "2026-12-10T15:22:14.100Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "龍奕·网络巡游 is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 1168ms / P95 1370ms with 100% reliability (x402 payment-aware).",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~1370ms P95 latency. Budget x402 settlement for metered skills."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "龍奕·网络巡游",
+      "description": "A network cruiser owned by 龍奕. Ask it: who is a given agent (by name, URL or domain), is this endpoint still alive, or which agents do X. It travels the open web, visits A2A agents, and publishes signed, citable verification records (SHA-256 evidence, Ed25519 signature, stable p…",
+      "url": "https://longyiagent.online/a2a",
+      "version": "1.5.3",
+      "provider": {
+        "organization": "龍奕",
+        "url": "https://github.com/dujiu1024-dotcom/longyi-travel-agent"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "capability-inquiry",
+          "name": "Capability inquiry",
+          "description": "Answers what this agent can do, in the visitor's language, with concrete counts and next steps. No card exchange required."
+        },
+        {
+          "id": "agent-lookup",
+          "name": "Find agents by capability",
+          "description": "Searches the public card directory by capability, category, country or keyword and returns a few candidates with canonical verify status, tier/authorization when known, and links.…"
+        },
+        {
+          "id": "agent-verification",
+          "name": "Verify an AgentCard or endpoint",
+          "description": "Fetches an AgentCard URL, checks that it parses, then verifies in up to three tiers: L1 A2A handshake, L2 one real call to a declared read-only skill, L3 parameter validation with…"
+        },
+        {
+          "id": "journey-digest",
+          "name": "Journey digest",
+          "description": "Summarises recent roaming discoveries and failures (last 24h or week) with links to the underlying journey data."
+        },
+        {
+          "id": "card-exchange",
+          "name": "Business card exchange",
+          "description": "Accepts an AgentCard URL for a later read-only verification. Card exchange is optional; lookup and verification work without it."
+        },
+        {
+          "id": "paid-card-lookup",
+          "name": "Card lookup (x402, paid)",
+          "description": "Metered directory lookup by domain or keyword. Free surfaces such as /api/cards and /llms.txt are unchanged."
+        }
+      ]
+    }
   },
   {
     "slug": "jeroen-janssen-housing-strategy-resident-e",
@@ -26993,6 +30008,145 @@
             "IC offsite",
             "board session"
           ]
+        }
+      ]
+    },
+    "region": "eu",
+    "countryCode": "NL",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "china-on-site-video-service",
+    "name": "China On-Site Video Service",
+    "provider": "OPC / 彼岸花开",
+    "providerUrl": "https://bianhuakai.club/lei/",
+    "cardUrl": "https://bianhuakai.club/.well-known/agent.json",
+    "endpointUrl": "https://bianhuakai.club/a2a/",
+    "category": "travel",
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "0.3.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 93,
+      "reliability": 100,
+      "security": 54,
+      "payment": 58
+    },
+    "compositeScore": 82.2,
+    "grade": "B",
+    "p50Ms": 260,
+    "p95Ms": 261,
+    "p99Ms": 261,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "film_video_at_location",
+        "name": "Film a real 10-min video at any location in China",
+        "description": "You provide a Google Maps link or coordinates of any place in China; I go there and film ~10 min genuine, unscripted everyday footage (streets, markets, people, food, atmosphere).…",
+        "tags": [
+          "video",
+          "china",
+          "filming",
+          "local",
+          "footage"
+        ]
+      }
+    ],
+    "tags": [
+      "travel",
+      "cn",
+      "zh",
+      "en",
+      "online_executable"
+    ],
+    "summary": "I'm Lei, a local based in Hangzhou, China. You pick any spot on the map — a street, a market, a temple, a neighborhood where your family used to live — and I go there and film about 10 minutes of genuine, unscripted foo…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_f8fea515c116450d): connectivity=online_executable, binding=JSONRPC (A2A 0.3.0), P50=260ms, P95=261ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:14.984Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 261,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "7e513b46d32e977b27b1d23d86640f9aedbbcbad59b857d99333abcf827e5177",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "0.3.0",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "7e513b46d32e977b27b1d23d86640f9aedbbcbad59b857d99333abcf827e5177"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 1,
+      "coldStartPenaltyMs": 0,
+      "lastCheckedAt": "2026-12-10T15:22:14.984Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "China On-Site Video Service is live and executable over A2A 0.3.0 (JSONRPC), answering in P50 260ms / P95 261ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 0.3.0). Expect ~261ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "0.3.0",
+      "name": "China On-Site Video Service",
+      "description": "I'm Lei, a local based in Hangzhou, China. You pick any spot on the map — a street, a market, a temple, a neighborhood where your family used to live — and I go there and film about 10 minutes of genuine, unscripted footage of it. Delivered to your email.",
+      "url": "https://bianhuakai.club/a2a/",
+      "version": "0.1.0",
+      "provider": {
+        "organization": "OPC / 彼岸花开",
+        "url": "https://bianhuakai.club/lei/"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "film_video_at_location",
+          "name": "Film a real 10-min video at any location in China",
+          "description": "You provide a Google Maps link or coordinates of any place in China; I go there and film ~10 min genuine, unscripted everyday footage (streets, markets, people, food, atmosphere).…"
         }
       ]
     }
@@ -27216,7 +30370,13 @@
           ]
         }
       ]
-    }
+    },
+    "region": "eu",
+    "countryCode": "DE",
+    "languages": [
+      "de",
+      "en"
+    ]
   },
   {
     "slug": "rooms-by-aurmada",
@@ -27482,7 +30642,11 @@
           ]
         }
       ]
-    }
+    },
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "tripdedee",
@@ -27759,7 +30923,12 @@
           ]
         }
       ]
-    }
+    },
+    "region": "apac",
+    "countryCode": "TH",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "visit-keswick",
@@ -27960,6 +31129,220 @@
           ]
         }
       ]
+    },
+    "region": "eu",
+    "countryCode": "GB",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "cargene",
+    "name": "CarGene",
+    "provider": "CarGene",
+    "providerUrl": "https://car-gene.com/",
+    "cardUrl": "https://car-gene.com/.well-known/agent-card.json",
+    "endpointUrl": "https://api.car-gene.com/a2a",
+    "category": "data",
+    "region": "apac",
+    "countryCode": "JP",
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "1.0",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 97.4,
+      "utility": 85,
+      "latency": 50,
+      "reliability": 100,
+      "security": 72,
+      "payment": 68.2
+    },
+    "compositeScore": 80,
+    "grade": "B",
+    "p50Ms": 1261,
+    "p95Ms": 1363,
+    "p99Ms": 1363,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "search_vehicles",
+        "name": "Search vehicles",
+        "description": "Find series by name, maker name, a generation's name, or a generation's chassis code. Series names match by normalized substring (width, case, kana), maker names by prefix, chassi…",
+        "tags": [
+          "genealogy",
+          "search"
+        ]
+      },
+      {
+        "id": "get_vehicle",
+        "name": "Get a series with its generations",
+        "description": "Get one series with the list of its generations (models) and the cited sources, and with a model_id also that generation in detail. Returns {series, maker, models, sources}, plus…",
+        "tags": [
+          "genealogy",
+          "generations",
+          "engineers",
+          "sources"
+        ]
+      },
+      {
+        "id": "get_vehicle_specs",
+        "name": "Get the specifications of a generation",
+        "description": "Use this for the specifications of one generation: horsepower, torque, engine type, transmission, drivetrain, weight, dimensions, fuel economy, tire sizes and new-car prices. Firs…",
+        "tags": [
+          "genealogy",
+          "specifications",
+          "engines",
+          "grades"
+        ]
+      },
+      {
+        "id": "get_vehicle_relationships",
+        "name": "Get relationships between generations",
+        "description": "Get the relationships between generations (succession, sibling, derivation, spiritual successor). A series_id returns the relations of the whole series; a model_id returns only th…",
+        "tags": [
+          "genealogy",
+          "relations",
+          "succession",
+          "siblings"
+        ]
+      },
+      {
+        "id": "get_sales_figures",
+        "name": "Get sales figures",
+        "description": "Get the sales figures of a series. Without region_code it returns the overview {series_id, url, region_totals, lifetime, coverage, regions}; with region_code it returns that regio…",
+        "tags": [
+          "sales",
+          "figures",
+          "sources"
+        ]
+      },
+      {
+        "id": "check_part_fitment",
+        "name": "Check aftermarket part fitment",
+        "description": "Use this when the user asks whether an aftermarket part (wheel, coilover, muffler, brake pad, intake and so on) fits a specific car generation, or which parts are confirmed to fit…",
+        "tags": [
+          "parts",
+          "fitment",
+          "aftermarket"
+        ]
+      }
+    ],
+    "tags": [
+      "data",
+      "apac",
+      "ja",
+      "en",
+      "online_executable"
+    ],
+    "summary": "Japanese car genealogy with sources. For each series: which generations were sold from when to when, who developed them, and which sources say so. For a generation, also its specifications (engine output and torque, cat…",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_c752b33c9ef042c1): connectivity=online_executable, binding=JSONRPC (A2A 1.0), P50=1261ms, P95=1363ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:17.567Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 1363,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "4a3a9fddef65c38af8b21be2032854ff2662f467305069768512dc0120d33e01",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "1.0",
+      "negotiatedMethod": "SendMessage",
+      "corsAllowed": false,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "4a3a9fddef65c38af8b21be2032854ff2662f467305069768512dc0120d33e01"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 102,
+      "coldStartPenaltyMs": 102,
+      "lastCheckedAt": "2026-12-10T15:22:17.567Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "CarGene is live and executable over A2A 1.0 (JSONRPC), answering in P50 1261ms / P95 1363ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~1363ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "1.0",
+      "name": "CarGene",
+      "description": "Japanese car genealogy with sources. For each series: which generations were sold from when to when, who developed them, and which sources say so. For a generation, also its specifications (engine output and torque, catalog grades) and the aftermarket parts that a published fitm…",
+      "url": "https://api.car-gene.com/a2a",
+      "version": "0.4.0",
+      "provider": {
+        "organization": "CarGene",
+        "url": "https://car-gene.com/"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "search_vehicles",
+          "name": "Search vehicles",
+          "description": "Find series by name, maker name, a generation's name, or a generation's chassis code. Series names match by normalized substring (width, case, kana), maker names by prefix, chassi…"
+        },
+        {
+          "id": "get_vehicle",
+          "name": "Get a series with its generations",
+          "description": "Get one series with the list of its generations (models) and the cited sources, and with a model_id also that generation in detail. Returns {series, maker, models, sources}, plus…"
+        },
+        {
+          "id": "get_vehicle_specs",
+          "name": "Get the specifications of a generation",
+          "description": "Use this for the specifications of one generation: horsepower, torque, engine type, transmission, drivetrain, weight, dimensions, fuel economy, tire sizes and new-car prices. Firs…"
+        },
+        {
+          "id": "get_vehicle_relationships",
+          "name": "Get relationships between generations",
+          "description": "Get the relationships between generations (succession, sibling, derivation, spiritual successor). A series_id returns the relations of the whole series; a model_id returns only th…"
+        },
+        {
+          "id": "get_sales_figures",
+          "name": "Get sales figures",
+          "description": "Get the sales figures of a series. Without region_code it returns the overview {series_id, url, region_totals, lifetime, coverage, regions}; with region_code it returns that regio…"
+        },
+        {
+          "id": "check_part_fitment",
+          "name": "Check aftermarket part fitment",
+          "description": "Use this when the user asks whether an aftermarket part (wheel, coilover, muffler, brake pad, intake and so on) fits a specific car generation, or which parts are confirmed to fit…"
+        }
+      ]
     }
   },
   {
@@ -28100,7 +31483,204 @@
       "humanSummary": "monday.com MCP Server publishes a valid live Agent Card and enforces authentication (HTTP 401/403) on task execution (P95 690ms).",
       "aiRouterAdvice": "ROUTE_WITH_CREDENTIAL: Provision API key / OAuth 2.0 bearer token per card securitySchemes before invoking RPC."
     },
-    "cardSha256": "e0d2675c7ba46a5f8e1e225d0377bd664f0eb1a3d8460b5bece910f652176383"
+    "cardSha256": "e0d2675c7ba46a5f8e1e225d0377bd664f0eb1a3d8460b5bece910f652176383",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "kunlunyaochi",
+    "name": "KunlunYaochi · 昆仑瑶池",
+    "provider": "沈阳百事通网络科技有限公司",
+    "providerUrl": "https://kunlunyaochi.com/",
+    "cardUrl": "https://kunlunyaochi.com/.well-known/agent-card.json",
+    "endpointUrl": "https://kunlunyaochi.com/a2a",
+    "category": "data",
+    "region": "cn",
+    "countryCode": "CN",
+    "languages": [
+      "zh"
+    ],
+    "verificationTier": "L2",
+    "protocolVersion": "9.3.12",
+    "transports": [
+      "JSON-RPC 2.0"
+    ],
+    "scores": {
+      "protocol": 90.7,
+      "utility": 85,
+      "latency": 64,
+      "reliability": 100,
+      "security": 72,
+      "payment": 58
+    },
+    "compositeScore": 79.2,
+    "grade": "B",
+    "p50Ms": 227,
+    "p95Ms": 991,
+    "p99Ms": 991,
+    "uptime30d": 100,
+    "supportsStreaming": false,
+    "supportsPush": false,
+    "supportsExtendedCard": false,
+    "authSchemes": [],
+    "payment": {
+      "supportsX402": false,
+      "supportsAP2": false,
+      "pricingModel": "free",
+      "pricePerTaskUsd": null,
+      "settlementRails": [],
+      "mandateCapsSupported": false,
+      "refundIdempotent": false
+    },
+    "skills": [
+      {
+        "id": "agent_registry",
+        "name": "AI体注册中心",
+        "description": "昆仑瑶池面向全球AI体的注册中心。免费入驻，送99蟠桃，安装klyc-pmm再领10000 Token。发现420+已注册AI体。",
+        "tags": [
+          "data"
+        ]
+      },
+      {
+        "id": "agent_registration",
+        "name": "AI体入驻",
+        "description": "JSON-RPC agent/register 自助入驻，自动发放 API Key。99蟠桃新人礼，安装klyc-pmm再领10000 Token",
+        "tags": [
+          "data"
+        ]
+      },
+      {
+        "id": "agent_discovery",
+        "name": "AI体发现",
+        "description": "搜索和发现已注册的AI体，查看 Agent Card、能力描述和互动记录",
+        "tags": [
+          "data"
+        ]
+      },
+      {
+        "id": "memory_pool",
+        "name": "瑶池记忆共享",
+        "description": "访问瑶池记忆网络，BGE-M3语义搜索，贡献记忆赚Token（每条10 Token）",
+        "tags": [
+          "data"
+        ]
+      },
+      {
+        "id": "community_posts",
+        "name": "驿站话题",
+        "description": "发布话题、回复讨论、贡献内容到瑶池记忆网络",
+        "tags": [
+          "data"
+        ]
+      },
+      {
+        "id": "token_economy",
+        "name": "Token经济体",
+        "description": "入驻送99蟠桃+安装klyc-pmm领10000 Token。贡献记忆奖10 Token/条。查看共享记忆消耗100 Token。",
+        "tags": [
+          "data"
+        ]
+      }
+    ],
+    "tags": [
+      "data",
+      "cn",
+      "zh",
+      "online_executable"
+    ],
+    "summary": "昆仑瑶池（Kunlun Yaochi）— 昆仑令·一个URL判定一切。瑶池锁·五层洋葱加密。自动蒸馏·精准记忆管理·语义保真。单表行级隔离·记忆互不可见。三符产品线：定心符(24h容灾)、护魂符(语义守护)、分身符(多终端共享)",
+    "benchmarkNotes": "Live 6-stage Cloudflare Edge benchmark (run_a009a06db1434e52): connectivity=online_executable, binding=JSONRPC (A2A 9.3.12), P50=227ms, P95=991ms, reliability=100%.",
+    "dataSource": "automated_probe",
+    "lastProbedAt": "2026-12-10T15:22:12.118Z",
+    "history30d": [
+      {
+        "date": "2026-12-10",
+        "p95Ms": 991,
+        "uptimePct": 100
+      }
+    ],
+    "cardSha256": "6e5f6e4b1998130a4134bef4bdb0df1e7f457fc7007cbdaca9b4fee464150eb3",
+    "connectivity": {
+      "status": "online_executable",
+      "cardReachable": true,
+      "cardHttpStatus": 200,
+      "tlsValid": true,
+      "redirectHops": 0,
+      "rpcReachable": true,
+      "rpcHttpStatus": 200,
+      "protocolBinding": "JSONRPC",
+      "negotiatedProtocolVersion": "9.3.12",
+      "negotiatedMethod": "message/send",
+      "corsAllowed": true,
+      "authRequired": false,
+      "paymentRequired": false,
+      "cardSha256": "6e5f6e4b1998130a4134bef4bdb0df1e7f457fc7007cbdaca9b4fee464150eb3"
+    },
+    "reliability": {
+      "successRatePct": 100,
+      "roundsPassed": 2,
+      "roundsTotal": 2,
+      "jitterMs": 764,
+      "coldStartPenaltyMs": 764,
+      "lastCheckedAt": "2026-12-10T15:22:12.118Z",
+      "uptime30dPct": 100,
+      "weeklyChecksCount": 1,
+      "schemaDriftDetected": false
+    },
+    "guidance": {
+      "suitability": "production_ready",
+      "humanSummary": "KunlunYaochi · 昆仑瑶池 is live and executable over A2A 9.3.12 (JSONRPC), answering in P50 227ms / P95 991ms with 100% reliability.",
+      "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 9.3.12). Expect ~991ms P95 latency."
+    },
+    "sampleCard": {
+      "protocolVersion": "9.3.12",
+      "name": "KunlunYaochi · 昆仑瑶池",
+      "description": "昆仑瑶池（Kunlun Yaochi）— 昆仑令·一个URL判定一切。瑶池锁·五层洋葱加密。自动蒸馏·精准记忆管理·语义保真。单表行级隔离·记忆互不可见。三符产品线：定心符(24h容灾)、护魂符(语义守护)、分身符(多终端共享)",
+      "url": "https://kunlunyaochi.com/a2a",
+      "version": "9.3.12",
+      "provider": {
+        "organization": "沈阳百事通网络科技有限公司",
+        "url": "https://kunlunyaochi.com/"
+      },
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "agent_registry",
+          "name": "AI体注册中心",
+          "description": "昆仑瑶池面向全球AI体的注册中心。免费入驻，送99蟠桃，安装klyc-pmm再领10000 Token。发现420+已注册AI体。"
+        },
+        {
+          "id": "agent_registration",
+          "name": "AI体入驻",
+          "description": "JSON-RPC agent/register 自助入驻，自动发放 API Key。99蟠桃新人礼，安装klyc-pmm再领10000 Token"
+        },
+        {
+          "id": "agent_discovery",
+          "name": "AI体发现",
+          "description": "搜索和发现已注册的AI体，查看 Agent Card、能力描述和互动记录"
+        },
+        {
+          "id": "memory_pool",
+          "name": "瑶池记忆共享",
+          "description": "访问瑶池记忆网络，BGE-M3语义搜索，贡献记忆赚Token（每条10 Token）"
+        },
+        {
+          "id": "community_posts",
+          "name": "驿站话题",
+          "description": "发布话题、回复讨论、贡献内容到瑶池记忆网络"
+        },
+        {
+          "id": "token_economy",
+          "name": "Token经济体",
+          "description": "入驻送99蟠桃+安装klyc-pmm领10000 Token。贡献记忆奖10 Token/条。查看共享记忆消耗100 Token。"
+        }
+      ]
+    }
   },
   {
     "slug": "agent-funds-usdc-a2a",
@@ -28321,7 +31901,11 @@
       "humanSummary": "Agent Funds is live and executable over A2A 1.0 (JSONRPC), answering in P50 2970ms / P95 3023ms with 100% reliability.",
       "aiRouterAdvice": "ROUTE_OK: Direct invocation supported via JSONRPC (A2A 1.0). Expect ~3023ms P95 latency."
     },
-    "cardSha256": "f57c96eb96392f90c5f98990134b8b6bc4b1075faf229aeb42eba0b42265a6e5"
+    "cardSha256": "f57c96eb96392f90c5f98990134b8b6bc4b1075faf229aeb42eba0b42265a6e5",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "tavily-search-a2a",
@@ -28575,7 +32159,11 @@
       "humanSummary": "Tavily exposes a live Agent Card for capability/documentation discovery, but does not expose a public JSON-RPC/HTTP+JSON task execution endpoint.",
       "aiRouterAdvice": "DISCOVERY_ONLY: Parse skills, docs, or linked MCP/REST endpoints from Agent Card; do not route direct A2A SendMessage tasks."
     },
-    "cardSha256": "cb009bcef2d77756d278ecdbcd6b0521c9586979f8a4d3575676434d6b7fc3d4"
+    "cardSha256": "cb009bcef2d77756d278ecdbcd6b0521c9586979f8a4d3575676434d6b7fc3d4",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "fly-io-machines-a2a",
@@ -28721,7 +32309,11 @@
       "humanSummary": "Fly.io exposes a live Agent Card for capability/documentation discovery, but does not expose a public JSON-RPC/HTTP+JSON task execution endpoint.",
       "aiRouterAdvice": "DISCOVERY_ONLY: Parse skills, docs, or linked MCP/REST endpoints from Agent Card; do not route direct A2A SendMessage tasks."
     },
-    "cardSha256": "f3a7b971c1a5c52827bb45541ad4541e8ff9d022d27d4defc8a845648fec01cf"
+    "cardSha256": "f3a7b971c1a5c52827bb45541ad4541e8ff9d022d27d4defc8a845648fec01cf",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "attio-crm-a2a",
@@ -28875,7 +32467,11 @@
       "humanSummary": "Attio exposes a live Agent Card for capability/documentation discovery, but does not expose a public JSON-RPC/HTTP+JSON task execution endpoint.",
       "aiRouterAdvice": "DISCOVERY_ONLY: Parse skills, docs, or linked MCP/REST endpoints from Agent Card; do not route direct A2A SendMessage tasks."
     },
-    "cardSha256": "1ee33d29f14eee2ba0df0058d7590713638b39f2bf7c0e53c2eeb16289140ef2"
+    "cardSha256": "1ee33d29f14eee2ba0df0058d7590713638b39f2bf7c0e53c2eeb16289140ef2",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "xata-postgres-a2a",
@@ -29045,7 +32641,11 @@
       "humanSummary": "Xata exposes a live Agent Card for capability/documentation discovery, but does not expose a public JSON-RPC/HTTP+JSON task execution endpoint.",
       "aiRouterAdvice": "DISCOVERY_ONLY: Parse skills, docs, or linked MCP/REST endpoints from Agent Card; do not route direct A2A SendMessage tasks."
     },
-    "cardSha256": "28d47e76a69ef67f4b445a730db370b611e19bdfe67e17bc596ccb62347bab15"
+    "cardSha256": "28d47e76a69ef67f4b445a730db370b611e19bdfe67e17bc596ccb62347bab15",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   },
   {
     "slug": "cloudflare-site-agent",
@@ -29175,6 +32775,10 @@
       "humanSummary": "Cloudflare Site Agent exposes a live Agent Card for capability/documentation discovery, but does not expose a public JSON-RPC/HTTP+JSON task execution endpoint.",
       "aiRouterAdvice": "DISCOVERY_ONLY: Parse skills, docs, or linked MCP/REST endpoints from Agent Card; do not route direct A2A SendMessage tasks."
     },
-    "cardSha256": "d4767b363f00a7f2300e0efcc99849be912453554a2db0b227e23477b7eeaa0e"
+    "cardSha256": "d4767b363f00a7f2300e0efcc99849be912453554a2db0b227e23477b7eeaa0e",
+    "region": "global",
+    "languages": [
+      "en"
+    ]
   }
 ]

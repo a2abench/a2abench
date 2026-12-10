@@ -13,6 +13,7 @@ import {
 import EmailOtpAuthModal, { type VerifiedAuthUser } from "./EmailOtpAuthModal";
 import ClaimVerifyModal, { type OwnershipSnapshot } from "./ClaimVerifyModal";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
+import { formatQuietGeoAnnotation } from "../i18n/regions";
 import { RUBRIC_WEIGHTS } from "../../packages/core/src/scoring";
 import { SITE_URL } from "../../packages/core/src/attribution";
 import type {
@@ -1450,6 +1451,7 @@ export default function AgentReportView({
         : null;
 
   const cleanVersion = auditMatrix.negotiatedProtocolVersion.replace(/^v/i, "");
+  const geoNote = formatQuietGeoAnnotation(liveAgent, locale);
 
   return (
     <div className="space-y-10">
@@ -1496,6 +1498,12 @@ export default function AgentReportView({
                 <span>{liveAgent.provider}</span>
                 <ExternalLink className="w-3 h-3 text-[var(--text-tertiary)]" />
               </a>
+              {geoNote && (
+                <>
+                  <span className="text-[var(--text-tertiary)]">·</span>
+                  <span>{geoNote}</span>
+                </>
+              )}
               {liveAgent.selfHosted && (
                 <>
                   <span className="text-[var(--text-tertiary)]">·</span>

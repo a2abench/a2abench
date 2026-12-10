@@ -50,6 +50,8 @@ function filterAndSortLeaderboard(
   appliedFilters: Record<string, string | boolean | undefined>;
 } {
   const category = query.category?.trim().toLowerCase();
+  const region = query.region?.trim().toLowerCase();
+  const lang = (query.lang || query.language)?.trim().toLowerCase();
   const tier = query.tier?.trim().toUpperCase();
   const x402Only = parseBoolParam(query.x402);
   const ap2Only = parseBoolParam(query.ap2);
@@ -62,6 +64,15 @@ function filterAndSortLeaderboard(
 
   const filtered = agents.filter((agent) => {
     if (category && category !== "all" && agent.category !== category) return false;
+    if (region && region !== "all" && (agent.region ?? "global").toLowerCase() !== region) {
+      return false;
+    }
+    if (lang && lang !== "all") {
+      const langs = (agent.languages && agent.languages.length > 0 ? agent.languages : ["en"]).map(
+        (l) => l.toLowerCase()
+      );
+      if (!langs.includes(lang)) return false;
+    }
     if (tier && tier !== "ALL" && agent.verificationTier !== tier) return false;
     if (x402Only && !agent.payment.supportsX402) return false;
     if (ap2Only && !agent.payment.supportsAP2) return false;
@@ -72,6 +83,9 @@ function filterAndSortLeaderboard(
         agent.name,
         agent.provider,
         agent.category,
+        agent.region ?? "global",
+        agent.countryCode ?? "",
+        ...(agent.languages ?? ["en"]),
         agent.summary,
         ...agent.tags,
         ...agent.skills.map((s) => `${s.id} ${s.name} ${s.description}`),
@@ -88,6 +102,8 @@ function filterAndSortLeaderboard(
     filtered: sorted,
     appliedFilters: {
       category: category || undefined,
+      region: region || undefined,
+      lang: lang || undefined,
       tier: tier || undefined,
       x402: x402Only || undefined,
       ap2: ap2Only || undefined,
@@ -106,6 +122,9 @@ function toCompactAgent(agent: A2AAgentRecord, rank: number) {
     name: agent.name,
     provider: agent.provider,
     category: agent.category,
+    region: agent.region ?? "global",
+    countryCode: agent.countryCode ?? null,
+    languages: agent.languages ?? ["en"],
     tier: agent.verificationTier,
     grade: agent.grade,
     score: agent.compositeScore,
@@ -132,6 +151,8 @@ v1Routes.get("/api/v1/leaderboard.json", async (c) => {
 
   const { filtered, appliedFilters } = filterAndSortLeaderboard(allAgents, {
     category: c.req.query("category"),
+    region: c.req.query("region"),
+    lang: c.req.query("lang") || c.req.query("language"),
     tier: c.req.query("tier"),
     x402: c.req.query("x402"),
     ap2: c.req.query("ap2"),
@@ -165,6 +186,8 @@ v1Routes.get("/api/v1/leaderboard.tsv", async (c) => {
   const allAgents = await loadAgents(c.env);
   const { filtered } = filterAndSortLeaderboard(allAgents, {
     category: c.req.query("category"),
+    region: c.req.query("region"),
+    lang: c.req.query("lang") || c.req.query("language"),
     tier: c.req.query("tier"),
     x402: c.req.query("x402"),
     ap2: c.req.query("ap2"),
@@ -360,6 +383,9 @@ function formatRecommendResponse(
       name: r.agent.name,
       provider: r.agent.provider,
       category: r.agent.category,
+      region: r.agent.region ?? "global",
+      countryCode: r.agent.countryCode ?? null,
+      languages: r.agent.languages ?? ["en"],
       verificationTier: r.agent.verificationTier,
       grade: r.agent.grade,
       compositeScore: r.agent.compositeScore,
@@ -382,6 +408,8 @@ v1Routes.get("/api/v1/recommend", async (c) => {
 
   const criteria = {
     category: c.req.query("category") || undefined,
+    region: c.req.query("region") || undefined,
+    language: c.req.query("lang") || c.req.query("language") || undefined,
     skill: c.req.query("skill") || undefined,
     minScore: parseNumberOrUndefined(c.req.query("minScore")),
     maxP95Ms: parseNumberOrUndefined(c.req.query("maxP95Ms")),
@@ -424,6 +452,13 @@ v1Routes.post("/api/v1/recommend", async (c) => {
   const agents = await loadAgents(c.env);
   const criteria = {
     category: typeof body.category === "string" ? body.category : undefined,
+    region: typeof body.region === "string" ? body.region : undefined,
+    language:
+      typeof body.language === "string"
+        ? body.language
+        : typeof body.lang === "string"
+          ? body.lang
+          : undefined,
     skill: typeof body.skill === "string" ? body.skill : undefined,
     minScore: parseNumberOrUndefined(body.minScore),
     maxP95Ms: parseNumberOrUndefined(body.maxP95Ms),
@@ -680,8 +715,17 @@ v1Routes.post("/api/v1/submissions", async (c) => {
     typeof body.pricingModel === "string" && body.pricingModel.trim()
       ? body.pricingModel.trim().slice(0, 40)
       : "free";
+  const rawRegion = typeof body.region === "string" ? body.region.trim().toLowerCase().slice(0, 16) : "";
+  const rawCountry = typeof body.countryCode === "string" ? body.countryCode.trim().toUpperCase().slice(0, 4) : "";
+  const rawLanguages = Array.isArray(body.languages)
+    ? body.languages.filter((l): l is string => typeof l === "string" && l.trim().length > 0).map((l) => l.trim().toLowerCase()).slice(0, 8)
+    : [];
+  const regionTagSuffix =
+    rawRegion || rawLanguages.length > 0
+      ? ` [region=${rawRegion || "global"}${rawCountry ? `/${rawCountry}` : ""} lang=${rawLanguages.join(",") || "en"}]`
+      : "";
   const authSummary =
-    typeof body.authSummary === "string" ? body.authSummary.trim().slice(0, 240) : "";
+    ((typeof body.authSummary === "string" ? body.authSummary.trim().slice(0, 180) : "") + regionTagSuffix).trim();
   const submitterEmail =
     typeof body.submitterEmail === "string" && body.submitterEmail.trim()
       ? body.submitterEmail.trim().slice(0, 160)

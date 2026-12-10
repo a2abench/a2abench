@@ -561,3 +561,122 @@ describe("Email OTP Auth, Cloudflare Turnstile & Anti-Abuse Community Voting", (
     expect(r4).toMatchObject({ voted: true, flagged: true, verifiedVotes: 3 });
   });
 });
+
+describe("Service Region & Supported Language Filtering (Global 145-App Catalog)", () => {
+  it("tags all 145 third-party agents with valid regions and languages across CN/JP/KR/AR/EU/NA/LATAM", () => {
+    expect(ALL_AGENTS.length).toBe(145);
+    expect(ALL_AGENTS.some((a) => isSelfHostedAgent(a))).toBe(false);
+
+    const regions = new Set<string>();
+    const langs = new Set<string>();
+    for (const a of ALL_AGENTS) {
+      expect(typeof a.region).toBe("string");
+      expect(Array.isArray(a.languages) && a.languages.length > 0).toBe(true);
+      regions.add(a.region!);
+      for (const l of a.languages!) langs.add(l);
+    }
+
+    for (const expectedRegion of ["global", "cn", "na", "eu", "apac", "mena", "latam"]) {
+      expect(regions.has(expectedRegion)).toBe(true);
+    }
+    for (const expectedLang of ["en", "zh", "ja", "ko", "ar", "de", "fr", "pt", "es"]) {
+      expect(langs.has(expectedLang)).toBe(true);
+    }
+  });
+
+  it("filters REST /api/v1/leaderboard.json, /index.md, /api/v1/recommend, and /a2a/rpc by region and language", async () => {
+    const { env, ctx } = createAuthVoteEnv();
+
+    // 1. REST leaderboard by region=cn
+    const cnRes = await worker.fetch(
+      new Request("https://a2abench.com/api/v1/leaderboard.json?region=cn"),
+      env,
+      ctx
+    );
+    expect(cnRes.status).toBe(200);
+    const cnData = (await cnRes.json()) as { count: number; agents: A2AAgentRecord[] };
+    expect(cnData.count).toBe(9);
+    expect(cnData.agents.every((a) => a.region === "cn")).toBe(true);
+    expect(cnData.agents.some((a) => a.slug === "zdai")).toBe(true);
+
+    // 2. REST leaderboard by lang=ja, lang=ko, lang=ar
+    for (const [langCode, minCount] of [
+      ["zh", 10],
+      ["ja", 5],
+      ["ko", 4],
+      ["ar", 5],
+    ] as const) {
+      const res = await worker.fetch(
+        new Request(`https://a2abench.com/api/v1/leaderboard.json?lang=${langCode}`),
+        env,
+        ctx
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as { count: number; agents: A2AAgentRecord[] };
+      expect(data.count).toBeGreaterThanOrEqual(minCount);
+      expect(data.agents.every((a) => (a.languages ?? []).includes(langCode))).toBe(true);
+    }
+
+    // 3. Compact Agent Markdown /index.md?region=cn&lang=zh
+    const mdRes = await worker.fetch(
+      new Request("https://a2abench.com/index.md?region=cn&lang=zh"),
+      env,
+      ctx
+    );
+    expect(mdRes.status).toBe(200);
+    const mdText = await mdRes.text();
+    expect(mdText).toContain("zdai");
+    expect(mdText).not.toContain("khoaphan-a2a-engineering");
+
+    // 4. POST /api/v1/recommend with region=cn + language=zh boosts native CN agents
+    const recRes = await worker.fetch(
+      new Request("https://a2abench.com/api/v1/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ region: "cn", language: "zh", limit: 5 }),
+      }),
+      env,
+      ctx
+    );
+    expect(recRes.status).toBe(200);
+    const recData = (await recRes.json()) as {
+      count: number;
+      recommendations: Array<{ slug: string; region: string; languages: string[] }>;
+    };
+    expect(recData.count).toBe(5);
+    expect(recData.recommendations[0].region).toBe("cn");
+    expect(recData.recommendations.every((r) => r.languages.includes("zh"))).toBe(true);
+
+    // 5. A2A JSON-RPC search_agents with region=mena & language=ar
+    const rpcRes = await worker.fetch(
+      new Request("https://a2abench.com/a2a/rpc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "geo-test-1",
+          method: "message/send",
+          params: {
+            skill: "search_agents",
+            region: "mena",
+            language: "ar",
+            limit: 10,
+          },
+        }),
+      }),
+      env,
+      ctx
+    );
+    expect(rpcRes.status).toBe(200);
+    const rpcJson = (await rpcRes.json()) as {
+      result?: {
+        artifacts?: Array<{
+          parts?: Array<{ data?: { count?: number; agents?: Array<{ region: string; languages: string[] }> } }>;
+        }>;
+      };
+    };
+    const payload = rpcJson.result?.artifacts?.[0]?.parts?.[0]?.data;
+    expect(payload?.count).toBeGreaterThanOrEqual(2);
+    expect(payload?.agents?.every((a) => a.region === "mena" && a.languages.includes("ar"))).toBe(true);
+  });
+});

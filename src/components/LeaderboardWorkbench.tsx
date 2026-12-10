@@ -20,10 +20,21 @@ import { localizePath } from "../i18n/locales";
 import type {
   A2AAgentRecord,
   AgentCategory,
+  AgentLanguageCode,
+  AgentRegion,
   ConnectivityStatus,
   VerificationTier,
   WeeklyAuditSnapshot,
 } from "../../packages/core/src/types";
+import {
+  formatQuietGeoAnnotation,
+  GEO_FIELD_LABELS,
+  getAgentGeoSearchText,
+  getLanguageLabel,
+  getRegionLabel,
+  LANGUAGE_ORDER,
+  REGION_ORDER,
+} from "../i18n/regions";
 import { sortAgents } from "../../packages/core/src/scoring";
 import {
   buildAttributionEnvelope,
@@ -37,6 +48,8 @@ export interface LeaderboardWorkbenchProps {
 }
 
 type DomainFilter = "all" | AgentCategory;
+type RegionFilter = "all" | AgentRegion;
+type LanguageFilter = "all" | AgentLanguageCode;
 type TierFilter = "all" | VerificationTier;
 type PaymentFilter = "all" | "x402" | "ap2" | "free";
 type ConnectivityFilter = "all" | "executable" | "gated" | "discovery" | "issues";
@@ -500,6 +513,9 @@ function matchesSearch(agent: A2AAgentRecord, normalizedQuery: string): boolean 
   if (agent.tags.some((t) => t.toLowerCase().includes(normalizedQuery))) {
     return true;
   }
+  if (getAgentGeoSearchText(agent).includes(normalizedQuery)) {
+    return true;
+  }
   return agent.skills.some(
     (s) =>
       s.id.toLowerCase().includes(normalizedQuery) ||
@@ -539,12 +555,15 @@ export function LeaderboardWorkbench({
   agents,
 }: LeaderboardWorkbenchProps) {
   const extra = EXTRA_LABELS[locale] ?? EXTRA_LABELS.en;
+  const geoLabels = GEO_FIELD_LABELS[locale] ?? GEO_FIELD_LABELS.en;
 
   const [liveAgents, setLiveAgents] = useState<A2AAgentRecord[]>(agents);
   const [weeklyAudit, setWeeklyAudit] = useState<WeeklyAuditSnapshot | null>(
     null
   );
   const [domain, setDomain] = useState<DomainFilter>("all");
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>("all");
+  const [languageFilter, setLanguageFilter] = useState<LanguageFilter>("all");
   const [tier, setTier] = useState<TierFilter>("all");
   const [payment, setPayment] = useState<PaymentFilter>("all");
   const [connectivityFilter, setConnectivityFilter] =
@@ -852,6 +871,9 @@ export function LeaderboardWorkbench({
     const matched = effectiveAgents.filter(
       (a) =>
         (domain === "all" || a.category === domain) &&
+        (regionFilter === "all" || (a.region ?? "global") === regionFilter) &&
+        (languageFilter === "all" ||
+          (a.languages ?? ["en"]).includes(languageFilter)) &&
         (tier === "all" || a.verificationTier === tier) &&
         matchesPayment(a, payment) &&
         matchesConnectivity(a, connectivityFilter) &&
@@ -873,6 +895,8 @@ export function LeaderboardWorkbench({
   }, [
     effectiveAgents,
     domain,
+    regionFilter,
+    languageFilter,
     tier,
     payment,
     connectivityFilter,
@@ -885,6 +909,8 @@ export function LeaderboardWorkbench({
     setVisibleCount(PAGE_SIZE);
   }, [
     domain,
+    regionFilter,
+    languageFilter,
     tier,
     payment,
     connectivityFilter,
@@ -908,6 +934,8 @@ export function LeaderboardWorkbench({
   }, [effectiveAgents]);
 
   const extraFilterCount =
+    (regionFilter !== "all" ? 1 : 0) +
+    (languageFilter !== "all" ? 1 : 0) +
     (connectivityFilter !== "all" ? 1 : 0) +
     (tier !== "all" ? 1 : 0) +
     (payment !== "all" ? 1 : 0);
@@ -926,6 +954,8 @@ export function LeaderboardWorkbench({
 
   const handleResetFilters = (): void => {
     setDomain("all");
+    setRegionFilter("all");
+    setLanguageFilter("all");
     setTier("all");
     setPayment("all");
     setConnectivityFilter("all");
@@ -968,6 +998,9 @@ export function LeaderboardWorkbench({
       "name",
       "provider",
       "category",
+      "region",
+      "country_code",
+      "languages",
       "tier",
       "grade",
       "composite_score",
@@ -994,6 +1027,9 @@ export function LeaderboardWorkbench({
         a.name,
         a.provider,
         a.category,
+        a.region ?? "global",
+        a.countryCode ?? "",
+        (a.languages ?? ["en"]).join("|"),
         a.verificationTier,
         a.grade,
         a.compositeScore,
@@ -1032,6 +1068,8 @@ export function LeaderboardWorkbench({
       totalCount: effectiveAgents.length,
       filters: {
         domain,
+        region: regionFilter,
+        language: languageFilter,
         tier,
         payment,
         connectivity: connectivityFilter,
@@ -1275,6 +1313,78 @@ export function LeaderboardWorkbench({
           className="mt-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4"
         >
           <div className="flex flex-col gap-3">
+            {/* Service Region */}
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+              <span className="shrink-0 text-[12px] font-medium text-[var(--text-tertiary)] sm:w-24">
+                {geoLabels.regionLabel}
+              </span>
+              <div
+                role="group"
+                aria-label={geoLabels.regionLabel}
+                className="flex flex-wrap items-center gap-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={regionFilter === "all"}
+                  onClick={() => setRegionFilter("all")}
+                  className={chipClass(regionFilter === "all")}
+                >
+                  {extra.allShort}
+                </button>
+                {REGION_ORDER.map((reg) => {
+                  const active = regionFilter === reg;
+                  return (
+                    <button
+                      key={reg}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setRegionFilter(active ? "all" : reg)}
+                      className={chipClass(active)}
+                    >
+                      {getRegionLabel(reg, locale)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Supported Language */}
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+              <span className="shrink-0 text-[12px] font-medium text-[var(--text-tertiary)] sm:w-24">
+                {geoLabels.languageLabel}
+              </span>
+              <div
+                role="group"
+                aria-label={geoLabels.languageLabel}
+                className="flex flex-wrap items-center gap-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={languageFilter === "all"}
+                  onClick={() => setLanguageFilter("all")}
+                  className={chipClass(languageFilter === "all")}
+                >
+                  {extra.allShort}
+                </button>
+                {LANGUAGE_ORDER.map((langCode) => {
+                  const active = languageFilter === langCode;
+                  return (
+                    <button
+                      key={langCode}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setLanguageFilter(active ? "all" : langCode)
+                      }
+                      className={chipClass(active)}
+                    >
+                      {getLanguageLabel(langCode, locale)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Connectivity */}
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
               <span className="shrink-0 text-[12px] font-medium text-[var(--text-tertiary)] sm:w-24">
@@ -1591,6 +1701,7 @@ export function LeaderboardWorkbench({
                     );
                     const reliabilityPct = getAgentReliabilityPct(agent);
                     const protocolTag = formatProtocolTag(agent);
+                    const geoNote = formatQuietGeoAnnotation(agent, locale);
 
                     return (
                       <tr
@@ -1657,6 +1768,16 @@ export function LeaderboardWorkbench({
                                 ·
                               </span>
                               <span>{messages.categories[agent.category]}</span>
+                              {geoNote && (
+                                <>
+                                  <span aria-hidden="true" className="mx-1.5">
+                                    ·
+                                  </span>
+                                  <span className="text-[var(--text-secondary)]">
+                                    {geoNote}
+                                  </span>
+                                </>
+                              )}
                               <span aria-hidden="true" className="mx-1.5">
                                 ·
                               </span>
@@ -1784,6 +1905,7 @@ export function LeaderboardWorkbench({
                 );
                 const reliabilityPct = getAgentReliabilityPct(agent);
                 const protocolTag = formatProtocolTag(agent);
+                const geoNote = formatQuietGeoAnnotation(agent, locale);
 
                 return (
                   <article
@@ -1842,6 +1964,16 @@ export function LeaderboardWorkbench({
                         ·
                       </span>
                       <span>{messages.categories[agent.category]}</span>
+                      {geoNote && (
+                        <>
+                          <span aria-hidden="true" className="mx-1.5">
+                            ·
+                          </span>
+                          <span className="text-[var(--text-secondary)]">
+                            {geoNote}
+                          </span>
+                        </>
+                      )}
                       <span aria-hidden="true" className="mx-1.5">
                         ·
                       </span>

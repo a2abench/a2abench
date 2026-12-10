@@ -14,6 +14,26 @@ export type AgentCategory =
   | "travel"
   | "data";
 
+export type AgentRegion =
+  | "global"
+  | "cn"
+  | "na"
+  | "eu"
+  | "apac"
+  | "mena"
+  | "latam";
+
+export type AgentLanguageCode =
+  | "en"
+  | "zh"
+  | "ja"
+  | "ko"
+  | "ar"
+  | "de"
+  | "fr"
+  | "pt"
+  | "es";
+
 export interface RubricScores {
   protocol: number;    // 20%
   utility: number;     // 20%
@@ -151,6 +171,9 @@ export interface A2AAgentRecord {
   cardUrl: string;
   endpointUrl: string;
   category: AgentCategory;
+  region?: AgentRegion;
+  countryCode?: string;
+  languages?: AgentLanguageCode[];
   verificationTier: VerificationTier;
   protocolVersion: string;
   transports: string[];

@@ -12,9 +12,22 @@ import {
   XCircle,
 } from "lucide-react";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
+import {
+  GEO_FIELD_LABELS,
+  getLanguageLabel,
+  getRegionLabel,
+  LANGUAGE_ORDER,
+  REGION_ORDER,
+} from "../i18n/regions";
 import { inspectAgentCardObject } from "../../packages/core/src/a2a-validator";
 import { REPO_URL, SITE_URL } from "../../packages/core/src/attribution";
-import type { A2ACardInspectionResult, AgentCategory, Grade } from "../../packages/core/src/types";
+import type {
+  A2ACardInspectionResult,
+  AgentCategory,
+  AgentLanguageCode,
+  AgentRegion,
+  Grade,
+} from "../../packages/core/src/types";
 
 export interface SubmitSampleAgent {
   slug: string;
@@ -210,11 +223,14 @@ export default function SubmitAgentForm({
   messages,
   sampleAgents,
 }: SubmitAgentFormProps) {
+  const geoLabels = GEO_FIELD_LABELS[locale] ?? GEO_FIELD_LABELS.en;
   const [channel, setChannel] = useState<ChannelTab>("form");
   const [cardUrl, setCardUrl] = useState("");
   const [name, setName] = useState("");
   const [provider, setProvider] = useState("");
   const [category, setCategory] = useState<AgentCategory>("finance");
+  const [region, setRegion] = useState<AgentRegion>("global");
+  const [languages, setLanguages] = useState<AgentLanguageCode[]>(["en"]);
   const [authSchemes, setAuthSchemes] = useState<string[]>(["OAuth 2.0"]);
   const [paymentRail, setPaymentRail] = useState<PaymentRailValue>("x402_per_task");
   const [description, setDescription] = useState("");
@@ -263,6 +279,16 @@ export default function SubmitAgentForm({
     window.setTimeout(() => {
       setCopiedKey((curr) => (curr === key ? null : curr));
     }, 1800);
+  };
+
+  const toggleLanguage = (lang: AgentLanguageCode) => {
+    setLanguages((prev) => {
+      if (prev.includes(lang)) {
+        const next = prev.filter((item) => item !== lang);
+        return next.length > 0 ? next : [lang];
+      }
+      return [...prev, lang];
+    });
   };
 
   const toggleAuthScheme = (scheme: string) => {
@@ -407,6 +433,8 @@ export default function SubmitAgentForm({
       name: trimmedName,
       provider: trimmedProvider,
       category,
+      region,
+      languages,
       pricingModel: paymentRail,
       authSummary: authSchemes.join(", "),
       description: trimmedDesc,
@@ -517,6 +545,8 @@ export default function SubmitAgentForm({
       name: name.trim() || "Acme Treasury Agent",
       provider: provider.trim() || "Acme Robotics",
       category,
+      region,
+      languages,
       pricingModel: paymentRail,
       authSummary: authSchemes.join(", "),
       description:
@@ -532,7 +562,7 @@ export default function SubmitAgentForm({
       `  -H "X-A2ABench-Attribution-Ack: CC-BY-4.0; source=A2ABench (${SITE_URL})" \\`,
       `  -d '${JSON.stringify(body, null, 2)}'`,
     ].join("\n");
-  }, [allowCronProbe, authSchemes, cardUrl, category, description, name, paymentRail, provider]);
+  }, [allowCronProbe, authSchemes, cardUrl, category, description, languages, name, paymentRail, provider, region]);
 
   const githubSeedSnippet = useMemo(() => {
     const record = {
@@ -543,6 +573,8 @@ export default function SubmitAgentForm({
       cardUrl: cardUrl.trim() || `https://${previewHostname}/.well-known/agent-card.json`,
       endpointUrl: `https://${previewHostname}/a2a/rpc`,
       category,
+      region,
+      languages,
       authSchemes: authSchemes.filter((s) => s !== "None"),
       payment: {
         supportsX402: paymentRail === "x402_per_task" || paymentRail === "hybrid",
@@ -552,7 +584,7 @@ export default function SubmitAgentForm({
       summary: description.trim() || "Concise summary of your A2A agent's verified skills.",
     };
     return JSON.stringify(record, null, 2);
-  }, [authSchemes, cardUrl, category, description, name, paymentRail, previewHostname, previewSlug, provider]);
+  }, [authSchemes, cardUrl, category, description, languages, name, paymentRail, previewHostname, previewSlug, provider, region]);
 
   return (
     <div className="space-y-10">
@@ -834,6 +866,67 @@ export default function SubmitAgentForm({
                   </div>
                 </div>
 
+                {/* 3b. ZERO-DROPDOWN Service Region Direct-Click Chips */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="block text-[13.5px] font-medium text-[var(--text-primary)]">
+                      {geoLabels.regionLabel}
+                    </span>
+                    <span className="text-[12px] text-[var(--text-tertiary)]">
+                      {geoLabels.regionHint}
+                    </span>
+                  </div>
+                  <div role="radiogroup" aria-label={geoLabels.regionLabel} className="flex flex-wrap gap-1.5">
+                    {REGION_ORDER.map((reg) => {
+                      const active = region === reg;
+                      return (
+                        <button
+                          key={reg}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setRegion(reg)}
+                          className={`facet-chip cursor-pointer ${
+                            active ? "facet-chip-active" : ""
+                          }`}
+                        >
+                          {getRegionLabel(reg, locale)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3c. ZERO-DROPDOWN Supported Languages Multi-Select Chips */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="block text-[13.5px] font-medium text-[var(--text-primary)]">
+                      {geoLabels.languageLabel}
+                    </span>
+                    <span className="text-[12px] text-[var(--text-tertiary)]">
+                      {geoLabels.languageHint}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LANGUAGE_ORDER.map((langCode) => {
+                      const active = languages.includes(langCode);
+                      return (
+                        <button
+                          key={langCode}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => toggleLanguage(langCode)}
+                          className={`facet-chip cursor-pointer ${
+                            active ? "facet-chip-active" : ""
+                          }`}
+                        >
+                          {getLanguageLabel(langCode, locale)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* 4. ZERO-DROPDOWN Auth Schemes Multi-Select Chips */}
                 <div className="space-y-2.5">
                   <span className="block text-[13.5px] font-medium text-[var(--text-primary)]">
@@ -993,7 +1086,7 @@ export default function SubmitAgentForm({
                   {messages.submit.previewTitle}
                 </h3>
                 <span className="text-[12px] font-normal text-[var(--text-tertiary)]">
-                  {messages.categories[category]}
+                  {messages.categories[category]} · {getRegionLabel(region, locale)}
                 </span>
               </div>
 

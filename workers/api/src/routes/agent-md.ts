@@ -51,12 +51,19 @@ export function selectAgentsForCompare(
 agentMdRoutes.get("/index.md", async (c) => {
   const agents = await loadAgents(c.env);
   const category = c.req.query("category")?.trim().toLowerCase();
+  const region = c.req.query("region")?.trim().toLowerCase();
+  const lang = (c.req.query("lang") || c.req.query("language"))?.trim().toLowerCase();
   const tier = c.req.query("tier")?.trim().toUpperCase();
   const x402Only = c.req.query("x402") === "true" || c.req.query("x402") === "1";
   const ap2Only = c.req.query("ap2") === "true" || c.req.query("ap2") === "1";
 
   const filtered = agents.filter((a) => {
     if (category && category !== "all" && a.category !== category) return false;
+    if (region && region !== "all" && (a.region ?? "global").toLowerCase() !== region) return false;
+    if (lang && lang !== "all") {
+      const langs = (a.languages && a.languages.length > 0 ? a.languages : ["en"]).map((l) => l.toLowerCase());
+      if (!langs.includes(lang)) return false;
+    }
     if (tier && tier !== "ALL" && a.verificationTier !== tier) return false;
     if (x402Only && !a.payment.supportsX402) return false;
     if (ap2Only && !a.payment.supportsAP2) return false;
