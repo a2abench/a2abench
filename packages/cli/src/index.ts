@@ -17,6 +17,7 @@ Options:
   --prompt <text>       Custom functional prompt sent via A2A message/send
   --expect <kw1,kw2>    Comma-separated keywords asserted in the agent's real response
   --rounds <n>          Number of timed performance rounds (1-50, default: 3)
+  --timeout <ms>        Per-request timeout in ms (1000-30000, default: 15000)
   --stream              Force SSE streaming benchmark (message/stream)
   --auth <header>       In-memory Authorization header (e.g. "Bearer sk-...")
   --payment <token>     In-memory x402 PAYMENT-SIGNATURE token
@@ -41,6 +42,7 @@ async function main() {
   let prompt: string | undefined;
   let expectedKeywords: string[] = [];
   let rounds = 3;
+  let timeoutMs: number | undefined;
   let testStreaming: boolean | undefined;
   let authHeader: string | undefined;
   let paymentHeader: string | undefined;
@@ -55,6 +57,8 @@ async function main() {
       expectedKeywords = args[++i].split(",").map((s) => s.trim()).filter(Boolean);
     } else if (arg === "--rounds" && args[i + 1]) {
       rounds = Number(args[++i]) || 3;
+    } else if (arg === "--timeout" && args[i + 1]) {
+      timeoutMs = Number(args[++i]) || 15000;
     } else if (arg === "--stream") {
       testStreaming = true;
     } else if (arg === "--auth" && args[i + 1]) {
@@ -81,6 +85,7 @@ async function main() {
     prompt,
     expectedKeywords,
     rounds,
+    timeoutMs,
     testStreaming,
     authHeader,
     paymentHeader,

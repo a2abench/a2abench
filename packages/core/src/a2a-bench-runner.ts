@@ -302,7 +302,9 @@ export async function runLiveA2ABenchmark(
   const fetcher: BenchmarkFetchFn = options.fetcher ?? ((input, init) => fetch(input, init));
   const allowLocalhost = options.allowLocalhost === true;
   const mode = options.mode ?? (allowLocalhost ? "cli_local" : "edge_live");
-  const timeoutMs = Math.max(1000, Math.min(15_000, options.timeoutMs ?? 6000));
+  const maxTimeoutMs = mode === "cli_local" ? 30_000 : 15_000;
+  const defaultTimeoutMs = mode === "cli_local" ? 15_000 : 7_500;
+  const timeoutMs = Math.max(1000, Math.min(maxTimeoutMs, options.timeoutMs ?? defaultTimeoutMs));
   const rounds = Math.max(1, Math.min(allowLocalhost ? 50 : 5, Math.floor(options.rounds ?? 3)));
 
   const transcripts: WireTranscript[] = [];
