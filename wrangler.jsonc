@@ -33,6 +33,7 @@
       "/api/*",
       "/.well-known/*",
       "/a2a/*",
+      "/sandbox/*",
       "/badge/*",
       "/robots.txt",
       "/sitemap.xml",

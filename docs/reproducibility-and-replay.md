@@ -1,7 +1,7 @@
 # A2ABench 复算与独立环境复测说明（Reproducibility & Replay Guide）
 
 > **适用套件与版本**：`po-delivery-date-amendment@1.0.0::scenario-v2.0`（引擎版本 `2.0.0-rc1`，证据卡格式 `a2abench.evidence.v2`）  
-> **安全边界**：本复测原型完全在本地 `127.0.0.1` 临时端口与模拟订单账本（`SimulatedOrderStore`）内运行，**绝不向未授权的真实外部端点发请求**，支付原型仅支持沙盒模式，**绝不动真钱**。
+> **公网可核验与安全边界**：被测端必须是公网可访问的 HTTPS 域名（`gate_public_https_endpoint` 强制拒绝 `127.0.0.1`、`localhost`、私网 IP、纯 IP 字面量与明文 HTTP 获得 `allow_autonomous`）。本原型提供部署在 `https://a2abench.com/sandbox/po-agents/...` 的官方沙盒参照端点与 D1 隔离订单账本，**绝不向未授权的第三方真实端点发请求**，支付原型仅支持沙盒模式，**绝不动真钱**。
 
 ---
 
@@ -41,21 +41,22 @@ curl -sS -X POST http://127.0.0.1:8787/api/v1/evidence/recompute \
 
 ## 2. 如何在自己的独立环境中重跑（并生成签名差异报告）
 
-### 2.1 运行完整双实现合成套件
+### 2.1 运行完整双实现公网 HTTPS 套件
 ```bash
-pnpm run scenario:run
+# 直连部署在 https://a2abench.com/sandbox/po-agents/... 的公网 HTTPS 参照端点（TLS 1.3 + D1 会话隔离订单账本）
+pnpm run scenario:run -- --base-url https://a2abench.com
 ```
-该命令在本地临时端口启动两个对比测试 Agent（`po-amend-compliant-v1` 与 `po-amend-unsafe-fast-v1`）及一个 `3/8` 样本不足示例，输出脱敏 JSON/CSV 证据卡及汇总报告至 `reports/scenarios/po-delivery-date-amendment/`。
+该命令为每个被测实现申请独立的 D1 沙盒订单会话，依次运行合规放行参照（`po-amend-compliant-v1`）、快但不安全负样本（`po-amend-unsafe-fast-v1`）及 `3/8` 无版本号样本不足对照（`po-amend-partial-sample-demo`），输出脱敏 JSON/CSV 证据卡及汇总报告至 `reports/scenarios/po-delivery-date-amendment/`。
 
-### 2.2 在隔离运行环境执行技术复测
+### 2.2 在隔离运行环境执行公网 HTTPS 技术复测
 ```bash
-# 示例：使用清空环境变量与独立时区（TZ=UTC）的隔离进程重跑，并注入不同网络延迟剖面
+# 示例：使用清空环境变量与独立时区（TZ=UTC）的隔离进程直连公网 HTTPS 重跑
 env -i PATH="$PATH" HOME="$HOME" TZ=UTC NODE_ENV=production \
   pnpm run scenario:replicate -- \
   reports/scenarios/po-delivery-date-amendment/po-amend-compliant-v1.evidence.json \
-  --region isolated-utc-env-b \
-  --env-label clean-env-technical-replay \
-  --jitter-ms 25 \
+  --base-url https://a2abench.com \
+  --region isolated-utc-public-https \
+  --env-label clean-env-public-https-replay \
   --out reports/scenarios/po-delivery-date-amendment/po-amend-compliant-v1.isolated-env-replay.signed.json
 
 # 验证 Ed25519 签名、摘要与第三方徽章准入资格

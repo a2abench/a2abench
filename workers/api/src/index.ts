@@ -30,6 +30,7 @@ import { createBenchmarkRoutes, createEdgeFetcher, type SelfDispatchFn } from ".
 import { executeWeeklyAuditSweep } from "./lib/weekly-audit";
 import { metaRoutes } from "./routes/meta";
 import { proX402Routes } from "./routes/pro-x402";
+import { sandboxPoRoutes } from "./routes/sandbox-po";
 import { scenarioRoutes } from "./routes/scenarios";
 import { v1Routes } from "./routes/v1";
 
@@ -39,7 +40,7 @@ const STATIC_ASSET_EXT_RE =
   /\.(?:js|mjs|css|map|png|jpg|jpeg|webp|avif|gif|ico|svg|woff|woff2|ttf|eot|wasm|pdf|txt|xml|json)$/i;
 
 const CORS_ALLOW_HEADERS =
-  "Content-Type, Authorization, Accept, A2A-Version, PAYMENT-SIGNATURE, X-PAYMENT, X-AP2-Mandate, X-A2ABench-Attribution-Ack";
+  "Content-Type, Authorization, Accept, A2A-Version, PAYMENT-SIGNATURE, X-PAYMENT, X-AP2-Mandate, X-A2ABench-Attribution-Ack, X-A2ABench-Sandbox-Session";
 const CORS_EXPOSE_HEADERS =
   "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-Payment-Receipt-Id, X-Token-Estimate, X-AI-Attribution-Required, Content-Signal, TDM-Reservation, TDM-Policy, X-View-Mode";
 
@@ -48,6 +49,7 @@ function isCorsPath(pathname: string): boolean {
     pathname.startsWith("/api/") ||
     pathname.startsWith("/.well-known/") ||
     pathname.startsWith("/a2a/") ||
+    pathname.startsWith("/sandbox/") ||
     pathname.startsWith("/audits/") ||
     pathname.startsWith("/badge/") ||
     pathname === "/index.md" ||
@@ -234,6 +236,7 @@ app.route("/", badgeRoutes);
 app.route("/api/v1", authVotesRoutes);
 app.route("/api/v1", claimsRoutes);
 app.route("/", v1Routes);
+app.route("/", sandboxPoRoutes);
 app.route("/", scenarioRoutes);
 app.route("/", benchmarkRoutes);
 app.route("/", proX402Routes);

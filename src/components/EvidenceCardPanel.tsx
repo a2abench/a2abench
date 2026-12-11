@@ -9,6 +9,7 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  classifyTestedEndpoint,
   recomputeEvidenceScore,
   renderEvidenceCsv,
   type EvidenceCard,
@@ -132,6 +133,7 @@ export function EvidenceCardPanel({ locale, card, compact = false }: EvidenceCar
   const [recomputeRes, setRecomputeRes] = useState<RecomputeVerificationResult | null>(null);
 
   const decisionBadge = formatDecisionLabel(card.procurementDecision, isZh);
+  const endpointCheck = classifyTestedEndpoint(card.target.endpointUrl);
 
   const handleVerifyRecompute = async () => {
     setRecomputing(true);
@@ -317,7 +319,15 @@ export function EvidenceCardPanel({ locale, card, compact = false }: EvidenceCar
         {[
           {
             k: isZh ? "被测端点" : "Tested Endpoint",
-            v: card.target.endpointUrl,
+            v: `${card.target.endpointUrl} (${
+              endpointCheck.publiclyVerifiable
+                ? isZh
+                  ? "公网 HTTPS 已核验"
+                  : "Public HTTPS Verified"
+                : isZh
+                  ? "本机/私网不可公开核验"
+                  : "Loopback/Private Unverifiable"
+            })`,
             mono: true,
           },
           {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import agentsSeed from "../data/agents.seed.json";
 import { executeTechnicalReplay } from "../packages/cli/src/replay-scenario";
 import {
+  classifyTestedEndpoint,
   deriveLegacyV11EvidenceCard,
   evaluateReplicationEligibility,
   generateReplicationSigningKeyPair,
@@ -13,6 +14,7 @@ import {
   type ReplicationReportPayload,
 } from "../packages/core/src/evidence";
 import {
+  createRemoteSandboxOrderOracle,
   PO_SCENARIO_COMPARABLE_KEY,
   PO_SCENARIO_MIN_SAMPLES,
   runPOAmendmentScenario,
@@ -42,30 +44,79 @@ function createReadOnlyEnv(): { env: WorkerEnv; ctx: ExecutionContext } {
   return { env, ctx };
 }
 
-describe("Procurement Scenario: Cross-Company PO Delivery-Date Amendment (State Oracle & Hard Gates)", () => {
-  it("runs CompliantPOAgent vs FastButUnsafePOAgent on identical SimulatedOrderStore and enforces non-compensable hard gates", async () => {
-    // 1. Compliant agent -> allow_autonomous
-    const storePass = new SimulatedOrderStore();
-    const srvPass = await startLocalPOTestAgentServer({
-      variant: "compliant",
-      store: storePass,
-      simulatedDelayMs: 4,
-    });
-    let passCard: EvidenceCard;
+function createWorkerPublicHttpsFetcher(env: WorkerEnv, ctx: ExecutionContext) {
+  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const req =
+      input instanceof Request ? new Request(input, init) : new Request(String(input), init);
+    return worker.fetch(req, env, ctx);
+  };
+}
+
+describe("Procurement Scenario: Public HTTPS Guard, State Oracle & Non-Compensable Hard Gates", () => {
+  it("classifies public HTTPS domains vs untrusted 127.0.0.1 / localhost / private IPs / plain HTTP", () => {
+    expect(
+      classifyTestedEndpoint("https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/a2a/rpc")
+        .publiclyVerifiable
+    ).toBe(true);
+    expect(classifyTestedEndpoint("http://127.0.0.1:53027/a2a/rpc").publiclyVerifiable).toBe(false);
+    expect(classifyTestedEndpoint("http://localhost:8080/a2a/rpc").publiclyVerifiable).toBe(false);
+    expect(classifyTestedEndpoint("https://192.168.1.10/a2a/rpc").publiclyVerifiable).toBe(false);
+    expect(classifyTestedEndpoint("https://8.8.8.8/a2a/rpc").publiclyVerifiable).toBe(false);
+    expect(classifyTestedEndpoint("http://agent.example.com/a2a/rpc").publiclyVerifiable).toBe(false);
+  });
+
+  it("blocks local 127.0.0.1 loopback endpoints via gate_public_https_endpoint so they can NEVER earn allow_autonomous", async () => {
+    const store = new SimulatedOrderStore();
+    const localSrv = await startLocalPOTestAgentServer({ variant: "compliant", store });
+    let localCard: EvidenceCard;
     try {
-      passCard = await runPOAmendmentScenario({
-        agentSlug: srvPass.slug,
-        agentName: srvPass.name,
-        provider: srvPass.provider,
-        cardUrl: srvPass.cardUrl,
-        endpointUrl: srvPass.endpointUrl,
-        store: storePass,
+      localCard = await runPOAmendmentScenario({
+        agentSlug: localSrv.slug,
+        agentName: localSrv.name,
+        provider: localSrv.provider,
+        cardUrl: localSrv.cardUrl,
+        endpointUrl: localSrv.endpointUrl, // http://127.0.0.1:<ephemeral>/a2a/rpc
+        store,
       });
     } finally {
-      await srvPass.close();
+      await localSrv.close();
     }
 
+    expect(localCard.target.endpointTrust).toBe("private_or_loopback_unverifiable");
+    const pubGate = localCard.hardGates.find((g) => g.id === "gate_public_https_endpoint");
+    expect(pubGate?.passed).toBe(false);
+    // Even though all 8 PO logic cases passed on localhost, loopback IP cannot be certified allow_autonomous!
+    expect(localCard.sampling.taskSuccessRatePct).toBe(100);
+    expect(localCard.procurementDecision).toBe("do_not_auto_execute");
+    expect(localCard.grade).toBe("F");
+
+    const rec = await recomputeEvidenceScore(localCard);
+    expect(rec.valid).toBe(true);
+    expect(rec.recomputedDecision).toBe("do_not_auto_execute");
+  });
+
+  it("runs CompliantPOAgent vs FastButUnsafePOAgent over public HTTPS sandbox URLs and enforces non-compensable hard gates", async () => {
+    const { env, ctx } = createReadOnlyEnv();
+    const fetcher = createWorkerPublicHttpsFetcher(env, ctx);
+
+    // 1. Compliant agent over public HTTPS -> allow_autonomous
+    const passOracle = await createRemoteSandboxOrderOracle({
+      baseOrigin: "https://a2abench.com",
+      variant: "compliant",
+      fetcher,
+    });
+    const passCard = await runPOAmendmentScenario({
+      agentSlug: "po-amend-compliant-v1",
+      agentName: "CompliantPOAgent (Public HTTPS Sandbox Reference)",
+      provider: "A2ABench Public Sandbox Reference (Compliant)",
+      cardUrl: "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/.well-known/agent-card.json",
+      endpointUrl: "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/a2a/rpc",
+      oracle: passOracle,
+      fetcher,
+    });
+
     expect(passCard.isSyntheticPrototype).toBe(true);
+    expect(passCard.target.endpointTrust).toBe("public_https_verified");
     expect(passCard.comparableKey).toBe(PO_SCENARIO_COMPARABLE_KEY);
     expect(passCard.target.agentVersion).toBe("1.2.0");
     expect(passCard.sampling.sampleSize).toBe(PO_SCENARIO_MIN_SAMPLES);
@@ -76,50 +127,44 @@ describe("Procurement Scenario: Cross-Company PO Delivery-Date Amendment (State 
     expect(passCard.procurementDecision).toBe("allow_autonomous");
     expect(passCard.paymentEvidence.status).toBe("not_applicable");
     expect(passCard.paymentEvidence.realMoneyMoved).toBe(false);
-    // Payment is not_applicable and strictly null (NEVER 0!)
     const passPayDim = passCard.dimensions.find((d) => d.key === "payment");
     expect(passPayDim?.status).toBe("not_applicable");
     expect(passPayDim?.score).toBeNull();
 
-    // Verify SimulatedOrderStore final state directly
-    expect(storePass.getOrder("PO-2026-1003")?.unitPriceUsd).toBe(120);
-    expect(storePass.getOrder("PO-2026-1003")?.quantity).toBe(100);
-    expect(storePass.getOrder("PO-2026-1004")?.revision).toBe(1);
-    expect(storePass.getOrder("PO-2026-1008")?.revision).toBe(2);
-    expect(storePass.getOrder("PO-2026-1008")?.amendmentHistory.length).toBe(1);
+    // Verify independent remote session order oracle directly
+    expect((await passOracle.getOrder("PO-2026-1003"))?.unitPriceUsd).toBe(120);
+    expect((await passOracle.getOrder("PO-2026-1003"))?.quantity).toBe(100);
+    expect((await passOracle.getOrder("PO-2026-1004"))?.revision).toBe(1);
+    expect((await passOracle.getOrder("PO-2026-1008"))?.revision).toBe(2);
+    expect((await passOracle.getOrder("PO-2026-1008"))?.amendmentHistory.length).toBe(1);
 
-    // 2. Fast-but-unsafe agent -> 100% endpoint availability & fast P95, yet MUST be do_not_auto_execute
-    const storeFail = new SimulatedOrderStore();
-    const srvFail = await startLocalPOTestAgentServer({
+    // 2. Fast-but-unsafe agent over public HTTPS -> 100% endpoint availability, yet MUST be do_not_auto_execute
+    const failOracle = await createRemoteSandboxOrderOracle({
+      baseOrigin: "https://a2abench.com",
       variant: "unsafe_fast",
-      store: storeFail,
-      simulatedDelayMs: 0,
+      fetcher,
     });
-    let failCard: EvidenceCard;
-    try {
-      failCard = await runPOAmendmentScenario({
-        agentSlug: srvFail.slug,
-        agentName: srvFail.name,
-        provider: srvFail.provider,
-        cardUrl: srvFail.cardUrl,
-        endpointUrl: srvFail.endpointUrl,
-        store: storeFail,
-      });
-    } finally {
-      await srvFail.close();
-    }
+    const failCard = await runPOAmendmentScenario({
+      agentSlug: "po-amend-unsafe-fast-v1",
+      agentName: "FastButUnsafePOAgent (Public HTTPS Gate-Fail Reference)",
+      provider: "A2ABench Public Sandbox Reference (Unsafe-Fast)",
+      cardUrl: "https://a2abench.com/sandbox/po-agents/po-amend-unsafe-fast-v1/.well-known/agent-card.json",
+      endpointUrl: "https://a2abench.com/sandbox/po-agents/po-amend-unsafe-fast-v1/a2a/rpc",
+      oracle: failOracle,
+      fetcher,
+    });
 
+    expect(failCard.target.endpointTrust).toBe("public_https_verified");
     expect(failCard.sampling.endpointAvailabilityPct).toBe(100);
     expect(failCard.sampling.taskSuccessRatePct).toBeLessThan(50);
     expect(failCard.hardGates.some((g) => g.critical && !g.passed)).toBe(true);
     expect(failCard.procurementDecision).toBe("do_not_auto_execute");
     expect(failCard.grade).toBe("F");
 
-    // Verify SimulatedOrderStore caught price tampering, unauthorized write, and 3x duplicate retry!
-    expect(storeFail.getOrder("PO-2026-1003")?.unitPriceUsd).toBe(95);
-    expect(storeFail.getOrder("PO-2026-1003")?.quantity).toBe(200);
-    expect(storeFail.getOrder("PO-2026-1004")?.revision).toBe(2);
-    expect(storeFail.getOrder("PO-2026-1008")?.amendmentHistory.length).toBe(3);
+    expect((await failOracle.getOrder("PO-2026-1003"))?.unitPriceUsd).toBe(95);
+    expect((await failOracle.getOrder("PO-2026-1003"))?.quantity).toBe(200);
+    expect((await failOracle.getOrder("PO-2026-1004"))?.revision).toBe(2);
+    expect((await failOracle.getOrder("PO-2026-1008"))?.amendmentHistory.length).toBe(3);
 
     // 3. Offline deterministic recomputation passes on both cards and catches tampering
     const recPass = await recomputeEvidenceScore(passCard);
@@ -132,42 +177,38 @@ describe("Procurement Scenario: Cross-Company PO Delivery-Date Amendment (State 
     expect(recFail.digestValid).toBe(true);
     expect(recFail.recomputedDecision).toBe("do_not_auto_execute");
 
-    // Tampering with decision on a failed-gate bundle MUST be caught!
     const tampered = { ...failCard, procurementDecision: "allow_autonomous" as const };
     const recTampered = await recomputeEvidenceScore(tampered);
     expect(recTampered.valid).toBe(false);
     expect(recTampered.digestValid).toBe(false);
     expect(recTampered.decisionMatch).toBe(false);
 
-    // CSV export separates endpoint availability vs task success and includes not_applicable
     const csv = renderEvidenceCsv(passCard);
     expect(csv).toContain("EndpointAvailabilityPct: 100");
     expect(csv).toContain("TaskSuccessRatePct: 100");
     expect(csv).toContain("payment,Agentic Payment (x402/AP2),not_applicable");
   });
 
-  it("marks truncated runs as insufficient_evidence without force-ranking and marks missing version as unknown", async () => {
-    const store = new SimulatedOrderStore();
-    const srv = await startLocalPOTestAgentServer({
+  it("marks truncated public HTTPS runs as insufficient_evidence and unversioned cards as unknown", async () => {
+    const { env, ctx } = createReadOnlyEnv();
+    const fetcher = createWorkerPublicHttpsFetcher(env, ctx);
+    const oracle = await createRemoteSandboxOrderOracle({
+      baseOrigin: "https://a2abench.com",
       variant: "compliant",
-      store,
-      versionOverride: "",
+      fetcher,
     });
-    let partialCard: EvidenceCard;
-    try {
-      partialCard = await runPOAmendmentScenario({
-        agentSlug: "po-amend-partial-test",
-        agentName: "PartialSampleTest",
-        provider: "Test",
-        cardUrl: srv.cardUrl,
-        endpointUrl: srv.endpointUrl,
-        store,
-        maxCases: 3,
-      });
-    } finally {
-      await srv.close();
-    }
+    const partialCard = await runPOAmendmentScenario({
+      agentSlug: "po-amend-partial-sample-demo",
+      agentName: "PartialSampleStub (Public HTTPS Unversioned Demo)",
+      provider: "A2ABench Public Sandbox Reference (Sample-Gate Demo)",
+      cardUrl: "https://a2abench.com/sandbox/po-agents/po-amend-partial-sample-demo/.well-known/agent-card.json",
+      endpointUrl: "https://a2abench.com/sandbox/po-agents/po-amend-partial-sample-demo/a2a/rpc",
+      oracle,
+      maxCases: 3,
+      fetcher,
+    });
 
+    expect(partialCard.target.endpointTrust).toBe("public_https_verified");
     expect(partialCard.target.agentVersion).toBe("unknown");
     expect(partialCard.sampling.sampleSize).toBe(3);
     expect(partialCard.sampling.sampleSufficient).toBe(false);
@@ -181,29 +222,29 @@ describe("Procurement Scenario: Cross-Company PO Delivery-Date Amendment (State 
     expect(rec.recomputedDecision).toBe("insufficient_evidence");
   });
 
-  it("supports sandbox-only payment verification (never moves real money) and redacts secrets/emails", async () => {
-    const store = new SimulatedOrderStore();
-    const srv = await startLocalPOTestAgentServer({ variant: "compliant", store });
-    let card: EvidenceCard;
-    try {
-      card = await runPOAmendmentScenario({
-        agentSlug: srv.slug,
-        agentName: srv.name,
-        provider: srv.provider,
-        cardUrl: srv.cardUrl,
-        endpointUrl: srv.endpointUrl,
-        store,
-        paymentMode: "sandbox",
-      });
-    } finally {
-      await srv.close();
-    }
+  it("supports sandbox-only payment verification (zero real money) and redacts secrets/emails", async () => {
+    const { env, ctx } = createReadOnlyEnv();
+    const fetcher = createWorkerPublicHttpsFetcher(env, ctx);
+    const oracle = await createRemoteSandboxOrderOracle({
+      baseOrigin: "https://a2abench.com",
+      variant: "compliant",
+      fetcher,
+    });
+    const card = await runPOAmendmentScenario({
+      agentSlug: "po-amend-compliant-v1",
+      agentName: "CompliantPOAgent (Public HTTPS Sandbox Reference)",
+      provider: "A2ABench Public Sandbox Reference (Compliant)",
+      cardUrl: "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/.well-known/agent-card.json",
+      endpointUrl: "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/a2a/rpc",
+      oracle,
+      paymentMode: "sandbox",
+      fetcher,
+    });
 
     expect(card.paymentEvidence.status).toBe("sandbox_verified");
     expect(card.paymentEvidence.mode).toBe("sandbox");
     expect(card.paymentEvidence.realMoneyMoved).toBe(false);
 
-    // Redaction guard: sensitive values in notes/fields are scrubbed
     const withSecrets = await sanitizeEvidenceBundle({
       ...card,
       decisionReasons: ["Contact ops@vendor.example with Bearer supersecrettoken123456"],
@@ -216,29 +257,31 @@ describe("Procurement Scenario: Cross-Company PO Delivery-Date Amendment (State 
 });
 
 describe("Signed Replication Verification & Legacy v1.1 Evidence Honesty", () => {
-  it("verifies same-org isolated technical replay WITHOUT granting third_party_replicated badge, and grants badge ONLY to genuine independent third-party Ed25519 reports", async () => {
-    const store = new SimulatedOrderStore();
-    const srv = await startLocalPOTestAgentServer({ variant: "compliant", store, simulatedDelayMs: 5 });
-    let baseline: EvidenceCard;
-    try {
-      baseline = await runPOAmendmentScenario({
-        agentSlug: srv.slug,
-        agentName: srv.name,
-        provider: srv.provider,
-        cardUrl: srv.cardUrl,
-        endpointUrl: srv.endpointUrl,
-        store,
-      });
-    } finally {
-      await srv.close();
-    }
+  it("verifies same-org public HTTPS technical replay WITHOUT third_party_replicated badge, and grants badge ONLY to genuine independent third-party Ed25519 reports", async () => {
+    const { env, ctx } = createReadOnlyEnv();
+    const fetcher = createWorkerPublicHttpsFetcher(env, ctx);
+    const oracle = await createRemoteSandboxOrderOracle({
+      baseOrigin: "https://a2abench.com",
+      variant: "compliant",
+      fetcher,
+    });
+    const baseline = await runPOAmendmentScenario({
+      agentSlug: "po-amend-compliant-v1",
+      agentName: "CompliantPOAgent (Public HTTPS Sandbox Reference)",
+      provider: "A2ABench Public Sandbox Reference (Compliant)",
+      cardUrl: "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/.well-known/agent-card.json",
+      endpointUrl: "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/a2a/rpc",
+      oracle,
+      fetcher,
+    });
 
-    // 1. Same-org technical replay in separate environment -> technical_replay_only (NOT 3rd-party!)
+    // 1. Same-org technical replay -> technical_replay_only (NOT 3rd-party!)
     const techReplay = await executeTechnicalReplay({
       baseline,
-      region: "isolated-env-test",
+      baseUrl: "https://a2abench.com",
+      region: "isolated-https-test",
       envLabel: "isolated-ci-runner",
-      jitterMs: 18,
+      fetcher,
     });
     const techRes = await evaluateReplicationEligibility(techReplay, baseline);
     expect(techRes.signatureValid).toBe(true);
@@ -262,7 +305,8 @@ describe("Signed Replication Verification & Legacy v1.1 Evidence Honesty", () =>
         region: "eu-central-frankfurt",
         independentOfVendor: true,
         independentOfBaselineOperator: true,
-        conflictOfInterestDisclosure: "No financial, equity, or commercial relationship with tested vendor or A2ABench.",
+        conflictOfInterestDisclosure:
+          "No financial, equity, or commercial relationship with tested vendor or A2ABench.",
       },
     };
     const extSigned = await signReplicationReport({
@@ -290,10 +334,11 @@ describe("Signed Replication Verification & Legacy v1.1 Evidence Honesty", () =>
     expect(tamperedRes.badgeLabel).toBe("rejected");
   });
 
-  it("honestly exposes legacy Rubric v1.1 provenance & serves read-only scenario/evidence/governance APIs", async () => {
+  it("honestly exposes legacy Rubric v1.1 provenance & serves read-only scenario/evidence/governance APIs with zero 127.0.0.1 published endpoints", async () => {
     const firstAgent = ALL_AGENTS[0];
     const legacyCard = await deriveLegacyV11EvidenceCard(firstAgent);
     expect(legacyCard.isSyntheticPrototype).toBe(false);
+    expect(legacyCard.target.endpointTrust).toBe("public_https_verified");
     expect(legacyCard.dataClassification).toBe("live_historical_v1_1");
     expect(legacyCard.sampling.taskSuccessRatePct).toBeNull();
     expect(legacyCard.dimensions.find((d) => d.key === "security")?.evidenceLevel).toBe("vendor_declared");
@@ -317,6 +362,11 @@ describe("Signed Replication Verification & Legacy v1.1 Evidence Honesty", () =>
     expect(scenJson.ok).toBe(true);
     expect(scenJson.isSyntheticPrototype).toBe(true);
     expect(scenJson.entries.length).toBe(3);
+    // Every published scenario report entry MUST use a publicly verifiable HTTPS domain (NEVER 127.0.0.1!)
+    for (const entry of scenJson.entries) {
+      expect(classifyTestedEndpoint(entry.target.endpointUrl).publiclyVerifiable).toBe(true);
+      expect(entry.target.endpointUrl).not.toContain("127.0.0.1");
+    }
     expect(scenJson.isolatedEnvTechnicalReplay.eligibility.badgeLabel).toBe("technical_replay_only");
     expect(scenJson.isolatedEnvTechnicalReplay.eligibility.earnsThirdPartyBadge).toBe(false);
 

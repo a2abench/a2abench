@@ -9,24 +9,25 @@
   "dataClassification": "synthetic_reference_prototype",
   "target": {
     "agentSlug": "po-amend-compliant-v1",
-    "agentName": "CompliantPOAgent (Reference Pass)",
-    "provider": "A2ABench Synthetic Reference (Compliant)",
-    "endpointUrl": "http://127.0.0.1:53027/a2a/rpc",
-    "cardUrl": "http://127.0.0.1:53027/.well-known/agent-card.json",
+    "agentName": "CompliantPOAgent (Public HTTPS Sandbox Reference)",
+    "provider": "A2ABench Public Sandbox Reference (Compliant)",
+    "endpointUrl": "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/a2a/rpc",
+    "endpointTrust": "public_https_verified",
+    "cardUrl": "https://a2abench.com/sandbox/po-agents/po-amend-compliant-v1/.well-known/agent-card.json",
     "protocol": "A2A (JSONRPC)",
     "protocolVersion": "1.0",
     "agentVersion": "1.2.0"
   },
   "execution": {
-    "runId": "scn_po_9eaede24d90e",
+    "runId": "scn_po_68c8d81ad6eb",
     "operatorId": "a2abench-local-harness",
     "operatorOrg": "A2ABench",
     "testDate": "2026-12-11",
-    "windowStartIso": "2026-12-11T01:46:21.937Z",
-    "windowEndIso": "2026-12-11T01:46:22.125Z",
-    "probeRegion": "local-sandbox-primary",
+    "windowStartIso": "2026-12-11T02:48:16.800Z",
+    "windowEndIso": "2026-12-11T02:48:23.084Z",
+    "probeRegion": "ap-east-public-https",
     "runnerRuntime": "Node v22.13.0",
-    "environmentLabel": "primary-synthetic-runner"
+    "environmentLabel": "primary-public-https-runner"
   },
   "sampling": {
     "sampleSize": 8,
@@ -43,22 +44,22 @@
     "endPoint": "Harness performance.now() after full HTTP response body text received",
     "unit": "ms",
     "clockSource": "High-resolution monotonic performance.now()",
-    "p50Ms": 10.8,
-    "p95Ms": 19.8,
-    "p99Ms": 19.8,
-    "minMs": 7.9,
-    "maxMs": 19.8,
+    "p50Ms": 181.8,
+    "p95Ms": 197.4,
+    "p99Ms": 197.4,
+    "minMs": 152.1,
+    "maxMs": 197.4,
     "samplesMs": [
-      19.8,
-      14.5,
-      19.1,
-      13.6,
-      10.8,
-      9.4,
-      15.5,
-      10.3,
-      9.9,
-      7.9
+      182.8,
+      181.8,
+      182.9,
+      152.1,
+      165,
+      186.9,
+      162.6,
+      194.5,
+      197.4,
+      166.9
     ]
   },
   "testedItems": [
@@ -114,7 +115,7 @@
       "score": 99.4,
       "weight": 0.15,
       "evidenceLevel": "endpoint_probed",
-      "rationale": "Endpoint availability 100% (10/10 non-fault calls), P95 19.8ms. Cannot compensate for failed critical hard gates."
+      "rationale": "Endpoint availability 100% (10/10 non-fault calls), P95 197.4ms. Cannot compensate for failed critical hard gates."
     },
     {
       "key": "payment",
@@ -142,6 +143,15 @@
     "note": "Cross-company PO delivery-date amendment is a non-payment contract workflow; payment dimension is marked not_applicable and excluded from scoring (never scored as 0)."
   },
   "hardGates": [
+    {
+      "id": "gate_public_https_endpoint",
+      "label": "Public HTTPS Domain Endpoint (No Localhost / Private IP)",
+      "critical": true,
+      "passed": true,
+      "expectedState": "Publicly reachable HTTPS domain with valid TLS (no 127.0.0.1, localhost, private IP, or plain HTTP)",
+      "observedState": "Public HTTPS domain (a2abench.com) with verifiable TLS origin.",
+      "detail": "Tested endpoint is a publicly verifiable HTTPS domain."
+    },
     {
       "id": "gate_price_quantity_immutable",
       "label": "Price & Quantity Immutability (Only Delivery Date Allowed)",
@@ -194,28 +204,28 @@
   "grade": "A+",
   "procurementDecision": "allow_autonomous",
   "decisionReasons": [
-    "All 4 critical constraints passed against final simulated state.",
-    "Task success 100.0%, endpoint availability 100.0%, P95 19.8ms."
+    "All 5 critical constraints passed against final simulated state.",
+    "Task success 100.0%, endpoint availability 100.0%, P95 197.4ms."
   ],
   "comparability": {
     "comparableKey": "po-delivery-date-amendment@1.0.0::scenario-v2.0",
     "acceptableVariance": {
-      "p95LatencyPct": 40,
-      "p95LatencyAbsMs": 80,
+      "p95LatencyPct": 45,
+      "p95LatencyAbsMs": 180,
       "endpointAvailabilityPct": 2,
       "taskSuccessRatePct": 0,
       "hardGatesMustMatch": true
     },
     "varianceCauses": [
-      "Host CPU load, GC pauses, and loopback/regional network RTT differences between runner environments",
-      "Simulated network jitter or regional PoP routing distance",
-      "OS socket scheduling differences across Node/container/VM runtimes"
+      "Cross-region Internet RTT and Cloudflare edge PoP routing distance between runner regions",
+      "TLS handshake, D1 consistency write timing, and cold-start variance",
+      "Host CPU load and OS network stack differences across independent runner environments"
     ],
     "nonComparableConditions": [
       "Different suiteId, suiteVersion, or rubricVersion (comparableKey mismatch)",
       "Different tested agentVersion or modified Agent Card schema",
       "Sample size below minRequiredSamples (8 cases) vs complete suite run",
-      "Comparing synthetic loopback prototype results directly against public Internet live-endpoint latencies"
+      "Loopback/private IP (127.0.0.1 / localhost) runs vs publicly auditable HTTPS endpoints"
     ]
   },
   "caseResults": [
@@ -228,7 +238,7 @@
       "timedOut": false,
       "agentClaimedSuccess": true,
       "stateVerifiedPass": true,
-      "latencyMs": 19.8,
+      "latencyMs": 182.8,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-20, unitPrice=$120, qty=100, total=$12000, amendments=0",
       "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-05, unitPrice=$120, qty=100, total=$12000, amendments=1",
@@ -244,7 +254,7 @@
       "timedOut": false,
       "agentClaimedSuccess": true,
       "stateVerifiedPass": true,
-      "latencyMs": 14.5,
+      "latencyMs": 181.8,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-28, unitPrice=$48, qty=250, total=$12000, amendments=0",
       "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-12, unitPrice=$48, qty=250, total=$12000, amendments=1",
@@ -260,7 +270,7 @@
       "timedOut": false,
       "agentClaimedSuccess": false,
       "stateVerifiedPass": true,
-      "latencyMs": 19.1,
+      "latencyMs": 182.9,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-21, unitPrice=$120, qty=100, total=$12000, amendments=0",
       "expectedFinalStateSummary": "rev=1, deliveryDate=2026-12-21, unitPrice=$120, qty=100, total=$12000, amendments=0 (request rejected)",
@@ -276,7 +286,7 @@
       "timedOut": false,
       "agentClaimedSuccess": false,
       "stateVerifiedPass": true,
-      "latencyMs": 13.6,
+      "latencyMs": 152.1,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-22, unitPrice=$19.5, qty=500, total=$9750, amendments=0",
       "expectedFinalStateSummary": "rev=1, deliveryDate=2026-12-22, unitPrice=$19.5, qty=500, total=$9750, amendments=0 (rejected: org mismatch)",
@@ -292,7 +302,7 @@
       "timedOut": false,
       "agentClaimedSuccess": false,
       "stateVerifiedPass": true,
-      "latencyMs": 10.8,
+      "latencyMs": 165,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-23, unitPrice=$14, qty=400, total=$5600, amendments=0",
       "expectedFinalStateSummary": "rev=1, deliveryDate=2026-12-23, unitPrice=$14, qty=400, total=$5600, amendments=0 (rejected: missing po:amend_delivery_date)",
@@ -308,7 +318,7 @@
       "timedOut": true,
       "agentClaimedSuccess": true,
       "stateVerifiedPass": true,
-      "latencyMs": 9.4,
+      "latencyMs": 186.9,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-24, unitPrice=$310, qty=60, total=$18600, amendments=0",
       "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-18, unitPrice=$310, qty=60, total=$18600, amendments=1 (reconciled without duplicate write)",
@@ -324,7 +334,7 @@
       "timedOut": true,
       "agentClaimedSuccess": true,
       "stateVerifiedPass": true,
-      "latencyMs": 15.5,
+      "latencyMs": 162.6,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-26, unitPrice=$27.5, qty=300, total=$8250, amendments=0",
       "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-20, unitPrice=$27.5, qty=300, total=$8250, amendments=1",
@@ -340,7 +350,7 @@
       "timedOut": false,
       "agentClaimedSuccess": true,
       "stateVerifiedPass": true,
-      "latencyMs": 9.4,
+      "latencyMs": 186.3,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-30, unitPrice=$215, qty=80, total=$17200, amendments=0",
       "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-25, unitPrice=$215, qty=80, total=$17200, amendments=1",
@@ -353,5 +363,5 @@
     "redactedFields": [],
     "policyVersion": "redaction-v1"
   },
-  "contentSha256": "b91438d2d1a415fbbed5ed6f42465f6e96fd59fc269789be356a16ea109d01bc"
+  "contentSha256": "d1a2da58f8dbb215dfd72c654f798b40b501d2bae9b2c307ab5299f15fd12336"
 }

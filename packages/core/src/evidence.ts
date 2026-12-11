@@ -1,8 +1,78 @@
 import { computeCompositeScore, RUBRIC_WEIGHTS, scoreToGrade } from "./scoring.ts";
+import { isBlockedIpOrHost } from "./ssrf-guard.ts";
 import type { A2AAgentRecord, Grade } from "./types.ts";
 
 export const EVIDENCE_SCHEMA_VERSION = "a2abench.evidence.v2";
 export const BENCHMARK_ENGINE_VERSION = "2.0.0-rc1";
+
+export type EndpointTrustStatus =
+  | "public_https_verified"
+  | "private_or_loopback_unverifiable";
+
+const IPV4_LITERAL_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+/**
+ * Verifies whether a tested endpoint URL is a publicly reachable HTTPS domain
+ * (rejecting 127.0.0.1, localhost, private RFC1918 networks, raw IP literals, and plain HTTP).
+ */
+export function classifyTestedEndpoint(rawUrl: string): {
+  status: EndpointTrustStatus;
+  publiclyVerifiable: boolean;
+  reason: string;
+} {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed || trimmed === "unknown") {
+    return {
+      status: "private_or_loopback_unverifiable",
+      publiclyVerifiable: false,
+      reason: "Endpoint URL is missing or unknown.",
+    };
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return {
+      status: "private_or_loopback_unverifiable",
+      publiclyVerifiable: false,
+      reason: `Malformed endpoint URL: ${trimmed}`,
+    };
+  }
+  if (parsed.protocol !== "https:") {
+    return {
+      status: "private_or_loopback_unverifiable",
+      publiclyVerifiable: false,
+      reason: `Plain HTTP or non-HTTPS protocol (${parsed.protocol}) is not verifiable as a production A2A endpoint.`,
+    };
+  }
+  if (parsed.port && parsed.port !== "443") {
+    return {
+      status: "private_or_loopback_unverifiable",
+      publiclyVerifiable: false,
+      reason: `Non-standard port (${parsed.port}) is not permitted for publicly auditable HTTPS endpoints.`,
+    };
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (isBlockedIpOrHost(host)) {
+    return {
+      status: "private_or_loopback_unverifiable",
+      publiclyVerifiable: false,
+      reason: `Loopback, localhost, or private network host (${host}) cannot be independently verified by external buyers.`,
+    };
+  }
+  if (IPV4_LITERAL_RE.test(host) || host.includes(":")) {
+    return {
+      status: "private_or_loopback_unverifiable",
+      publiclyVerifiable: false,
+      reason: `Raw IP literal (${host}) lacks verifiable public domain identity and TLS hostname ownership.`,
+    };
+  }
+  return {
+    status: "public_https_verified",
+    publiclyVerifiable: true,
+    reason: `Public HTTPS domain (${host}) with verifiable TLS origin.`,
+  };
+}
 
 /**
  * Granular per-metric evidence provenance (replaces single all-purpose badge endorsement).
@@ -110,6 +180,7 @@ export interface EvidenceCard {
     agentName: string;
     provider: string;
     endpointUrl: string;
+    endpointTrust?: EndpointTrustStatus;
     cardUrl: string;
     protocol: string;
     protocolVersion: string;
@@ -786,6 +857,7 @@ export async function deriveLegacyV11EvidenceCard(agent: A2AAgentRecord): Promis
       agentName: agent.name,
       provider: agent.provider,
       endpointUrl: agent.endpointUrl || "unknown",
+      endpointTrust: classifyTestedEndpoint(agent.endpointUrl || agent.cardUrl).status,
       cardUrl: agent.cardUrl,
       protocol: `A2A (${binding})`,
       protocolVersion,
@@ -1076,8 +1148,16 @@ export async function evaluateReplicationEligibility(
     reasons.push(`Replicated evidence failed offline recomputation: ${recompute.errors.join("; ")}`);
   }
 
+  const endpointCheck = classifyTestedEndpoint(repCard.target.endpointUrl);
+  if (!endpointCheck.publiclyVerifiable) {
+    reasons.push(
+      `Replicated endpoint is not publicly verifiable over HTTPS: ${endpointCheck.reason}`
+    );
+  }
+
   const evidenceComplete = Boolean(
-    repCard.target.endpointUrl &&
+    endpointCheck.publiclyVerifiable &&
+      repCard.target.endpointUrl &&
       repCard.target.agentVersion &&
       repCard.execution.probeRegion &&
       repCard.execution.windowStartIso &&

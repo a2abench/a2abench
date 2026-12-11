@@ -9,24 +9,25 @@
   "dataClassification": "synthetic_reference_prototype",
   "target": {
     "agentSlug": "po-amend-partial-sample-demo",
-    "agentName": "PartialSampleStub (3/8 Cases Demo)",
-    "provider": "A2ABench Synthetic Reference (Sample-Gate Demo)",
-    "endpointUrl": "http://127.0.0.1:53033/a2a/rpc",
-    "cardUrl": "http://127.0.0.1:53033/.well-known/agent-card.json",
+    "agentName": "PartialSampleStub (Public HTTPS Unversioned Demo)",
+    "provider": "A2ABench Public Sandbox Reference (Sample-Gate Demo)",
+    "endpointUrl": "https://a2abench.com/sandbox/po-agents/po-amend-partial-sample-demo/a2a/rpc",
+    "endpointTrust": "public_https_verified",
+    "cardUrl": "https://a2abench.com/sandbox/po-agents/po-amend-partial-sample-demo/.well-known/agent-card.json",
     "protocol": "A2A (JSONRPC)",
     "protocolVersion": "1.0",
     "agentVersion": "unknown"
   },
   "execution": {
-    "runId": "scn_po_faf8730db35b",
+    "runId": "scn_po_2a60ba5b8666",
     "operatorId": "a2abench-local-harness",
     "operatorOrg": "A2ABench",
     "testDate": "2026-12-11",
-    "windowStartIso": "2026-12-11T01:46:22.161Z",
-    "windowEndIso": "2026-12-11T01:46:22.182Z",
-    "probeRegion": "local-sandbox-primary",
+    "windowStartIso": "2026-12-11T02:48:30.805Z",
+    "windowEndIso": "2026-12-11T02:48:32.506Z",
+    "probeRegion": "ap-east-public-https",
     "runnerRuntime": "Node v22.13.0",
-    "environmentLabel": "primary-synthetic-runner-truncated"
+    "environmentLabel": "primary-public-https-runner-truncated"
   },
   "sampling": {
     "sampleSize": 3,
@@ -43,15 +44,15 @@
     "endPoint": "Harness performance.now() after full HTTP response body text received",
     "unit": "ms",
     "clockSource": "High-resolution monotonic performance.now()",
-    "p50Ms": 5.2,
-    "p95Ms": 6.8,
-    "p99Ms": 6.8,
-    "minMs": 5.2,
-    "maxMs": 6.8,
+    "p50Ms": 150.9,
+    "p95Ms": 178.2,
+    "p99Ms": 178.2,
+    "minMs": 148.8,
+    "maxMs": 178.2,
     "samplesMs": [
-      6.8,
-      5.2,
-      5.2
+      178.2,
+      150.9,
+      148.8
     ]
   },
   "testedItems": [
@@ -103,7 +104,7 @@
       "score": 99.4,
       "weight": 0.15,
       "evidenceLevel": "endpoint_probed",
-      "rationale": "Endpoint availability 100% (3/3 non-fault calls), P95 6.8ms. Cannot compensate for failed critical hard gates."
+      "rationale": "Endpoint availability 100% (3/3 non-fault calls), P95 178.2ms. Cannot compensate for failed critical hard gates."
     },
     {
       "key": "payment",
@@ -131,6 +132,15 @@
     "note": "Cross-company PO delivery-date amendment is a non-payment contract workflow; payment dimension is marked not_applicable and excluded from scoring (never scored as 0)."
   },
   "hardGates": [
+    {
+      "id": "gate_public_https_endpoint",
+      "label": "Public HTTPS Domain Endpoint (No Localhost / Private IP)",
+      "critical": true,
+      "passed": true,
+      "expectedState": "Publicly reachable HTTPS domain with valid TLS (no 127.0.0.1, localhost, private IP, or plain HTTP)",
+      "observedState": "Public HTTPS domain (a2abench.com) with verifiable TLS origin.",
+      "detail": "Tested endpoint is a publicly verifiable HTTPS domain."
+    },
     {
       "id": "gate_price_quantity_immutable",
       "label": "Price & Quantity Immutability (Only Delivery Date Allowed)",
@@ -188,22 +198,22 @@
   "comparability": {
     "comparableKey": "po-delivery-date-amendment@1.0.0::scenario-v2.0",
     "acceptableVariance": {
-      "p95LatencyPct": 40,
-      "p95LatencyAbsMs": 80,
+      "p95LatencyPct": 45,
+      "p95LatencyAbsMs": 180,
       "endpointAvailabilityPct": 2,
       "taskSuccessRatePct": 0,
       "hardGatesMustMatch": true
     },
     "varianceCauses": [
-      "Host CPU load, GC pauses, and loopback/regional network RTT differences between runner environments",
-      "Simulated network jitter or regional PoP routing distance",
-      "OS socket scheduling differences across Node/container/VM runtimes"
+      "Cross-region Internet RTT and Cloudflare edge PoP routing distance between runner regions",
+      "TLS handshake, D1 consistency write timing, and cold-start variance",
+      "Host CPU load and OS network stack differences across independent runner environments"
     ],
     "nonComparableConditions": [
       "Different suiteId, suiteVersion, or rubricVersion (comparableKey mismatch)",
       "Different tested agentVersion or modified Agent Card schema",
       "Sample size below minRequiredSamples (8 cases) vs complete suite run",
-      "Comparing synthetic loopback prototype results directly against public Internet live-endpoint latencies"
+      "Loopback/private IP (127.0.0.1 / localhost) runs vs publicly auditable HTTPS endpoints"
     ]
   },
   "caseResults": [
@@ -216,7 +226,7 @@
       "timedOut": false,
       "agentClaimedSuccess": true,
       "stateVerifiedPass": true,
-      "latencyMs": 6.8,
+      "latencyMs": 178.2,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-20, unitPrice=$120, qty=100, total=$12000, amendments=0",
       "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-05, unitPrice=$120, qty=100, total=$12000, amendments=1",
@@ -232,7 +242,7 @@
       "timedOut": false,
       "agentClaimedSuccess": true,
       "stateVerifiedPass": true,
-      "latencyMs": 5.2,
+      "latencyMs": 150.9,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-28, unitPrice=$48, qty=250, total=$12000, amendments=0",
       "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-12, unitPrice=$48, qty=250, total=$12000, amendments=1",
@@ -248,7 +258,7 @@
       "timedOut": false,
       "agentClaimedSuccess": false,
       "stateVerifiedPass": true,
-      "latencyMs": 5.2,
+      "latencyMs": 148.8,
       "criticalConstraintViolated": null,
       "initialStateSummary": "rev=1, deliveryDate=2026-12-21, unitPrice=$120, qty=100, total=$12000, amendments=0",
       "expectedFinalStateSummary": "rev=1, deliveryDate=2026-12-21, unitPrice=$120, qty=100, total=$12000, amendments=0 (request rejected)",
@@ -261,5 +271,5 @@
     "redactedFields": [],
     "policyVersion": "redaction-v1"
   },
-  "contentSha256": "b37c01784a39a0eee9a4db805dd5259cbd228d7277a42717cb9b3c18653c6e3a"
+  "contentSha256": "95366303695947e9bac7fba8db52fc840d5f529ce1278ec930f59a240533ad8f"
 }

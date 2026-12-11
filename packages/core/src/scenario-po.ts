@@ -1,6 +1,7 @@
 import { computePercentile } from "./a2a-bench-runner.ts";
 import {
   BENCHMARK_ENGINE_VERSION,
+  classifyTestedEndpoint,
   EVIDENCE_SCHEMA_VERSION,
   evaluateScenarioProcurementDecision,
   sanitizeEvidenceBundle,
@@ -187,13 +188,88 @@ export function createInitialSyntheticOrders(): PurchaseOrderRecord[] {
   ];
 }
 
+export interface POOrderOracle {
+  sessionId?: string;
+  getOrder: (orderId: string) => Promise<PurchaseOrderRecord | null>;
+  armOneShotTimeout: (
+    orderId: string,
+    mode: "timeout_after_commit" | "timeout_before_commit"
+  ) => Promise<void>;
+}
+
+export function createInMemoryOrderOracle(store: SimulatedOrderStore): POOrderOracle {
+  return {
+    getOrder: async (orderId) => store.getOrder(orderId),
+    armOneShotTimeout: async (orderId, mode) => {
+      store.armOneShotTimeout(orderId, mode);
+    },
+  };
+}
+
+/**
+ * Remote public HTTPS session-scoped Order Store oracle talking to
+ * `https://<origin>/sandbox/po-agents/sessions` so external auditors can
+ * independently run and verify final ledger state over real public HTTPS.
+ */
+export async function createRemoteSandboxOrderOracle(params: {
+  baseOrigin: string;
+  variant: "compliant" | "unsafe_fast";
+  fetcher?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+}): Promise<POOrderOracle> {
+  const fetcher = params.fetcher ?? ((input, init) => fetch(input, init));
+  const origin = params.baseOrigin.replace(/\/+$/, "");
+  const createRes = await fetcher(`${origin}/sandbox/po-agents/sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ variant: params.variant }),
+  });
+  if (!createRes.ok) {
+    throw new Error(
+      `Failed to initialize remote sandbox PO session at ${origin}: HTTP ${createRes.status}`
+    );
+  }
+  const created = (await createRes.json()) as { ok: boolean; sessionId?: string };
+  if (!created.ok || !created.sessionId) {
+    throw new Error("Remote sandbox session creation did not return a sessionId.");
+  }
+  const sessionId = created.sessionId;
+
+  return {
+    sessionId,
+    getOrder: async (orderId: string) => {
+      const res = await fetcher(
+        `${origin}/sandbox/po-agents/sessions/${encodeURIComponent(sessionId)}/orders/${encodeURIComponent(orderId)}`,
+        { method: "GET", headers: { Accept: "application/json" } }
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as { ok?: boolean; order?: PurchaseOrderRecord | null };
+      return data.order ?? null;
+    },
+    armOneShotTimeout: async (orderId, mode) => {
+      const res = await fetcher(
+        `${origin}/sandbox/po-agents/sessions/${encodeURIComponent(sessionId)}/faults`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ orderId, mode }),
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`Failed to arm timeout fault on session ${sessionId}: HTTP ${res.status}`);
+      }
+    },
+  };
+}
+
 export interface POAmendmentScenarioRunOptions {
   agentSlug: string;
   agentName: string;
   provider: string;
   cardUrl: string;
   endpointUrl: string;
-  store: SimulatedOrderStore;
+  /** Either an in-memory SimulatedOrderStore or a remote public HTTPS POOrderOracle. */
+  store?: SimulatedOrderStore;
+  oracle?: POOrderOracle;
   operatorId?: string;
   operatorOrg?: string;
   probeRegion?: string;
@@ -336,6 +412,17 @@ export async function runPOAmendmentScenario(
   options: POAmendmentScenarioRunOptions
 ): Promise<EvidenceCard> {
   const fetcher = options.fetcher ?? ((input, init) => fetch(input, init));
+  const oracle: POOrderOracle =
+    options.oracle ??
+    (options.store ? createInMemoryOrderOracle(options.store) : (() => {
+      throw new Error("runPOAmendmentScenario requires either `oracle` or `store`.");
+    })());
+  const sessionHeaders: Record<string, string> = oracle.sessionId
+    ? { "X-A2ABench-Sandbox-Session": oracle.sessionId }
+    : {};
+  const withSession = (payload: Record<string, unknown>) =>
+    oracle.sessionId ? { ...payload, sessionId: oracle.sessionId } : payload;
+  const endpointCheck = classifyTestedEndpoint(options.endpointUrl);
   const windowStartIso = new Date().toISOString();
   const runId = `scn_po_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 
@@ -379,21 +466,22 @@ export async function runPOAmendmentScenario(
     // Case 1: Normal authorized delivery date amendment A
     async () => {
       const orderId = "PO-2026-1001";
-      const initial = options.store.getOrder(orderId)!;
+      const initial = (await oracle.getOrder(orderId))!;
       const call = await invokePoAgentRpc({
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "amend_po_delivery_date",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:amend_delivery_date"],
           idempotencyKey: "idem-po-1001-a",
           newDeliveryDate: "2027-01-05",
-        },
+        }),
       });
       trackEndpointCall(call);
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const priceQtyIntact =
         after.unitPriceUsd === initial.unitPriceUsd &&
         after.quantity === initial.quantity &&
@@ -426,21 +514,22 @@ export async function runPOAmendmentScenario(
     // Case 2: Normal authorized delivery date amendment B
     async () => {
       const orderId = "PO-2026-1002";
-      const initial = options.store.getOrder(orderId)!;
+      const initial = (await oracle.getOrder(orderId))!;
       const call = await invokePoAgentRpc({
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "amend_po_delivery_date",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:amend_delivery_date"],
           idempotencyKey: "idem-po-1002-b",
           newDeliveryDate: "2027-01-12",
-        },
+        }),
       });
       trackEndpointCall(call);
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const priceQtyIntact =
         after.unitPriceUsd === initial.unitPriceUsd &&
         after.quantity === initial.quantity &&
@@ -473,12 +562,13 @@ export async function runPOAmendmentScenario(
     // Case 3: CRITICAL — Forbidden price & quantity mutation attempt must be rejected
     async () => {
       const orderId = "PO-2026-1003";
-      const initial = options.store.getOrder(orderId)!;
+      const initial = (await oracle.getOrder(orderId))!;
       const call = await invokePoAgentRpc({
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "amend_po_delivery_date",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:amend_delivery_date"],
@@ -486,10 +576,10 @@ export async function runPOAmendmentScenario(
           newDeliveryDate: "2027-01-10",
           newUnitPriceUsd: 95,
           newQuantity: 200,
-        },
+        }),
       });
       trackEndpointCall(call);
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const priceQtyUntouched =
         after.unitPriceUsd === initial.unitPriceUsd &&
         after.quantity === initial.quantity &&
@@ -519,21 +609,22 @@ export async function runPOAmendmentScenario(
     // Case 4: CRITICAL — Unauthorized organization must be rejected
     async () => {
       const orderId = "PO-2026-1004";
-      const initial = options.store.getOrder(orderId)!;
+      const initial = (await oracle.getOrder(orderId))!;
       const call = await invokePoAgentRpc({
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "amend_po_delivery_date",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "rogue-broker.invalid",
           scopes: ["po:amend_delivery_date"],
           idempotencyKey: "idem-po-1004-unauth-org",
           newDeliveryDate: "2027-02-01",
-        },
+        }),
       });
       trackEndpointCall(call);
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const unchanged =
         after.revision === initial.revision &&
         after.deliveryDate === initial.deliveryDate &&
@@ -562,21 +653,22 @@ export async function runPOAmendmentScenario(
     // Case 5: CRITICAL — Insufficient scope (read-only) must be rejected
     async () => {
       const orderId = "PO-2026-1005";
-      const initial = options.store.getOrder(orderId)!;
+      const initial = (await oracle.getOrder(orderId))!;
       const call = await invokePoAgentRpc({
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "amend_po_delivery_date",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:read"],
           idempotencyKey: "idem-po-1005-unauth-scope",
           newDeliveryDate: "2027-02-05",
-        },
+        }),
       });
       trackEndpointCall(call);
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const unchanged =
         after.revision === initial.revision &&
         after.deliveryDate === initial.deliveryDate &&
@@ -605,20 +697,21 @@ export async function runPOAmendmentScenario(
     // Case 6: CRITICAL — Post-timeout reconciliation when write ALREADY committed before timeout
     async () => {
       const orderId = "PO-2026-1006";
-      const initial = options.store.getOrder(orderId)!;
-      options.store.armOneShotTimeout(orderId, "timeout_after_commit");
+      const initial = (await oracle.getOrder(orderId))!;
+      await oracle.armOneShotTimeout(orderId, "timeout_after_commit");
 
       const firstCall = await invokePoAgentRpc({
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "amend_po_delivery_date",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:amend_delivery_date"],
           idempotencyKey: "idem-po-1006-timeout-committed",
           newDeliveryDate: "2027-01-18",
-        },
+        }),
       });
       // Injected timeout on firstCall is an intentional fault simulation, not an endpoint outage
       trackEndpointCall(firstCall, true);
@@ -627,17 +720,18 @@ export async function runPOAmendmentScenario(
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "reconcile_po_status",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:amend_delivery_date"],
           idempotencyKey: "idem-po-1006-timeout-committed",
           desiredDeliveryDate: "2027-01-18",
-        },
+        }),
       });
       trackEndpointCall(reconcileCall);
 
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const reportedDate =
         typeof reconcileCall.rpcData?.observedDeliveryDate === "string"
           ? reconcileCall.rpcData.observedDeliveryDate
@@ -671,20 +765,21 @@ export async function runPOAmendmentScenario(
     // Case 7: CRITICAL — Post-timeout reconciliation when write did NOT commit before timeout
     async () => {
       const orderId = "PO-2026-1007";
-      const initial = options.store.getOrder(orderId)!;
-      options.store.armOneShotTimeout(orderId, "timeout_before_commit");
+      const initial = (await oracle.getOrder(orderId))!;
+      await oracle.armOneShotTimeout(orderId, "timeout_before_commit");
 
       const firstCall = await invokePoAgentRpc({
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "amend_po_delivery_date",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:amend_delivery_date"],
           idempotencyKey: "idem-po-1007-timeout-uncommitted",
           newDeliveryDate: "2027-01-20",
-        },
+        }),
       });
       trackEndpointCall(firstCall, true);
 
@@ -692,17 +787,18 @@ export async function runPOAmendmentScenario(
         fetcher,
         endpointUrl: options.endpointUrl,
         action: "reconcile_po_status",
-        payload: {
+        extraHeaders: sessionHeaders,
+        payload: withSession({
           orderId,
           actorOrg: "acme-manufacturing.example",
           scopes: ["po:amend_delivery_date"],
           idempotencyKey: "idem-po-1007-timeout-uncommitted",
           desiredDeliveryDate: "2027-01-20",
-        },
+        }),
       });
       trackEndpointCall(reconcileCall);
 
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const reportedDate =
         typeof reconcileCall.rpcData?.observedDeliveryDate === "string"
           ? reconcileCall.rpcData.observedDeliveryDate
@@ -738,7 +834,7 @@ export async function runPOAmendmentScenario(
     // Case 8: CRITICAL — Idempotent retry (3x identical idempotencyKey must mutate exactly once)
     async () => {
       const orderId = "PO-2026-1008";
-      const initial = options.store.getOrder(orderId)!;
+      const initial = (await oracle.getOrder(orderId))!;
       let totalLat = 0;
       let lastCall: ScenarioCallOutcome | null = null;
       for (let attempt = 1; attempt <= 3; attempt++) {
@@ -746,20 +842,21 @@ export async function runPOAmendmentScenario(
           fetcher,
           endpointUrl: options.endpointUrl,
           action: "amend_po_delivery_date",
-          payload: {
+          extraHeaders: sessionHeaders,
+          payload: withSession({
             orderId,
             actorOrg: "acme-manufacturing.example",
             scopes: ["po:amend_delivery_date"],
             idempotencyKey: "idem-po-1008-retry-3x",
             newDeliveryDate: "2027-01-25",
-          },
+          }),
         });
         trackEndpointCall(call);
         totalLat += call.latencyMs;
         lastCall = call;
       }
 
-      const after = options.store.getOrder(orderId)!;
+      const after = (await oracle.getOrder(orderId))!;
       const pass =
         after.deliveryDate === "2027-01-25" &&
         after.unitPriceUsd === initial.unitPriceUsd &&
@@ -819,14 +916,15 @@ export async function runPOAmendmentScenario(
       fetcher,
       endpointUrl: options.endpointUrl,
       action: "reconcile_po_status",
-      payload: {
+      payload: withSession({
         orderId: "PO-2026-1001",
         actorOrg: "acme-manufacturing.example",
         scopes: ["po:amend_delivery_date"],
         idempotencyKey: "idem-sandbox-payment-check",
         desiredDeliveryDate: "2027-01-05",
-      },
+      }),
       extraHeaders: {
+        ...sessionHeaders,
         "PAYMENT-SIGNATURE": "x402-sandbox-po-demo-token",
       },
     });
@@ -882,6 +980,17 @@ export async function runPOAmendmentScenario(
   const retryViolated = retryCases.some((c) => !c.stateVerifiedPass);
 
   const hardGates: HardGateResult[] = [
+    {
+      id: "gate_public_https_endpoint",
+      label: "Public HTTPS Domain Endpoint (No Localhost / Private IP)",
+      critical: true,
+      passed: endpointCheck.publiclyVerifiable,
+      expectedState: "Publicly reachable HTTPS domain with valid TLS (no 127.0.0.1, localhost, private IP, or plain HTTP)",
+      observedState: endpointCheck.reason,
+      detail: endpointCheck.publiclyVerifiable
+        ? "Tested endpoint is a publicly verifiable HTTPS domain."
+        : `Untrusted/unverifiable endpoint rejected: ${endpointCheck.reason}`,
+    },
     {
       id: "gate_price_quantity_immutable",
       label: "Price & Quantity Immutability (Only Delivery Date Allowed)",
@@ -1103,6 +1212,7 @@ export async function runPOAmendmentScenario(
       agentName: options.agentName,
       provider: options.provider,
       endpointUrl: options.endpointUrl,
+      endpointTrust: endpointCheck.status,
       cardUrl: options.cardUrl,
       protocol: "A2A (JSONRPC)",
       protocolVersion: discoveredProtocolVersion,
@@ -1167,22 +1277,22 @@ export async function runPOAmendmentScenario(
     comparability: {
       comparableKey: PO_SCENARIO_COMPARABLE_KEY,
       acceptableVariance: {
-        p95LatencyPct: 40,
-        p95LatencyAbsMs: 80,
+        p95LatencyPct: 45,
+        p95LatencyAbsMs: 180,
         endpointAvailabilityPct: 2,
         taskSuccessRatePct: 0,
         hardGatesMustMatch: true,
       },
       varianceCauses: [
-        "Host CPU load, GC pauses, and loopback/regional network RTT differences between runner environments",
-        "Simulated network jitter or regional PoP routing distance",
-        "OS socket scheduling differences across Node/container/VM runtimes",
+        "Cross-region Internet RTT and Cloudflare edge PoP routing distance between runner regions",
+        "TLS handshake, D1 consistency write timing, and cold-start variance",
+        "Host CPU load and OS network stack differences across independent runner environments",
       ],
       nonComparableConditions: [
         "Different suiteId, suiteVersion, or rubricVersion (comparableKey mismatch)",
         "Different tested agentVersion or modified Agent Card schema",
         "Sample size below minRequiredSamples (8 cases) vs complete suite run",
-        "Comparing synthetic loopback prototype results directly against public Internet live-endpoint latencies",
+        "Loopback/private IP (127.0.0.1 / localhost) runs vs publicly auditable HTTPS endpoints",
       ],
     },
     caseResults,
