@@ -184,19 +184,19 @@ export function ScenarioLeaderboardEntry({
                   <th className="py-3 px-3 text-start font-medium">
                     {isZh ? "采购放行结论" : "Procurement Verdict"}
                   </th>
-                  <th className="py-3 px-3 text-end font-medium">
+                  <th className="py-3 px-3 text-end font-medium whitespace-nowrap">
                     {isZh ? "端点在线率" : "Endpoint Avail."}
                   </th>
-                  <th className="py-3 px-3 text-end font-medium">
+                  <th className="py-3 px-3 text-end font-medium whitespace-nowrap">
                     {isZh ? "任务成功率" : "Task Success"}
                   </th>
-                  <th className="py-3 px-3 text-end font-medium">
+                  <th className="py-3 px-3 text-end font-medium whitespace-nowrap">
                     {isZh ? "P95 延迟" : "P95 Latency"}
                   </th>
-                  <th className="py-3 px-3 text-start font-medium">
+                  <th className="py-3 px-3 text-start font-medium whitespace-nowrap">
                     {isZh ? "支付状态" : "Payment"}
                   </th>
-                  <th className="py-3 ps-3 text-end font-medium">
+                  <th className="py-3 ps-3 text-end font-medium whitespace-nowrap">
                     {isZh ? "证据卡" : "Evidence"}
                   </th>
                 </tr>
@@ -212,7 +212,11 @@ export function ScenarioLeaderboardEntry({
                     <React.Fragment key={slug}>
                       <tr
                         onClick={() => setExpandedSlug(isExpanded ? null : slug)}
-                        className="cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]/65"
+                        className={`cursor-pointer transition-colors ${
+                          isExpanded
+                            ? "bg-[var(--bg-subtle)]/75"
+                            : "hover:bg-[var(--bg-subtle)]/65"
+                        }`}
                       >
                         <td className="py-4 pe-4 align-middle">
                           <div className="font-semibold text-[15px] text-[var(--text-primary)]">
@@ -289,7 +293,11 @@ export function ScenarioLeaderboardEntry({
                               e.stopPropagation();
                               setExpandedSlug(isExpanded ? null : slug);
                             }}
-                            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer transition-colors ${
+                              isExpanded
+                                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]"
+                                : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                            }`}
                           >
                             <span>{isZh ? "证据卡" : "Evidence"}</span>
                             {isExpanded ? (
@@ -300,20 +308,22 @@ export function ScenarioLeaderboardEntry({
                           </button>
                         </td>
                       </tr>
-
-                      {isExpanded && (
-                        <tr>
-                          <td colSpan={7} className="py-5 bg-[var(--bg-subtle)]/35">
-                            <EvidenceCardPanel locale={locale} card={entry} />
-                          </td>
-                        </tr>
-                      )}
                     </React.Fragment>
                   );
                 })}
               </tbody>
             </table>
           </div>
+
+          {expandedSlug &&
+            (() => {
+              const selectedCard = poScenario.entries.find(
+                (e) => e.target.agentSlug === expandedSlug
+              );
+              return selectedCard ? (
+                <EvidenceCardPanel locale={locale} card={selectedCard} />
+              ) : null;
+            })()}
         </section>
       ) : (
         <LeaderboardWorkbench locale={locale} messages={messages} agents={agents} />
