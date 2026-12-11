@@ -12,8 +12,13 @@ import {
 } from "lucide-react";
 import EmailOtpAuthModal, { type VerifiedAuthUser } from "./EmailOtpAuthModal";
 import ClaimVerifyModal, { type OwnershipSnapshot } from "./ClaimVerifyModal";
+import EvidenceCardPanel from "./EvidenceCardPanel";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import { formatQuietGeoAnnotation } from "../i18n/regions";
+import {
+  deriveLegacyV11EvidenceCard,
+  type EvidenceCard,
+} from "../../packages/core/src/evidence";
 import { RUBRIC_WEIGHTS } from "../../packages/core/src/scoring";
 import { SITE_URL } from "../../packages/core/src/attribution";
 import type {
@@ -45,7 +50,7 @@ interface AgentD1RunItem {
   cardSha256?: string;
 }
 
-type ReportTab = "overview" | "connectivity" | "integration";
+type ReportTab = "overview" | "evidence" | "connectivity" | "integration";
 type TrendMetric = "latency" | "uptime";
 type PillarKey = keyof RubricScores;
 
@@ -957,6 +962,17 @@ export default function AgentReportView({
   const [authIntent, setAuthIntent] = useState<"vote" | "claim">("vote");
   const [claimModalOpen, setClaimModalOpen] = useState<boolean>(false);
   const [ownership, setOwnership] = useState<OwnershipSnapshot | null>(agent.ownership ?? null);
+  const [evidenceCard, setEvidenceCard] = useState<EvidenceCard | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void deriveLegacyV11EvidenceCard(liveAgent).then((card) => {
+      if (active) setEvidenceCard(card);
+    });
+    return () => {
+      active = false;
+    };
+  }, [liveAgent]);
 
   const isZh = locale === "zh";
   const voteLabel = isZh ? "推荐" : "Upvote";
@@ -1689,6 +1705,10 @@ export default function AgentReportView({
             [
               { id: "overview", label: t.tabOverview },
               {
+                id: "evidence",
+                label: isZh ? "证据卡与复算" : "Evidence Card",
+              },
+              {
                 id: "connectivity",
                 label: t.tabConnectivity,
                 count: liveRuns.length > 0 ? liveRuns.length : undefined,
@@ -1839,7 +1859,22 @@ export default function AgentReportView({
         )}
 
         {/* ===============================================================
-         * TAB 2: CONNECTIVITY & LIVE RUNS
+         * TAB 2: EVIDENCE CARD & OFFLINE RECOMPUTE
+         * =============================================================== */}
+        {activeTab === "evidence" && (
+          <div>
+            {evidenceCard ? (
+              <EvidenceCardPanel locale={locale} card={evidenceCard} />
+            ) : (
+              <p className="text-[14px] text-[var(--text-tertiary)]">
+                {isZh ? "正在生成规范化证据卡…" : "Preparing verifiable Evidence Card…"}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* ===============================================================
+         * TAB 3: CONNECTIVITY & LIVE RUNS
          * =============================================================== */}
         {activeTab === "connectivity" && (
           <div className="space-y-10">

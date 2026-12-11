@@ -30,6 +30,7 @@ import { createBenchmarkRoutes, createEdgeFetcher, type SelfDispatchFn } from ".
 import { executeWeeklyAuditSweep } from "./lib/weekly-audit";
 import { metaRoutes } from "./routes/meta";
 import { proX402Routes } from "./routes/pro-x402";
+import { scenarioRoutes } from "./routes/scenarios";
 import { v1Routes } from "./routes/v1";
 
 const LOCALE_SET = new Set<string>(SUPPORTED_LOCALES);
@@ -233,6 +234,7 @@ app.route("/", badgeRoutes);
 app.route("/api/v1", authVotesRoutes);
 app.route("/api/v1", claimsRoutes);
 app.route("/", v1Routes);
+app.route("/", scenarioRoutes);
 app.route("/", benchmarkRoutes);
 app.route("/", proX402Routes);
 app.route("/", adminRoutes);

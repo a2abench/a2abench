@@ -1,0 +1,43 @@
+---
+import poScenarioReportJson from "../../../../reports/scenarios/po-delivery-date-amendment/scenario-report.json";
+import isolatedReplayJson from "../../../../reports/scenarios/po-delivery-date-amendment/po-amend-compliant-v1.isolated-env-replay.signed.json";
+import {
+  evaluateReplicationEligibility,
+  type EvidenceCard,
+  type SignedReplicationReport,
+} from "../../../../packages/core/src/evidence";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import ScenarioReportView from "../../../components/ScenarioReportView";
+import { LOCALES, getMessages, type LocaleCode } from "../../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+
+const entries = poScenarioReportJson.entries as unknown as EvidenceCard[];
+const isolatedReplay = isolatedReplayJson as unknown as SignedReplicationReport;
+const isolatedEligibility = await evaluateReplicationEligibility(isolatedReplay, entries[0]);
+const isZh = locale === "zh";
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${isZh ? poScenarioReportJson.scenario.titleZh : poScenarioReportJson.scenario.titleEn} · ${messages.meta.siteName}`}
+  description={isZh ? poScenarioReportJson.scenario.contractSummaryZh : poScenarioReportJson.scenario.contractSummaryEn}
+  currentPath="/scenarios/po-delivery-date-amendment"
+  activeNav="leaderboard"
+>
+  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
+    <ScenarioReportView
+      client:load
+      locale={locale}
+      scenario={poScenarioReportJson.scenario}
+      entries={entries}
+      isolatedReplay={isolatedReplay}
+      isolatedEligibility={isolatedEligibility}
+    />
+  </section>
+</BaseLayout>

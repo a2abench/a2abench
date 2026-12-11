@@ -1,10 +1,13 @@
 ---
 import agentsSeed from "../../../data/agents.seed.json";
+import poScenarioReportJson from "../../../reports/scenarios/po-delivery-date-amendment/scenario-report.json";
 import type { A2AAgentRecord } from "../../../packages/core/src/types";
 import { SITE_URL } from "../../../packages/core/src/attribution";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import HeroInspector from "../../components/HeroInspector";
-import LeaderboardWorkbench from "../../components/LeaderboardWorkbench";
+import ScenarioLeaderboardEntry, {
+  type ScenarioBundleSummary,
+} from "../../components/ScenarioLeaderboardEntry";
 import CiteAttributionBox from "../../components/CiteAttributionBox";
 import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../i18n/locales";
 
@@ -27,6 +30,8 @@ const stats = {
   l2Count: agents.filter((a) => a.verificationTier === "L2").length,
   x402Count: agents.filter((a) => a.payment.supportsX402).length,
 };
+
+const poScenario = poScenarioReportJson as unknown as ScenarioBundleSummary;
 
 const sampleUrls = [
   { label: "Khoa Phan", url: "https://khoaphan.dev/.well-known/agent-card.json" },
@@ -51,11 +56,12 @@ const sampleUrls = [
   />
 
   <section class="max-w-6xl mx-auto px-5 sm:px-8 pb-16 space-y-10">
-    <LeaderboardWorkbench
+    <ScenarioLeaderboardEntry
       client:load
       locale={locale}
       messages={messages}
       agents={leaderboardAgents}
+      poScenario={poScenario}
     />
 
     <CiteAttributionBox

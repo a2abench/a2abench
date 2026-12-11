@@ -48,7 +48,7 @@ const pillars = [
     weight: "15%",
     name: messages.report.kpiSecurity,
     criteria:
-      "Strict HTTPS/TLS transport, explicit OAuth 2.0 / OIDC / mTLS securitySchemes, supportsAuthenticatedExtendedCard isolation, and A2ASecBench prompt/protocol resilience.",
+      "Strict HTTPS/TLS transport, explicit OAuth 2.0 / OIDC / mTLS securitySchemes (vendor-declared in Agent Card under v1.1), supportsAuthenticatedExtendedCard isolation, and error-body stack/prompt leakage hygiene. Scenario v2.0 adds active authorization-boundary and forbidden-mutation state checks.",
   },
   {
     key: "payment",
@@ -173,6 +173,35 @@ const pillars = [
             </span>
           </a>
         ))}
+      </div>
+    </div>
+
+    <div class="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <h2 class="text-[16px] font-semibold text-[var(--text-primary)]">
+          {locale === "zh"
+            ? "v2.0 采购场景原型、公信力治理与更正台账"
+            : "v2.0 Procurement Scenarios, Governance & Correction Ledger"}
+        </h2>
+        <p class="text-[13.5px] leading-[1.65] text-[var(--text-secondary)]">
+          {locale === "zh"
+            ? "查看资金披露、付费测试红线、利益冲突回避、不可擦除更正日志，以及首个「跨公司修改采购订单」状态终态核验原型报告。"
+            : "Review funding disclosures, paid-testing prohibitions, COI recusal, the immutable correction ledger, and our first state-verified procurement scenario prototype."}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <a
+          href={localizePath(locale, "/governance")}
+          class="btn-subtle px-4 py-2 rounded-xl text-[13.5px]"
+        >
+          {locale === "zh" ? "公信力与更正台账" : "Governance & Ledger"}
+        </a>
+        <a
+          href={localizePath(locale, "/scenarios/po-delivery-date-amendment")}
+          class="btn-brand px-4 py-2 rounded-xl text-[13.5px]"
+        >
+          {locale === "zh" ? "采购场景报告 →" : "Scenario Report →"}
+        </a>
       </div>
     </div>
 
