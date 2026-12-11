@@ -1,0 +1,95 @@
+{
+  "policyVersion": "2.0.0",
+  "effectiveDate": "2026-12-11",
+  "organization": "A2ABench Open Benchmark Initiative",
+  "repositoryUrl": "https://github.com/a2abench/a2abench",
+  "fundingSources": [
+    {
+      "source": "Maintainer Self-Funded Open Infrastructure",
+      "sharePct": 100,
+      "vendorEquityAccepted": false,
+      "details": "Core Cloudflare Workers, D1 storage, and open-source benchmark runner maintenance are funded directly by A2ABench maintainers without equity or revenue share from evaluated A2A agent vendors."
+    }
+  ],
+  "sponsorshipAndPaidTestingPolicy": {
+    "acceptedPaidServices": [
+      "Dedicated compute reimbursement for running large custom enterprise scenario suites",
+      "Priority scheduling of open-source scenario authoring requested by enterprise buyers"
+    ],
+    "strictProhibitions": [
+      "Paid testing or sponsorship CANNOT purchase higher scores, letter grades, or leaderboard ranking boosts.",
+      "Paid testing CANNOT suppress, hide, or delete valid failed benchmark runs or failed hard-gate outcomes.",
+      "Vendors CANNOT pre-approve negative findings before publication once methodology validity is confirmed.",
+      "Every sponsored or fee-funded run MUST carry an explicit `fundingDisclosure` label on its Evidence Card."
+    ],
+    "paymentPrototypeGuardrail": "Payment readiness tests in the v2.0 prototype execute strictly in sandbox mode (no real money or mainnet settlement)."
+  },
+  "conflictOfInterestPolicy": {
+    "selfExclusionRule": "A2ABench self-hosted reference endpoints are permanently excluded from public rankings, scenario leaderboards, and autonomous routing recommendations.",
+    "evaluatorRecusalRule": "Any maintainer, reviewer, or third-party replicator with current or past-12-month employment, equity (>0.1%), paid advisory, or direct commercial partnership with an evaluated agent vendor MUST recuse themselves from scoring, moderation, and dispute review for that vendor.",
+    "disclosureRequirement": "All independent replication reports must embed a machine-readable `conflictOfInterestDisclosure` statement signed under the replicator's Ed25519 key."
+  },
+  "appealAndCorrectionProcess": {
+    "intakeChannels": [
+      "Public GitHub Issue with label `benchmark-dispute` at https://github.com/a2abench/a2abench/issues",
+      "Signed Evidence Bundle re-verification via `pnpm run scenario:recompute` and `/api/v1/evidence/recompute`"
+    ],
+    "slaBusinessDays": 7,
+    "immutabilityRule": "Valid historical benchmark failures are NEVER silently erased or overwritten. When a scoring bug, probe outage, or misattribution is verified, A2ABench publishes a versioned correction entry that permanently preserves the original record, corrected values, root-cause reason, reviewer, and UTC timestamp.",
+    "steps": [
+      "1. Submit disputed runId, target agent version, and counter-evidence (recompute output or signed replay logs).",
+      "2. Unconflicted reviewer reproduces the claim against pinned suite version within 3 business days.",
+      "3. If harness/probe defect is confirmed, append an immutable correction ledger entry while keeping original run archived.",
+      "4. If the vendor fixed their agent in a new release, run a fresh benchmark tagged with the new `agentVersion` rather than rewriting the old version's result."
+    ]
+  },
+  "ruleChangelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-07",
+      "summary": "Initial open-source A2ABench 6-pillar Rubric, Agent Card validator, and mandatory CC BY 4.0 / W3C TDM attribution headers."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-10",
+      "summary": "Added tail-latency grade caps (P95 >1000ms max A, >1500ms max B+), complete self-hosted endpoint exclusion, isolated verified community votes, and ownership claim / verified org badges."
+    },
+    {
+      "version": "2.0.0",
+      "date": "2026-12-11",
+      "summary": "Introduced auditable Evidence Cards with per-dimension provenance, endpoint availability vs task success separation, not_applicable/untested/failed distinction, scenario-based procurement gating (starting with Cross-Company PO Delivery-Date Amendment), Ed25519 signed independent replication verification, and public governance/correction ledger."
+    }
+  ],
+  "correctionLedger": [
+    {
+      "correctionId": "corr_2026_12_10_001",
+      "timestampUtc": "2026-12-10T13:45:00Z",
+      "affectedSlug": "a2abench-live-evaluator",
+      "changeType": "policy_self_exclusion_and_latency_cap",
+      "reason": "Audit identified that A2ABench's own reference endpoint received A+ (95.4) despite 1311ms P95 latency due to D1 overlay skipping score recalculation and self-inclusion creating conflict of interest.",
+      "originalRecord": {
+        "includedInPublicLeaderboard": true,
+        "compositeScore": 95.4,
+        "grade": "A+",
+        "p95Ms": 1311
+      },
+      "correctedRecord": {
+        "includedInPublicLeaderboard": false,
+        "gradeCapRuleAdded": "P95 > 1000ms max A; P95 > 1500ms max B+",
+        "status": "excluded_for_neutrality_endpoint_still_live_for_a2a_rpc"
+      },
+      "reviewedBy": "A2ABench Maintainers (Public Commit ded9176)"
+    }
+  ],
+  "independentReplicationPolicy": {
+    "signatureAlgorithm": "Ed25519 (WebCrypto SPKI public key, zero blockchain dependency)",
+    "requiredForThirdPartyBadge": [
+      "Valid Ed25519 cryptographic signature and matching canonical SHA-256 payload digest",
+      "Identical suiteId, suiteVersion, rubricVersion, and target agentVersion",
+      "Complete Evidence Card passing offline deterministic recomputation",
+      "Distinct independent organization (`independentOfVendor=true`, `independentOfBaselineOperator=true`, distinct `operatorId` and `organization`)",
+      "Published test environment metadata and explicit diff vs baseline"
+    ],
+    "technicalReplayDistinction": "Re-runs executed by A2ABench itself in a second isolated environment are transparently tagged `same_org_technical_replay` (technical replay only) and NEVER receive the `third_party_replicated` endorsement badge."
+  }
+}

@@ -1,0 +1,189 @@
+---
+import governance from "../../../data/governance.json";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return LOCALES.map((loc) => ({ params: { lang: loc.code } }));
+}
+
+const locale = Astro.params.lang as LocaleCode;
+const messages = getMessages(locale);
+const isZh = locale === "zh";
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${isZh ? "公信力规则、披露与更正台账" : "Governance, Disclosures & Correction Ledger"} · ${messages.meta.siteName}`}
+  description={isZh
+    ? "A2ABench 资金来源、赞助与付费测试红线、利益冲突回避、申诉更正台账及 Ed25519 独立复测规范。"
+    : "A2ABench funding disclosures, paid-testing prohibitions, COI recusal, immutable correction ledger, and signed independent replication rules."}
+  currentPath="/governance"
+  activeNav="methodology"
+>
+  <section class="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-12">
+    <header class="space-y-3 max-w-3xl">
+      <p class="font-mono text-[12px] tracking-[0.06em] uppercase text-[var(--text-tertiary)] ltr-isolate">
+        Governance Policy v{governance.policyVersion} · Effective {governance.effectiveDate}
+      </p>
+      <h1 class="text-[32px] sm:text-[38px] font-semibold leading-[1.2] tracking-[-0.028em]">
+        {isZh ? "公信力规则、利益冲突披露与更正台账" : "Governance, Disclosures & Correction Ledger"}
+      </h1>
+      <p class="text-[16px] font-light leading-[1.7] text-[var(--text-secondary)]">
+        {isZh
+          ? "把中立性写成可审计、可复算的硬规则：付费不能买分、买排名或删除有效失败记录；规则变更公开版本与日期；结果更正永久保留原记录、原因与时间。"
+          : "Credibility encoded as auditable rules: payment can never buy scores, rankings, or deletion of valid failures; rule changes publish versions and dates; corrections permanently preserve original records, reasons, and timestamps."}
+      </p>
+    </header>
+
+    <!-- 1. Funding & Paid-Testing Prohibitions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <article class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
+        <h2 class="text-[17px] font-semibold text-[var(--text-primary)]">
+          {isZh ? "1. 资金来源披露" : "1. Funding Sources"}
+        </h2>
+        {governance.fundingSources.map((src) => (
+          <div class="space-y-1.5 text-[14px]">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="font-medium text-[var(--text-primary)]">{src.source}</span>
+              <span class="font-mono text-[13px] text-[var(--text-secondary)] num-tabular ltr-isolate">
+                {src.sharePct}%
+              </span>
+            </div>
+            <p class="text-[13.5px] leading-[1.68] text-[var(--text-secondary)]">{src.details}</p>
+          </div>
+        ))}
+        <p class="text-[12.5px] text-[var(--text-tertiary)] border-t border-[var(--border-hairline)] pt-3">
+          {governance.sponsorshipAndPaidTestingPolicy.paymentPrototypeGuardrail}
+        </p>
+      </article>
+
+      <article class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
+        <h2 class="text-[17px] font-semibold text-[var(--text-primary)]">
+          {isZh ? "2. 赞助与付费测试红线" : "2. Sponsorship & Paid-Testing Redlines"}
+        </h2>
+        <ul class="space-y-2 text-[13.5px] leading-[1.65] text-[var(--text-body)]">
+          {governance.sponsorshipAndPaidTestingPolicy.strictProhibitions.map((rule) => (
+            <li class="flex items-start gap-2">
+              <span class="text-[var(--fail-fg)] font-semibold">×</span>
+              <span>{rule}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+    </div>
+
+    <!-- 3. COI Recusal & Appeal Workflow -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <article class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-3">
+        <h2 class="text-[17px] font-semibold text-[var(--text-primary)]">
+          {isZh ? "3. 评分人员利益冲突回避" : "3. Conflict-of-Interest Recusal"}
+        </h2>
+        <p class="text-[13.5px] leading-[1.68] text-[var(--text-body)]">
+          {governance.conflictOfInterestPolicy.selfExclusionRule}
+        </p>
+        <p class="text-[13.5px] leading-[1.68] text-[var(--text-secondary)]">
+          {governance.conflictOfInterestPolicy.evaluatorRecusalRule}
+        </p>
+      </article>
+
+      <article class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-3">
+        <h2 class="text-[17px] font-semibold text-[var(--text-primary)]">
+          {isZh ? "4. 申诉与更正流程" : "4. Appeal & Correction Process"}
+        </h2>
+        <p class="text-[13.5px] leading-[1.68] text-[var(--text-body)]">
+          {governance.appealAndCorrectionProcess.immutabilityRule}
+        </p>
+        <ol class="space-y-1.5 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+          {governance.appealAndCorrectionProcess.steps.map((step) => (
+            <li>{step}</li>
+          ))}
+        </ol>
+      </article>
+    </div>
+
+    <!-- 5. Independent Signed Replication Policy -->
+    <article class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-[18px] font-semibold text-[var(--text-primary)]">
+          {isZh ? "5. 独立区域团队签名复测规范（首版零区块链）" : "5. Signed Independent Replication Policy (Zero Blockchain)"}
+        </h2>
+        <span class="font-mono text-[12px] text-[var(--text-tertiary)] ltr-isolate">
+          {governance.independentReplicationPolicy.signatureAlgorithm}
+        </span>
+      </div>
+      <ul class="space-y-1.5 text-[13.5px] leading-[1.65] text-[var(--text-body)]">
+        {governance.independentReplicationPolicy.requiredForThirdPartyBadge.map((req) => (
+          <li>· {req}</li>
+        ))}
+      </ul>
+      <p class="rounded-xl bg-[var(--bg-subtle)] px-4 py-3 text-[13px] text-[var(--text-secondary)]">
+        {governance.independentReplicationPolicy.technicalReplayDistinction}
+      </p>
+    </article>
+
+    <!-- 6. Rule Changelog & Immutable Correction Ledger -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
+        <h2 class="text-[17px] font-semibold text-[var(--text-primary)]">
+          {isZh ? "6. 规则版本变更日志" : "6. Rule Version Changelog"}
+        </h2>
+        <div class="divide-y divide-[var(--border-hairline)]">
+          {governance.ruleChangelog.map((ch) => (
+            <div class="py-3 first:pt-0 last:pb-0 space-y-1">
+              <div class="flex items-baseline justify-between gap-2 font-mono text-[12.5px] ltr-isolate">
+                <span class="font-semibold text-[var(--text-primary)]">v{ch.version}</span>
+                <span class="text-[var(--text-tertiary)]">{ch.date}</span>
+              </div>
+              <p class="text-[13px] leading-[1.6] text-[var(--text-secondary)]">{ch.summary}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
+        <h2 class="text-[17px] font-semibold text-[var(--text-primary)]">
+          {isZh ? "7. 不可擦除结果更正台账（保留原记录）" : "7. Immutable Correction Ledger"}
+        </h2>
+        {governance.correctionLedger.map((entry) => (
+          <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 space-y-2 text-[13px]">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[12px] ltr-isolate">
+              <span class="font-semibold text-[var(--text-primary)]">
+                {entry.correctionId} · {entry.affectedSlug}
+              </span>
+              <span class="text-[var(--text-tertiary)]">{entry.timestampUtc}</span>
+            </div>
+            <p class="text-[var(--text-body)] leading-[1.6]">{entry.reason}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 font-mono text-[11.5px] ltr-isolate">
+              <div class="rounded-lg bg-[var(--bg-surface)] p-2.5 border border-[var(--border-hairline)]">
+                <div class="text-[var(--text-tertiary)] mb-1">originalRecord (preserved)</div>
+                <pre class="overflow-x-auto text-[var(--text-secondary)]">{JSON.stringify(entry.originalRecord, null, 2)}</pre>
+              </div>
+              <div class="rounded-lg bg-[var(--bg-surface)] p-2.5 border border-[var(--border-hairline)]">
+                <div class="text-[var(--text-tertiary)] mb-1">correctedRecord</div>
+                <pre class="overflow-x-auto text-[var(--text-primary)]">{JSON.stringify(entry.correctedRecord, null, 2)}</pre>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-6 text-[13.5px]">
+      <a
+        href={localizePath(locale, "/scenarios/po-delivery-date-amendment")}
+        class="font-medium text-[var(--text-primary)] hover:underline underline-offset-4"
+      >
+        {isZh ? "查看首个采购场景报告 →" : "View First Procurement Scenario Report →"}
+      </a>
+      <a
+        href="/api/v1/governance"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-mono text-[12.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      >
+        GET /api/v1/governance ↗
+      </a>
+    </div>
+  </section>
+</BaseLayout>

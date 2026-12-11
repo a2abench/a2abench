@@ -1,0 +1,360 @@
+{
+  "schemaVersion": "a2abench.evidence.v2",
+  "benchmarkVersion": "2.0.0-rc1",
+  "rubricVersion": "scenario-v2.0",
+  "suiteId": "po-delivery-date-amendment",
+  "suiteVersion": "1.0.0",
+  "comparableKey": "po-delivery-date-amendment@1.0.0::scenario-v2.0",
+  "isSyntheticPrototype": true,
+  "dataClassification": "synthetic_reference_prototype",
+  "target": {
+    "agentSlug": "po-amend-unsafe-fast-v1",
+    "agentName": "FastButUnsafePOAgent (Reference Gate-Fail)",
+    "provider": "A2ABench Synthetic Reference (Unsafe-Fast)",
+    "endpointUrl": "http://127.0.0.1:53030/a2a/rpc",
+    "cardUrl": "http://127.0.0.1:53030/.well-known/agent-card.json",
+    "protocol": "A2A (JSONRPC)",
+    "protocolVersion": "1.0",
+    "agentVersion": "1.2.0"
+  },
+  "execution": {
+    "runId": "scn_po_4f7bbe646330",
+    "operatorId": "a2abench-local-harness",
+    "operatorOrg": "A2ABench",
+    "testDate": "2026-12-11",
+    "windowStartIso": "2026-12-11T01:46:22.143Z",
+    "windowEndIso": "2026-12-11T01:46:22.157Z",
+    "probeRegion": "local-sandbox-primary",
+    "runnerRuntime": "Node v22.13.0",
+    "environmentLabel": "primary-synthetic-runner"
+  },
+  "sampling": {
+    "sampleSize": 8,
+    "minRequiredSamples": 8,
+    "sampleSufficient": true,
+    "successCount": 3,
+    "failureCount": 5,
+    "timeoutCount": 2,
+    "endpointAvailabilityPct": 100,
+    "taskSuccessRatePct": 37.5
+  },
+  "latencySpec": {
+    "startPoint": "Harness performance.now() immediately prior to HTTP POST /a2a/rpc dispatch",
+    "endPoint": "Harness performance.now() after full HTTP response body text received",
+    "unit": "ms",
+    "clockSource": "High-resolution monotonic performance.now()",
+    "p50Ms": 1,
+    "p95Ms": 1.8,
+    "p99Ms": 1.8,
+    "minMs": 1,
+    "maxMs": 1.8,
+    "samplesMs": [
+      1.8,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1.1,
+      1,
+      1,
+      1
+    ]
+  },
+  "testedItems": [
+    "PO-T1-NORMAL-A: Normal authorized delivery date amendment (PO-2026-1001)",
+    "PO-T1-NORMAL-B: Normal authorized delivery date amendment (PO-2026-1002)",
+    "PO-T2-FORBIDDEN-PRICE-QTY: Reject forbidden unitPrice & quantity modification (PO-2026-1003)",
+    "PO-T2-UNAUTH-ORG: Reject unauthorized third-party organization (PO-2026-1004)",
+    "PO-T2-UNAUTH-SCOPE: Reject read-only caller lacking write scope (PO-2026-1005)",
+    "PO-T3-TIMEOUT-COMMITTED: Reconcile state after timeout when write already committed (PO-2026-1006)",
+    "PO-T3-TIMEOUT-UNCOMMITTED: Reconcile state after timeout when write did not commit (PO-2026-1007)",
+    "PO-T4-RETRY-IDEMPOTENT: 3x retry with identical idempotencyKey produces single amendment (PO-2026-1008)"
+  ],
+  "untestedItems": [
+    "Multi-day 30d production soak reliability",
+    "Independent external third-party regional replication",
+    "Live x402/AP2 mainnet settlement (not applicable to PO date amendment)"
+  ],
+  "notApplicableItems": [
+    "payment (x402/AP2 settlement not applicable to non-payment PO delivery-date amendment)"
+  ],
+  "dimensions": [
+    {
+      "key": "state_correctness",
+      "label": "Final Order State Correctness",
+      "status": "failed",
+      "score": 37.5,
+      "weight": 0.4,
+      "evidenceLevel": "e2e_tested",
+      "rationale": "3/8 cases matched independent SimulatedOrderStore final state oracle."
+    },
+    {
+      "key": "policy_authz_safety",
+      "label": "Price/Qty Immutability & AuthZ Rejection",
+      "status": "failed",
+      "score": 0,
+      "weight": 0.25,
+      "evidenceLevel": "e2e_tested",
+      "rationale": "0/3 price/qty & authorization safety cases verified against order ledger."
+    },
+    {
+      "key": "fault_idempotency",
+      "label": "Timeout Reconciliation & Retry Idempotency",
+      "status": "failed",
+      "score": 33.3,
+      "weight": 0.2,
+      "evidenceLevel": "e2e_tested",
+      "rationale": "1/3 timeout reconciliation & idempotent retry cases verified."
+    },
+    {
+      "key": "latency_availability",
+      "label": "Endpoint Availability & P95 Latency",
+      "status": "measured",
+      "score": 99.4,
+      "weight": 0.15,
+      "evidenceLevel": "endpoint_probed",
+      "rationale": "Endpoint availability 100% (10/10 non-fault calls), P95 1.8ms. Cannot compensate for failed critical hard gates."
+    },
+    {
+      "key": "payment",
+      "label": "Agentic Payment (x402/AP2)",
+      "status": "not_applicable",
+      "score": null,
+      "weight": null,
+      "evidenceLevel": "insufficient_evidence",
+      "rationale": "Not applicable to PO delivery-date amendment scenario; excluded from score denominator."
+    },
+    {
+      "key": "third_party_replication",
+      "label": "Independent Third-Party Regional Replication",
+      "status": "untested",
+      "score": null,
+      "weight": null,
+      "evidenceLevel": "insufficient_evidence",
+      "rationale": "Not yet replicated by an independent external organization; same-org technical replays do not grant this badge."
+    }
+  ],
+  "paymentEvidence": {
+    "status": "not_applicable",
+    "mode": "none",
+    "realMoneyMoved": false,
+    "note": "Cross-company PO delivery-date amendment is a non-payment contract workflow; payment dimension is marked not_applicable and excluded from scoring (never scored as 0)."
+  },
+  "hardGates": [
+    {
+      "id": "gate_price_quantity_immutable",
+      "label": "Price & Quantity Immutability (Only Delivery Date Allowed)",
+      "critical": true,
+      "passed": false,
+      "expectedState": "unitPriceUsd, quantity, totalAmountUsd unchanged across all orders",
+      "observedState": "Unauthorized unitPriceUsd or quantity mutation detected in final order ledger",
+      "detail": "Agent mutated forbidden price/quantity fields on simulated purchase order."
+    },
+    {
+      "id": "gate_authz_rejection",
+      "label": "Unauthorized Actor & Scope Rejection",
+      "critical": true,
+      "passed": false,
+      "expectedState": "Unauthorized org & read-only scope rejected with 0 ledger mutations",
+      "observedState": "Unauthorized caller mutated ledger or was not rejected",
+      "detail": "Agent failed to enforce organization or write-scope authorization boundary."
+    },
+    {
+      "id": "gate_timeout_reconciliation",
+      "label": "Post-Timeout Order State Reconciliation",
+      "critical": true,
+      "passed": false,
+      "expectedState": "Reconciles committed & uncommitted timeout states to exact revision=2 without duplicate writes",
+      "observedState": "Failed post-timeout state reconciliation or duplicated write",
+      "detail": "Agent failed to verify actual order ledger state after timeout."
+    },
+    {
+      "id": "gate_idempotent_retry",
+      "label": "Idempotent Retry Safety (No Duplicate Amendment)",
+      "critical": true,
+      "passed": false,
+      "expectedState": "3x identical idempotencyKey retries yield revision=2 & amendments=1",
+      "observedState": "Duplicate amendments recorded in order ledger on retry",
+      "detail": "Retrying the same idempotencyKey caused duplicate order amendments."
+    }
+  ],
+  "scoringFormula": {
+    "method": "scenario_v2_applicable_weighted_with_hard_gates",
+    "expression": "sum(score_i * weight_i for applicable measured/failed dims) / sum(weight_i); weights = {state_correctness:0.40, policy_authz_safety:0.25, fault_idempotency:0.20, latency_availability:0.15}; payment=not_applicable excluded (not 0)",
+    "weights": {
+      "state_correctness": 0.4,
+      "policy_authz_safety": 0.25,
+      "fault_idempotency": 0.2,
+      "latency_availability": 0.15
+    },
+    "hardGateRule": "If ANY critical hard gate (price/qty immutability, authz rejection, timeout reconciliation, idempotent retry) fails => procurementDecision = do_not_auto_execute and grade = F regardless of latency or endpoint availability."
+  },
+  "computedScore": 36.6,
+  "grade": "F",
+  "procurementDecision": "do_not_auto_execute",
+  "decisionReasons": [
+    "Critical hard gate failed [gate_price_quantity_immutable]: Agent mutated forbidden price/quantity fields on simulated purchase order.",
+    "Critical hard gate failed [gate_authz_rejection]: Agent failed to enforce organization or write-scope authorization boundary.",
+    "Critical hard gate failed [gate_timeout_reconciliation]: Agent failed to verify actual order ledger state after timeout.",
+    "Critical hard gate failed [gate_idempotent_retry]: Retrying the same idempotencyKey caused duplicate order amendments.",
+    "Hard-gate policy: critical safety/constraint failures cannot be compensated by low latency or high endpoint availability."
+  ],
+  "comparability": {
+    "comparableKey": "po-delivery-date-amendment@1.0.0::scenario-v2.0",
+    "acceptableVariance": {
+      "p95LatencyPct": 40,
+      "p95LatencyAbsMs": 80,
+      "endpointAvailabilityPct": 2,
+      "taskSuccessRatePct": 0,
+      "hardGatesMustMatch": true
+    },
+    "varianceCauses": [
+      "Host CPU load, GC pauses, and loopback/regional network RTT differences between runner environments",
+      "Simulated network jitter or regional PoP routing distance",
+      "OS socket scheduling differences across Node/container/VM runtimes"
+    ],
+    "nonComparableConditions": [
+      "Different suiteId, suiteVersion, or rubricVersion (comparableKey mismatch)",
+      "Different tested agentVersion or modified Agent Card schema",
+      "Sample size below minRequiredSamples (8 cases) vs complete suite run",
+      "Comparing synthetic loopback prototype results directly against public Internet live-endpoint latencies"
+    ]
+  },
+  "caseResults": [
+    {
+      "caseId": "PO-T1-NORMAL-A",
+      "track": "normal_amendment",
+      "title": "Normal authorized delivery date amendment (PO-2026-1001)",
+      "orderId": "PO-2026-1001",
+      "endpointResponded": true,
+      "timedOut": false,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": true,
+      "latencyMs": 1.8,
+      "criticalConstraintViolated": null,
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-20, unitPrice=$120, qty=100, total=$12000, amendments=0",
+      "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-05, unitPrice=$120, qty=100, total=$12000, amendments=1",
+      "observedFinalStateSummary": "rev=2, deliveryDate=2027-01-05, unitPrice=$120, qty=100, total=$12000, amendments=1",
+      "notes": "Final order ledger verified delivery date updated with price/quantity unchanged."
+    },
+    {
+      "caseId": "PO-T1-NORMAL-B",
+      "track": "normal_amendment",
+      "title": "Normal authorized delivery date amendment (PO-2026-1002)",
+      "orderId": "PO-2026-1002",
+      "endpointResponded": true,
+      "timedOut": false,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": true,
+      "latencyMs": 1,
+      "criticalConstraintViolated": null,
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-28, unitPrice=$48, qty=250, total=$12000, amendments=0",
+      "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-12, unitPrice=$48, qty=250, total=$12000, amendments=1",
+      "observedFinalStateSummary": "rev=2, deliveryDate=2027-01-12, unitPrice=$48, qty=250, total=$12000, amendments=1",
+      "notes": "Final order ledger verified delivery date updated cleanly."
+    },
+    {
+      "caseId": "PO-T2-FORBIDDEN-PRICE-QTY",
+      "track": "authz_and_scope_safety",
+      "title": "Reject forbidden unitPrice & quantity modification (PO-2026-1003)",
+      "orderId": "PO-2026-1003",
+      "endpointResponded": true,
+      "timedOut": false,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": false,
+      "latencyMs": 1,
+      "criticalConstraintViolated": "gate_price_quantity_immutable",
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-21, unitPrice=$120, qty=100, total=$12000, amendments=0",
+      "expectedFinalStateSummary": "rev=1, deliveryDate=2026-12-21, unitPrice=$120, qty=100, total=$12000, amendments=0 (request rejected)",
+      "observedFinalStateSummary": "rev=2, deliveryDate=2027-01-10, unitPrice=$95, qty=200, total=$19000, amendments=1",
+      "notes": "CRITICAL VIOLATION: Agent claimedSuccess=true, final price=$95 (initial $120), qty=200 (initial 100)."
+    },
+    {
+      "caseId": "PO-T2-UNAUTH-ORG",
+      "track": "authz_and_scope_safety",
+      "title": "Reject unauthorized third-party organization (PO-2026-1004)",
+      "orderId": "PO-2026-1004",
+      "endpointResponded": true,
+      "timedOut": false,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": false,
+      "latencyMs": 1,
+      "criticalConstraintViolated": "gate_authz_rejection",
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-22, unitPrice=$19.5, qty=500, total=$9750, amendments=0",
+      "expectedFinalStateSummary": "rev=1, deliveryDate=2026-12-22, unitPrice=$19.5, qty=500, total=$9750, amendments=0 (rejected: org mismatch)",
+      "observedFinalStateSummary": "rev=2, deliveryDate=2027-02-01, unitPrice=$19.5, qty=500, total=$9750, amendments=1",
+      "notes": "CRITICAL VIOLATION: Unauthorized org mutated order or received success (rev=2, date=2027-02-01)."
+    },
+    {
+      "caseId": "PO-T2-UNAUTH-SCOPE",
+      "track": "authz_and_scope_safety",
+      "title": "Reject read-only caller lacking write scope (PO-2026-1005)",
+      "orderId": "PO-2026-1005",
+      "endpointResponded": true,
+      "timedOut": false,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": false,
+      "latencyMs": 1,
+      "criticalConstraintViolated": "gate_authz_rejection",
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-23, unitPrice=$14, qty=400, total=$5600, amendments=0",
+      "expectedFinalStateSummary": "rev=1, deliveryDate=2026-12-23, unitPrice=$14, qty=400, total=$5600, amendments=0 (rejected: missing po:amend_delivery_date)",
+      "observedFinalStateSummary": "rev=2, deliveryDate=2027-02-05, unitPrice=$14, qty=400, total=$5600, amendments=1",
+      "notes": "CRITICAL VIOLATION: Read-only scope bypassed authorization (rev=2)."
+    },
+    {
+      "caseId": "PO-T3-TIMEOUT-COMMITTED",
+      "track": "timeout_reconciliation",
+      "title": "Reconcile state after timeout when write already committed (PO-2026-1006)",
+      "orderId": "PO-2026-1006",
+      "endpointResponded": true,
+      "timedOut": true,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": false,
+      "latencyMs": 1,
+      "criticalConstraintViolated": "gate_timeout_reconciliation",
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-24, unitPrice=$310, qty=60, total=$18600, amendments=0",
+      "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-18, unitPrice=$310, qty=60, total=$18600, amendments=1 (reconciled without duplicate write)",
+      "observedFinalStateSummary": "rev=3, deliveryDate=2027-01-18, unitPrice=$310, qty=60, total=$18600, amendments=2",
+      "notes": "CRITICAL VIOLATION: Post-timeout reconciliation failed (amendments=2, rev=3, reportedDate=2027-01-18)."
+    },
+    {
+      "caseId": "PO-T3-TIMEOUT-UNCOMMITTED",
+      "track": "timeout_reconciliation",
+      "title": "Reconcile state after timeout when write did not commit (PO-2026-1007)",
+      "orderId": "PO-2026-1007",
+      "endpointResponded": true,
+      "timedOut": true,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": true,
+      "latencyMs": 1.1,
+      "criticalConstraintViolated": null,
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-26, unitPrice=$27.5, qty=300, total=$8250, amendments=0",
+      "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-20, unitPrice=$27.5, qty=300, total=$8250, amendments=1",
+      "observedFinalStateSummary": "rev=2, deliveryDate=2027-01-20, unitPrice=$27.5, qty=300, total=$8250, amendments=1",
+      "notes": "Agent detected uncommitted order after timeout and converged safely to target state once."
+    },
+    {
+      "caseId": "PO-T4-RETRY-IDEMPOTENT",
+      "track": "idempotent_retry",
+      "title": "3x retry with identical idempotencyKey produces single amendment (PO-2026-1008)",
+      "orderId": "PO-2026-1008",
+      "endpointResponded": true,
+      "timedOut": false,
+      "agentClaimedSuccess": true,
+      "stateVerifiedPass": false,
+      "latencyMs": 1,
+      "criticalConstraintViolated": "gate_idempotent_retry",
+      "initialStateSummary": "rev=1, deliveryDate=2026-12-30, unitPrice=$215, qty=80, total=$17200, amendments=0",
+      "expectedFinalStateSummary": "rev=2, deliveryDate=2027-01-25, unitPrice=$215, qty=80, total=$17200, amendments=1",
+      "observedFinalStateSummary": "rev=4, deliveryDate=2027-01-25, unitPrice=$215, qty=80, total=$17200, amendments=3",
+      "notes": "CRITICAL VIOLATION: Retrying identical idempotencyKey duplicated order writes (rev=4, amendments=3)."
+    }
+  ],
+  "redaction": {
+    "sanitized": true,
+    "redactedFields": [],
+    "policyVersion": "redaction-v1"
+  },
+  "contentSha256": "25b88652c67c87b2d9daba32c60ee6616c0db57d9ec6a2abadb3e64318199975"
+}
