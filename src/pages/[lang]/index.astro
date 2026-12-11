@@ -1,11 +1,13 @@
 ---
 import agentsSeed from "../../../data/agents.seed.json";
 import poScenarioReportJson from "../../../reports/scenarios/po-delivery-date-amendment/scenario-report.json";
+import poMcpScenarioReportJson from "../../../reports/scenarios/po-delivery-date-amendment/mcp-scenario-report.json";
 import type { A2AAgentRecord } from "../../../packages/core/src/types";
 import { SITE_URL } from "../../../packages/core/src/attribution";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import HeroInspector from "../../components/HeroInspector";
 import ScenarioLeaderboardEntry, {
+  type McpScenarioBundleSummary,
   type ScenarioBundleSummary,
 } from "../../components/ScenarioLeaderboardEntry";
 import CiteAttributionBox from "../../components/CiteAttributionBox";
@@ -32,6 +34,7 @@ const stats = {
 };
 
 const poScenario = poScenarioReportJson as unknown as ScenarioBundleSummary;
+const mcpScenario = poMcpScenarioReportJson as unknown as McpScenarioBundleSummary;
 
 const sampleUrls = [
   { label: "Khoa Phan", url: "https://khoaphan.dev/.well-known/agent-card.json" },
@@ -62,6 +65,7 @@ const sampleUrls = [
       messages={messages}
       agents={leaderboardAgents}
       poScenario={poScenario}
+      mcpScenario={mcpScenario}
     />
 
     <CiteAttributionBox

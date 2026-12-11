@@ -22,6 +22,19 @@ export interface ScenarioReportViewProps {
     contractSummaryZh: string;
   };
   entries: EvidenceCard[];
+  mcpScenario?: {
+    suiteId: string;
+    suiteVersion: string;
+    rubricVersion: string;
+    comparableKey: string;
+    minRequiredSamples: number;
+    protocol: string;
+    titleEn: string;
+    titleZh: string;
+    contractSummaryEn: string;
+    contractSummaryZh: string;
+  };
+  mcpEntries?: EvidenceCard[];
   isolatedReplay: SignedReplicationReport;
   isolatedEligibility: ReplicationEligibilityResult;
 }
@@ -30,16 +43,21 @@ export function ScenarioReportView({
   locale,
   scenario,
   entries,
+  mcpScenario,
+  mcpEntries,
   isolatedReplay,
   isolatedEligibility,
 }: ScenarioReportViewProps) {
   const isZh = locale === "zh";
+  const [proto, setProto] = useState<"a2a" | "mcp">("a2a");
+  const activeScenario = proto === "mcp" && mcpScenario ? mcpScenario : scenario;
+  const activeEntries = proto === "mcp" && mcpEntries?.length ? mcpEntries : entries;
   const [selectedSlug, setSelectedSlug] = useState<string>(
     entries[0]?.target.agentSlug ?? ""
   );
 
   const selectedCard =
-    entries.find((e) => e.target.agentSlug === selectedSlug) ?? entries[0];
+    activeEntries.find((e) => e.target.agentSlug === selectedSlug) ?? activeEntries[0];
   const rep = isolatedReplay.payload;
 
   return (
@@ -57,23 +75,73 @@ export function ScenarioReportView({
         <div className="space-y-2.5 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2 text-[12px] font-mono text-[var(--text-tertiary)] ltr-isolate">
             <span className="rounded-full bg-[var(--brand-yellow)] px-2.5 py-0.5 font-sans text-[11.5px] font-semibold text-[var(--on-brand)]">
-              {isZh ? "合成原型 · 分场景报告" : "Synthetic Prototype · Scenario Report"}
+              {isZh ? "公网 HTTPS 沙盒 · 分场景报告" : "Public HTTPS Sandbox · Scenario Report"}
             </span>
-            <span>{scenario.comparableKey}</span>
+            <span>{activeScenario.comparableKey}</span>
           </div>
           <h1 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.028em] leading-[1.18] text-[var(--text-primary)]">
-            {isZh ? scenario.titleZh : scenario.titleEn}
+            {isZh ? activeScenario.titleZh : activeScenario.titleEn}
           </h1>
           <p className="text-[15.5px] font-light leading-[1.7] text-[var(--text-secondary)]">
-            {isZh ? scenario.contractSummaryZh : scenario.contractSummaryEn}
+            {isZh ? activeScenario.contractSummaryZh : activeScenario.contractSummaryEn}
           </p>
         </div>
       </header>
 
-      {/* Direct-Click Implementation Selector */}
+      {/* Protocol Isolation Switcher + Direct-Click Implementation Selector */}
       <section className="space-y-5">
+        {mcpEntries && mcpEntries.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              role="tablist"
+              aria-label={isZh ? "协议隔离切换" : "Protocol isolation switcher"}
+              className="apple-segmented inline-flex items-center gap-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={proto === "a2a"}
+                onClick={() => {
+                  setProto("a2a");
+                  setSelectedSlug(entries[0]?.target.agentSlug ?? "");
+                }}
+                className={`px-3.5 py-1.5 rounded-[7px] text-[13px] transition-all cursor-pointer ${
+                  proto === "a2a"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                A2A 1.0 ({entries.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={proto === "mcp"}
+                onClick={() => {
+                  setProto("mcp");
+                  setSelectedSlug(mcpEntries[0]?.target.agentSlug ?? "");
+                }}
+                className={`px-3.5 py-1.5 rounded-[7px] text-[13px] transition-all cursor-pointer ${
+                  proto === "mcp"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                MCP 2025-06-18 ({mcpEntries.length})
+              </button>
+            </div>
+
+            <a
+              href={localizePath(locale, "/inspector?mode=mcp")}
+              className="text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline underline-offset-4"
+            >
+              {isZh ? "前往 MCP 在线实测探针 →" : "Open Live MCP Probe →"}
+            </a>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2" role="tablist">
-          {entries.map((e) => {
+          {activeEntries.map((e) => {
             const active = e.target.agentSlug === selectedCard?.target.agentSlug;
             const verdict = formatDecisionLabel(e.procurementDecision, isZh);
             return (

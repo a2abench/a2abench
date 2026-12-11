@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import { inspectAgentCardObject } from "../../packages/core/src/a2a-validator";
+import McpLiveProbePanel from "./McpLiveProbePanel";
 import type {
   A2ACardInspectionResult,
   BenchmarkStageId,
@@ -38,7 +39,7 @@ export interface LiveInspectorToolProps {
   sampleAgents: InspectorSampleAgent[];
 }
 
-type LabMode = "benchmark" | "card" | "json";
+type LabMode = "benchmark" | "card" | "json" | "mcp";
 type CheckFilter = "all" | "issues";
 type ProvenanceMode = "live_edge" | "indexed_sample" | "local_schema";
 
@@ -1271,6 +1272,7 @@ export default function LiveInspectorTool({
 
   // Core inputs & mode (default: benchmark)
   const [mode, setMode] = useState<LabMode>("benchmark");
+  const [mcpInitialUrl, setMcpInitialUrl] = useState<string>("");
   const [urlInput, setUrlInput] = useState("");
   const [jsonInput, setJsonInput] = useState("");
   const [promptInput, setPromptInput] = useState("");
@@ -1699,9 +1701,13 @@ export default function LiveInspectorTool({
     let initialMode: LabMode = "benchmark";
     if (paramMode === "card") initialMode = "card";
     else if (paramMode === "json") initialMode = "json";
+    else if (paramMode === "mcp") initialMode = "mcp";
     else if (paramMode === "benchmark") initialMode = "benchmark";
 
     setMode(initialMode);
+    if (initialMode === "mcp" && paramUrl) {
+      setMcpInitialUrl(paramUrl);
+    }
 
     if (paramRunId) {
       setLoadingRunId(paramRunId);
@@ -1856,14 +1862,60 @@ export default function LiveInspectorTool({
         {/* Clean Concise Heading + 1-Line Subtitle (ZERO eyebrow pill) */}
         <header className="text-center space-y-2.5">
           <h1 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.028em] leading-[1.18] text-[var(--text-primary)]">
-            {t.title}
+            {mode === "mcp"
+              ? locale === "zh"
+                ? "MCP 实测探针"
+                : "MCP Live Probe"
+              : t.title}
           </h1>
           <p className="text-[15px] font-light leading-[1.68] text-[var(--text-secondary)]">
-            {t.subtitle}
+            {mode === "mcp"
+              ? locale === "zh"
+                ? "输入公网 HTTPS MCP Streamable HTTP 端点，实时检测握手、工具 Token 膨胀、描述投毒与可复算证据卡。"
+                : "Probe any public HTTPS MCP Streamable HTTP endpoint for handshake, tool token bloat, prompt-injection poisoning, and auditable Evidence Cards."
+              : t.subtitle}
           </p>
+          {/* Calm Top-Level Protocol Switcher: A2A 1.0 vs MCP Streamable HTTP */}
+          <div className="pt-2 flex justify-center">
+            <div
+              role="tablist"
+              aria-label={locale === "zh" ? "协议实测切换" : "Protocol probe switcher"}
+              className="apple-segmented inline-flex items-center gap-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode !== "mcp"}
+                onClick={() => {
+                  if (mode === "mcp") setMode("benchmark");
+                }}
+                className={`px-4 py-1.5 rounded-[7px] text-[13px] transition-all cursor-pointer ${
+                  mode !== "mcp"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {locale === "zh" ? "A2A 1.0 实测" : "A2A 1.0 Live Test"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "mcp"}
+                onClick={() => setMode("mcp")}
+                className={`px-4 py-1.5 rounded-[7px] text-[13px] transition-all cursor-pointer ${
+                  mode === "mcp"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {locale === "zh" ? "MCP 实测探针" : "MCP Live Probe"}
+              </button>
+            </div>
+          </div>
         </header>
 
-        {/* Primary Input Form: ONE Centered URL Bar + ONE Meituan Yellow CTA */}
+        {/* Primary Input Form: ONE Centered URL Bar + ONE Meituan Yellow CTA (A2A modes) */}
+        {mode !== "mcp" && (
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode !== "json" ? (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-1.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] focus-within:border-[var(--text-primary)] transition-colors">
@@ -2189,6 +2241,7 @@ export default function LiveInspectorTool({
             </div>
           )}
         </form>
+        )}
 
         {/* Quiet Live Loading Indicator */}
         {loading && mode === "benchmark" && (
@@ -2211,7 +2264,7 @@ export default function LiveInspectorTool({
         )}
 
         {/* Calm Error Strip */}
-        {errorMsg && (
+        {mode !== "mcp" && errorMsg && (
           <div className="p-4 rounded-xl bg-[var(--fail-bg)] border border-[var(--border-hairline)] space-y-2">
             <div className="flex items-start gap-2.5 text-[13.5px] font-medium text-[var(--fail-fg)]">
               <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -2251,6 +2304,11 @@ export default function LiveInspectorTool({
           </div>
         )}
       </section>
+
+      {/* =====================================================================
+       * 1B. LIVE MCP STREAMABLE HTTP PROBE PANEL
+       * ===================================================================== */}
+      {mode === "mcp" && <McpLiveProbePanel locale={locale} initialUrl={mcpInitialUrl} />}
 
       {/* =====================================================================
        * 2. LIVE 6-STAGE BENCHMARK RESULTS

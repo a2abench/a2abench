@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import governanceJson from "../../../../data/governance.json";
 import poScenarioReportJson from "../../../../reports/scenarios/po-delivery-date-amendment/scenario-report.json";
+import poMcpScenarioReportJson from "../../../../reports/scenarios/po-delivery-date-amendment/mcp-scenario-report.json";
 import isolatedReplayJson from "../../../../reports/scenarios/po-delivery-date-amendment/po-amend-compliant-v1.isolated-env-replay.signed.json";
 import { buildAttributionEnvelope } from "../../../../packages/core/src/attribution";
 import {
@@ -37,11 +38,23 @@ interface ScenarioReportBundle {
 }
 
 const PO_REPORT = poScenarioReportJson as unknown as ScenarioReportBundle;
+const PO_MCP_REPORT = poMcpScenarioReportJson as unknown as {
+  schemaVersion: string;
+  generatedAt: string;
+  isSyntheticPrototype: boolean;
+  notice: string;
+  scenario: ScenarioReportBundle["scenario"] & { protocol: string };
+  entries: EvidenceCard[];
+  poisoningAudit?: Record<string, unknown[]>;
+};
 const ISOLATED_REPLAY = isolatedReplayJson as unknown as SignedReplicationReport;
 
 function findPrototypeEvidenceBySlug(slug: string): EvidenceCard | undefined {
   const norm = slug.trim().toLowerCase();
-  return PO_REPORT.entries.find((e) => e.target.agentSlug.toLowerCase() === norm);
+  return (
+    PO_REPORT.entries.find((e) => e.target.agentSlug.toLowerCase() === norm) ??
+    PO_MCP_REPORT.entries.find((e) => e.target.agentSlug.toLowerCase() === norm)
+  );
 }
 
 export const scenarioRoutes = new Hono<{ Bindings: WorkerEnv }>();
@@ -59,7 +72,15 @@ scenarioRoutes.get("/api/v1/scenarios", (c) => {
           entriesCount: PO_REPORT.entries.length,
           reportUrl: `${siteUrl}/api/v1/scenarios/${PO_REPORT.scenario.suiteId}`,
         },
+        {
+          ...PO_MCP_REPORT.scenario,
+          isSyntheticPrototype: PO_MCP_REPORT.isSyntheticPrototype,
+          notice: PO_MCP_REPORT.notice,
+          entriesCount: PO_MCP_REPORT.entries.length,
+          reportUrl: `${siteUrl}/api/v1/scenarios/${PO_MCP_REPORT.scenario.suiteId}`,
+        },
       ],
+      mcpProbeEndpoint: `${siteUrl}/api/v1/mcp/probe`,
       governanceUrl: `${siteUrl}/api/v1/governance`,
       _attribution: buildAttributionEnvelope(`${siteUrl}/api/v1/scenarios`),
     },
@@ -79,6 +100,7 @@ scenarioRoutes.get("/api/v1/scenarios/po-delivery-date-amendment", async (c) => 
     {
       ok: true,
       ...PO_REPORT,
+      mcpComparison: PO_MCP_REPORT,
       isolatedEnvTechnicalReplay: {
         signedReport: ISOLATED_REPLAY,
         eligibility: isolatedEligibility,

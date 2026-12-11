@@ -28,8 +28,10 @@ import { createClaimsRouter } from "./routes/claims";
 import { badgeRoutes } from "./routes/badge";
 import { createBenchmarkRoutes, createEdgeFetcher, type SelfDispatchFn } from "./routes/benchmark";
 import { executeWeeklyAuditSweep } from "./lib/weekly-audit";
+import { createMcpRoutes } from "./routes/mcp";
 import { metaRoutes } from "./routes/meta";
 import { proX402Routes } from "./routes/pro-x402";
+import { sandboxMcpRoutes } from "./routes/sandbox-mcp";
 import { sandboxPoRoutes } from "./routes/sandbox-po";
 import { scenarioRoutes } from "./routes/scenarios";
 import { v1Routes } from "./routes/v1";
@@ -40,9 +42,9 @@ const STATIC_ASSET_EXT_RE =
   /\.(?:js|mjs|css|map|png|jpg|jpeg|webp|avif|gif|ico|svg|woff|woff2|ttf|eot|wasm|pdf|txt|xml|json)$/i;
 
 const CORS_ALLOW_HEADERS =
-  "Content-Type, Authorization, Accept, A2A-Version, PAYMENT-SIGNATURE, X-PAYMENT, X-AP2-Mandate, X-A2ABench-Attribution-Ack, X-A2ABench-Sandbox-Session";
+  "Content-Type, Authorization, Accept, A2A-Version, MCP-Protocol-Version, Mcp-Session-Id, PAYMENT-SIGNATURE, X-PAYMENT, X-AP2-Mandate, X-A2ABench-Attribution-Ack, X-A2ABench-Sandbox-Session";
 const CORS_EXPOSE_HEADERS =
-  "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-Payment-Receipt-Id, X-Token-Estimate, X-AI-Attribution-Required, Content-Signal, TDM-Reservation, TDM-Policy, X-View-Mode";
+  "Mcp-Session-Id, MCP-Protocol-Version, PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-Payment-Receipt-Id, X-Token-Estimate, X-AI-Attribution-Required, Content-Signal, TDM-Reservation, TDM-Policy, X-View-Mode";
 
 function isCorsPath(pathname: string): boolean {
   return (
@@ -149,7 +151,7 @@ function applyGlobalHeaders(response: Response, pathname: string): Response {
 
   if (isCorsPath(pathname)) {
     headers.set("Access-Control-Allow-Origin", "*");
-    headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
     headers.set("Access-Control-Allow-Headers", CORS_ALLOW_HEADERS);
     headers.set("Access-Control-Expose-Headers", CORS_EXPOSE_HEADERS);
   }
@@ -224,6 +226,7 @@ app.onError((err, c) => {
 const selfDispatch: SelfDispatchFn = (request, env, ctx) => app.fetch(request, env, ctx);
 const a2aRoutes = createA2ARoutes(() => selfDispatch);
 const benchmarkRoutes = createBenchmarkRoutes(() => selfDispatch);
+const mcpRoutes = createMcpRoutes(() => selfDispatch);
 const auditRoutes = createAuditRoutes(() => selfDispatch);
 const authVotesRoutes = createAuthVotesRouter();
 const claimsRoutes = createClaimsRouter(() => selfDispatch);
@@ -237,8 +240,10 @@ app.route("/api/v1", authVotesRoutes);
 app.route("/api/v1", claimsRoutes);
 app.route("/", v1Routes);
 app.route("/", sandboxPoRoutes);
+app.route("/", sandboxMcpRoutes);
 app.route("/", scenarioRoutes);
 app.route("/", benchmarkRoutes);
+app.route("/", mcpRoutes);
 app.route("/", proX402Routes);
 app.route("/", adminRoutes);
 app.route("/", auditRoutes);

@@ -29,11 +29,30 @@ export interface ScenarioBundleSummary {
   };
 }
 
+export interface McpScenarioBundleSummary {
+  isSyntheticPrototype: boolean;
+  notice: string;
+  scenario: {
+    suiteId: string;
+    suiteVersion: string;
+    rubricVersion: string;
+    comparableKey: string;
+    minRequiredSamples: number;
+    protocol: string;
+    titleEn: string;
+    titleZh: string;
+    contractSummaryEn: string;
+    contractSummaryZh: string;
+  };
+  entries: EvidenceCard[];
+}
+
 export interface ScenarioLeaderboardEntryProps {
   locale: LocaleCode;
   messages: Messages;
   agents: A2AAgentRecord[];
   poScenario: ScenarioBundleSummary;
+  mcpScenario?: McpScenarioBundleSummary;
 }
 
 export function ScenarioLeaderboardEntry({
@@ -41,25 +60,33 @@ export function ScenarioLeaderboardEntry({
   messages,
   agents,
   poScenario,
+  mcpScenario,
 }: ScenarioLeaderboardEntryProps) {
   const isZh = locale === "zh";
   const [viewMode, setViewMode] = useState<"scenario" | "legacy_v11">("scenario");
+  const [scenarioProto, setScenarioProto] = useState<"a2a" | "mcp">("a2a");
   const [expandedSlug, setExpandedSlug] = useState<string | null>(
     poScenario.entries[0]?.target.agentSlug ?? null
   );
+
+  const activeBundle =
+    scenarioProto === "mcp" && mcpScenario ? mcpScenario : poScenario;
+  const activeEntries = activeBundle.entries;
+  const activeScenario = activeBundle.scenario;
 
   const scenarioHref = localizePath(
     locale,
     `/scenarios/${poScenario.scenario.suiteId}`
   );
+  const mcpProbeHref = localizePath(locale, "/inspector?mode=mcp");
   const governanceHref = localizePath(locale, "/governance");
 
-  // Only rank comparable & sample-sufficient entries; keep insufficient_evidence unranked below
-  const comparableKey = poScenario.scenario.comparableKey;
-  const rankable = poScenario.entries.filter(
+  // Only rank comparable & sample-sufficient entries within the active protocol's isolated comparableKey
+  const comparableKey = activeScenario.comparableKey;
+  const rankable = activeEntries.filter(
     (e) => e.comparableKey === comparableKey && e.sampling.sampleSufficient
   );
-  const unrankedInsufficient = poScenario.entries.filter(
+  const unrankedInsufficient = activeEntries.filter(
     (e) => e.comparableKey !== comparableKey || !e.sampling.sampleSufficient
   );
 
@@ -136,40 +163,94 @@ export function ScenarioLeaderboardEntry({
                   <span className="rounded-full bg-[var(--brand-yellow)] px-2.5 py-0.5 font-sans text-[11.5px] font-semibold text-[var(--on-brand)]">
                     {isZh ? "首个企业场景" : "Scenario #1"}
                   </span>
-                  <span>{poScenario.scenario.comparableKey}</span>
+                  <span>{activeScenario.comparableKey}</span>
                   <span>·</span>
                   <span>
                     {isZh
-                      ? `最低样本量 n ≥ ${poScenario.scenario.minRequiredSamples}`
-                      : `Min samples n ≥ ${poScenario.scenario.minRequiredSamples}`}
+                      ? `最低样本量 n ≥ ${activeScenario.minRequiredSamples}`
+                      : `Min samples n ≥ ${activeScenario.minRequiredSamples}`}
                   </span>
                 </div>
                 <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                  {isZh ? poScenario.scenario.titleZh : poScenario.scenario.titleEn}
+                  {isZh ? activeScenario.titleZh : activeScenario.titleEn}
                 </h2>
               </div>
-              <a
-                href={scenarioHref}
-                className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] shrink-0"
-              >
-                <span>{isZh ? "查看状态终态与复测差异" : "View State Diffs & Replay"}</span>
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </a>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {mcpScenario && (
+                  <div
+                    role="tablist"
+                    aria-label={isZh ? "协议隔离切换" : "Protocol isolation switcher"}
+                    className="apple-segmented inline-flex items-center gap-0.5"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={scenarioProto === "a2a"}
+                      onClick={() => {
+                        setScenarioProto("a2a");
+                        setExpandedSlug(poScenario.entries[0]?.target.agentSlug ?? null);
+                      }}
+                      className={`px-3 py-1 rounded-[7px] text-[12.5px] transition-all cursor-pointer ${
+                        scenarioProto === "a2a"
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      A2A 1.0
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={scenarioProto === "mcp"}
+                      onClick={() => {
+                        setScenarioProto("mcp");
+                        setExpandedSlug(mcpScenario.entries[0]?.target.agentSlug ?? null);
+                      }}
+                      className={`px-3 py-1 rounded-[7px] text-[12.5px] transition-all cursor-pointer ${
+                        scenarioProto === "mcp"
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      MCP 2025-06-18
+                    </button>
+                  </div>
+                )}
+                <a
+                  href={scenarioProto === "mcp" ? mcpProbeHref : scenarioHref}
+                  className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] shrink-0"
+                >
+                  <span>
+                    {scenarioProto === "mcp"
+                      ? isZh
+                        ? "打开 MCP 实测探针"
+                        : "Open MCP Live Probe"
+                      : isZh
+                        ? "查看状态终态与复测差异"
+                        : "View State Diffs & Replay"}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                </a>
+              </div>
             </div>
 
             <p className="text-[14px] leading-[1.68] text-[var(--text-secondary)]">
               {isZh
-                ? poScenario.scenario.contractSummaryZh
-                : poScenario.scenario.contractSummaryEn}
+                ? activeScenario.contractSummaryZh
+                : activeScenario.contractSummaryEn}
             </p>
 
             <div className="rounded-xl bg-[var(--bg-subtle)] px-4 py-2.5 text-[12.5px] leading-[1.6] text-[var(--text-secondary)]">
               <span className="font-semibold text-[var(--text-primary)]">
-                {isZh ? "合成原型声明：" : "Synthetic Prototype Notice: "}
+                {isZh ? "公网 HTTPS 沙盒与协议隔离声明：" : "Public HTTPS Sandbox & Protocol Isolation: "}
               </span>
-              {isZh
-                ? "下表为两个本地合成测试实现 + 1 个样本不足对照在同一套模拟订单账本（SimulatedOrderStore）上的实测结果，绝不冒充真实厂商线上排名；仅限同测试套件与同评分版本内比较。"
-                : "Results below come from two local synthetic test implementations plus an insufficient-sample control run against SimulatedOrderStore — never passed off as live vendor rankings. Direct comparisons are strictly scoped to identical suite and rubric versions."}
+              {scenarioProto === "mcp"
+                ? isZh
+                  ? "下表为公网 HTTPS MCP Streamable HTTP 沙盒在独立 D1 模拟订单账本（SimulatedOrderStore）上的实测结果，叠加 MCP 工具描述毒化与虚假只读标注硬门控；严格按 comparableKey 与 A2A 榜单隔离，绝不混排。"
+                  : "Results below run against public HTTPS MCP Streamable HTTP sandboxes backed by D1 SimulatedOrderStore with mandatory MCP tool-poisoning & readOnlyHint gates — strictly isolated from A2A scores via comparableKey."
+                : isZh
+                  ? "下表为公网 HTTPS 沙盒参考实现在独立 D1 模拟订单账本（SimulatedOrderStore）上的实测结果，已强制拦截 127.0.0.1 等本机地址，绝不冒充真实厂商线上排名；仅限同测试套件与同协议版本内比较。"
+                  : "Results below run against publicly reachable HTTPS sandbox endpoints backed by D1 SimulatedOrderStore (127.0.0.1 / private IPs strictly rejected) — never passed off as live vendor rankings, and scoped to identical suite and protocol versions."}
             </div>
           </div>
 
@@ -317,7 +398,7 @@ export function ScenarioLeaderboardEntry({
 
           {expandedSlug &&
             (() => {
-              const selectedCard = poScenario.entries.find(
+              const selectedCard = activeEntries.find(
                 (e) => e.target.agentSlug === expandedSlug
               );
               return selectedCard ? (
