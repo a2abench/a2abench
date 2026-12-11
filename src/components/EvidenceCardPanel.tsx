@@ -151,11 +151,20 @@ export function EvidenceCardPanel({ locale, card, compact = false }: EvidenceCar
       {card.isSyntheticPrototype ? (
         <div className="rounded-xl bg-[var(--bg-subtle)] border-s-[3px] border-s-[var(--brand-yellow)] px-4 py-3 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
           <span className="font-semibold text-[var(--text-primary)]">
-            {isZh ? "合成沙盒原型证据卡（非真实厂商线上结果）：" : "Synthetic Sandbox Prototype Evidence (Not a Live Vendor Ranking): "}
+            {isZh ? "公网 HTTPS 合成沙盒证据卡（非真实厂商线上结果）：" : "Public HTTPS Synthetic Sandbox Evidence (Not a Live Vendor Ranking): "}
           </span>
           {isZh
-            ? "基于本地模拟订单账本（SimulatedOrderStore）实测，用于演示终态核验、关键约束硬门控与离线复算。"
-            : "Executed locally against SimulatedOrderStore to demonstrate final-state grading, critical hard gates, and deterministic recomputation."}
+            ? "基于公网 HTTPS 沙盒与 D1 模拟订单账本（SimulatedOrderStore）实测，用于演示终态核验、关键约束硬门控与离线复算。"
+            : "Executed against public HTTPS sandboxes backed by D1 SimulatedOrderStore to demonstrate final-state grading, critical hard gates, and deterministic recomputation."}
+        </div>
+      ) : card.dataClassification === "live_scenario_verified" ? (
+        <div className="rounded-xl bg-[var(--bg-subtle)] border-s-[3px] border-s-[var(--brand-yellow)] px-4 py-3 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+          <span className="font-semibold text-[var(--text-primary)]">
+            {isZh ? "实时协议实测证据卡（Live Edge Probe）：" : "Live Endpoint Probe Evidence Card: "}
+          </span>
+          {isZh
+            ? "由 Cloudflare 边缘节点实时发包采集并封装 SHA-256 摘要，支持下载脱敏 JSON/CSV 与浏览器一键离线复算。"
+            : "Captured live from Cloudflare Edge and sealed with a canonical SHA-256 digest for downloadable, offline-recomputable verification."}
         </div>
       ) : (
         <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-4 py-3 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
@@ -181,8 +190,9 @@ export function EvidenceCardPanel({ locale, card, compact = false }: EvidenceCar
               {decisionBadge.text}
             </span>
           </div>
-          <p className="text-[12.5px] font-mono text-[var(--text-tertiary)] ltr-isolate break-all">
-            {card.comparableKey} · version={card.target.agentVersion} · sha256={card.contentSha256.slice(0, 12)}…
+          <p className="text-[12.5px] font-mono text-[var(--text-tertiary)] ltr-isolate break-words">
+            {card.comparableKey} · version={card.target.agentVersion} ·{" "}
+            <span className="whitespace-nowrap">sha256={card.contentSha256.slice(0, 12)}…</span>
           </p>
         </div>
 
