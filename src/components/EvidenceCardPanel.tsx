@@ -316,10 +316,18 @@ export function EvidenceCardPanel({ locale, card, compact = false }: EvidenceCar
             {isZh ? "P95 延迟" : "P95 Latency"}
           </div>
           <div dir="ltr" className="mt-1 text-[24px] font-light text-[var(--text-primary)] num-tabular ltr-isolate">
-            {card.latencySpec.p95Ms}
-            <span className="ms-0.5 text-[13px] font-extralight text-[var(--text-tertiary)]">
-              ms
-            </span>
+            {card.latencySpec.p95Ms > 0 ? (
+              <>
+                {card.latencySpec.p95Ms}
+                <span className="ms-0.5 text-[13px] font-extralight text-[var(--text-tertiary)]">
+                  ms
+                </span>
+              </>
+            ) : (
+              <span className="text-[15px] font-normal text-[var(--text-tertiary)]">
+                {isZh ? "未测 (Stdio)" : "N/A (Stdio)"}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -342,7 +350,13 @@ export function EvidenceCardPanel({ locale, card, compact = false }: EvidenceCar
           },
           {
             k: isZh ? "协议与被测版本" : "Protocol & Agent Version",
-            v: `${card.target.protocol} ${card.target.protocolVersion} · agent v${card.target.agentVersion}`,
+            v: `${card.target.protocol} ${card.target.protocolVersion} · ${
+              card.target.agentVersion === "unknown"
+                ? "version unknown"
+                : card.target.agentVersion.startsWith("v")
+                  ? card.target.agentVersion
+                  : `v${card.target.agentVersion}`
+            }`,
             mono: true,
           },
           {
