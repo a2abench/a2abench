@@ -26,6 +26,7 @@
   },
   "conflictOfInterestPolicy": {
     "selfExclusionRule": "A2ABench self-hosted reference endpoints are permanently excluded from public rankings, scenario leaderboards, and autonomous routing recommendations.",
+    "operatorAffiliatedOssRule": "Open-source third-party or maintainer-affiliated projects (such as Apache-2.0 open-source MCP servers like rustfs/mcp) may be indexed ONLY when scored strictly by the exact same open-source deterministic rubric as all other entries, with zero manual score boosts and a permanent machine-readable `operatorAffiliated: true` COI disclosure badge.",
     "evaluatorRecusalRule": "Any maintainer, reviewer, or third-party replicator with current or past-12-month employment, equity (>0.1%), paid advisory, or direct commercial partnership with an evaluated agent vendor MUST recuse themselves from scoring, moderation, and dispute review for that vendor.",
     "disclosureRequirement": "All independent replication reports must embed a machine-readable `conflictOfInterestDisclosure` statement signed under the replicator's Ed25519 key."
   },
@@ -58,6 +59,11 @@
       "version": "2.0.0",
       "date": "2026-12-11",
       "summary": "Introduced auditable Evidence Cards with per-dimension provenance, endpoint availability vs task success separation, not_applicable/untested/failed distinction, scenario-based procurement gating (starting with Cross-Company PO Delivery-Date Amendment), Ed25519 signed independent replication verification, and public governance/correction ledger."
+    },
+    {
+      "version": "2.1.0",
+      "date": "2026-12-14",
+      "summary": "Launched isolated MCP Server Benchmark Index (`mcp-v1.0` live Streamable HTTP probe + `mcp-oss-v1.0` GitHub open-source audit rubric) with equal OSI permissive-license auditability credit, strict protocol separation from A2A Rubric v1.1, and mandatory machine-readable COI disclosure for operator-affiliated open-source projects (zero manual score boosts)."
     }
   ],
   "correctionLedger": [

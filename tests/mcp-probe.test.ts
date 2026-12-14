@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
+import mcpServersSeedJson from "../data/mcp-servers.seed.json";
 import mcpScenarioReportJson from "../reports/scenarios/po-delivery-date-amendment/mcp-scenario-report.json";
 import { recomputeEvidenceScore, type EvidenceCard } from "../packages/core/src/evidence.ts";
+import {
+  computeMcpIndexScores,
+  deriveMcpEvidenceCard,
+  type McpServerRecord,
+} from "../packages/core/src/mcp-index.ts";
 import {
   MCP_PROBE_COMPARABLE_KEY,
   parseMcpStreamablePayload,
@@ -216,12 +222,77 @@ describe("MCP Streamable HTTP Probe & Security Scanner", () => {
     const evCsv = await app.request("https://a2abench.com/api/v1/evidence/po-mcp-compliant-v1.csv");
     expect(evCsv.status).toBe(200);
 
-    // Ensure MCP sandboxes NEVER pollute the 145-agent A2A Rubric v1.1 leaderboard
+    // Ensure MCP sandboxes NEVER pollute the third-party A2A Rubric v1.1 leaderboard
     const lbRes = await app.request("https://a2abench.com/api/v1/leaderboard.json");
     expect(lbRes.status).toBe(200);
     const lbData = (await lbRes.json()) as { agents: Array<{ slug: string; cardUrl: string }> };
-    expect(lbData.agents.some((a) => a.slug.includes("po-mcp") || a.cardUrl.includes("/sandbox/"))).toBe(
-      false
+    expect(lbData.agents.length).toBeGreaterThanOrEqual(165);
+    expect(
+      lbData.agents.some(
+        (a) => a.slug.includes("po-mcp") || a.slug === "rustfs-mcp" || a.cardUrl.includes("/sandbox/")
+      )
+    ).toBe(false);
+  });
+
+  it("verifies MCP Benchmark Index neutrality, zero manual score tampering, rustfs/mcp COI disclosure, and /mcp.md feed", async () => {
+    const servers = mcpServersSeedJson as unknown as McpServerRecord[];
+    expect(servers.length).toBeGreaterThanOrEqual(70);
+
+    // 1. Verify rustfs/mcp is indexed in `tools` with Apache-2.0 open-source license and transparent COI disclosure
+    const rustfs = servers.find((s) => s.slug === "rustfs-mcp");
+    expect(rustfs).toBeDefined();
+    expect(rustfs!.category).toBe("tools");
+    expect(rustfs!.license).toBe("Apache-2.0");
+    expect(rustfs!.isOpenSource).toBe(true);
+    expect(rustfs!.operatorAffiliated).toBe(true);
+    expect(rustfs!.affiliationDisclosure).toContain("zero manual boost");
+
+    // 2. ZERO-TAMPERING PROOF: Every single MCP server matches deterministic computeMcpIndexScores & offline recompute
+    for (const s of servers) {
+      const recomputed = computeMcpIndexScores({
+        license: s.license,
+        isOpenSource: s.isOpenSource,
+        endpointUrl: s.endpointUrl,
+        ossAudit: s.ossAudit,
+        liveProbe: s.liveProbe,
+      });
+      expect(recomputed.compositeScore).toBe(s.scores.compositeScore);
+      expect(recomputed.grade).toBe(s.scores.grade);
+
+      const card = await deriveMcpEvidenceCard(s);
+      const v = await recomputeEvidenceScore(card);
+      expect(v.valid).toBe(true);
+      expect(v.digestValid).toBe(true);
+    }
+
+    // 3. Verify Worker API endpoints: /api/v1/mcp/leaderboard.json, /api/v1/mcp/servers/rustfs-mcp, /api/v1/evidence/rustfs-mcp.json & /mcp.md
+    const mcpLbRes = await app.request(
+      "https://a2abench.com/api/v1/mcp/leaderboard.json?category=tools&license=apache-2.0"
     );
+    expect(mcpLbRes.status).toBe(200);
+    const mcpLb = (await mcpLbRes.json()) as {
+      ok: boolean;
+      servers: Array<{ slug: string; license: string; category: string }>;
+    };
+    expect(mcpLb.ok).toBe(true);
+    expect(mcpLb.servers.some((s) => s.slug === "rustfs-mcp")).toBe(true);
+    expect(mcpLb.servers.every((s) => s.category === "tools" && s.license === "Apache-2.0")).toBe(
+      true
+    );
+
+    const rustfsApi = await app.request("https://a2abench.com/api/v1/mcp/servers/rustfs-mcp");
+    expect(rustfsApi.status).toBe(200);
+    const rustfsEv = await app.request("https://a2abench.com/api/v1/evidence/rustfs-mcp.json");
+    expect(rustfsEv.status).toBe(200);
+    const rustfsCsv = await app.request("https://a2abench.com/api/v1/evidence/rustfs-mcp.csv");
+    expect(rustfsCsv.status).toBe(200);
+
+    const mcpMdRes = await app.request("https://a2abench.com/mcp.md");
+    expect(mcpMdRes.status).toBe(200);
+    expect(mcpMdRes.headers.get("content-type")).toContain("text/markdown");
+    const mcpMdText = await mcpMdRes.text();
+    expect(mcpMdText).toContain("rustfs-mcp");
+    expect(mcpMdText).toContain("Apache-2.0");
+    expect(mcpMdText).toContain("yes(disclosed)");
   });
 });

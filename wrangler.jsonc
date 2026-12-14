@@ -27,6 +27,7 @@
       "/ar",
       "/ar/*",
       "/index.md",
+      "/mcp.md",
       "/compare.md",
       "/agents/*.md",
       "/audits/*.md",

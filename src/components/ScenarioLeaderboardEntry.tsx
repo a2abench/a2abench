@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, ShieldCheck } from "lucide-react";
 import type { EvidenceCard, SignedReplicationReport } from "../../packages/core/src/evidence";
+import type { McpServerRecord } from "../../packages/core/src/mcp-index";
 import type { A2AAgentRecord } from "../../packages/core/src/types";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import EvidenceCardPanel, {
@@ -8,6 +9,7 @@ import EvidenceCardPanel, {
   formatPaymentStatus,
 } from "./EvidenceCardPanel";
 import LeaderboardWorkbench from "./LeaderboardWorkbench";
+import McpLeaderboardWorkbench from "./McpLeaderboardWorkbench";
 
 export interface ScenarioBundleSummary {
   isSyntheticPrototype: boolean;
@@ -51,6 +53,7 @@ export interface ScenarioLeaderboardEntryProps {
   locale: LocaleCode;
   messages: Messages;
   agents: A2AAgentRecord[];
+  mcpServers?: McpServerRecord[];
   poScenario: ScenarioBundleSummary;
   mcpScenario?: McpScenarioBundleSummary;
 }
@@ -59,15 +62,22 @@ export function ScenarioLeaderboardEntry({
   locale,
   messages,
   agents,
+  mcpServers = [],
   poScenario,
   mcpScenario,
 }: ScenarioLeaderboardEntryProps) {
   const isZh = locale === "zh";
-  const [viewMode, setViewMode] = useState<"scenario" | "legacy_v11">("scenario");
+  const [viewMode, setViewMode] = useState<"scenario" | "mcp_index" | "legacy_v11">("scenario");
   const [scenarioProto, setScenarioProto] = useState<"a2a" | "mcp">("a2a");
   const [expandedSlug, setExpandedSlug] = useState<string | null>(
     poScenario.entries[0]?.target.agentSlug ?? null
   );
+
+  useEffect(() => {
+    const tab = (new URLSearchParams(window.location.search).get("tab") || "").toLowerCase();
+    if (tab === "mcp") setViewMode("mcp_index");
+    else if (tab === "a2a" || tab === "v11") setViewMode("legacy_v11");
+  }, []);
 
   const activeBundle =
     scenarioProto === "mcp" && mcpScenario ? mcpScenario : poScenario;
@@ -110,8 +120,25 @@ export function ScenarioLeaderboardEntry({
                 : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
             }`}
           >
-            {isZh ? "按采购场景比较 (v2.0 原型)" : "By Scenario (v2.0 Prototype)"}
+            {isZh ? "按采购场景比较 (v2.0)" : "By Scenario (v2.0)"}
           </button>
+          {mcpServers.length > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "mcp_index"}
+              onClick={() => setViewMode("mcp_index")}
+              className={`px-4 py-1.5 rounded-[7px] text-[13.5px] transition-all cursor-pointer ${
+                viewMode === "mcp_index"
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                  : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {isZh
+                ? `MCP 榜单 (${mcpServers.length})`
+                : `MCP Index (${mcpServers.length})`}
+            </button>
+          )}
           <button
             type="button"
             role="tab"
@@ -124,8 +151,8 @@ export function ScenarioLeaderboardEntry({
             }`}
           >
             {isZh
-              ? `历史综合榜 v1.1 (${agents.length})`
-              : `Historical v1.1 Index (${agents.length})`}
+              ? `A2A 综合榜 v1.1 (${agents.length})`
+              : `A2A v1.1 Index (${agents.length})`}
           </button>
         </div>
 
@@ -406,6 +433,8 @@ export function ScenarioLeaderboardEntry({
               ) : null;
             })()}
         </section>
+      ) : viewMode === "mcp_index" ? (
+        <McpLeaderboardWorkbench locale={locale} servers={mcpServers} />
       ) : (
         <LeaderboardWorkbench locale={locale} messages={messages} agents={agents} />
       )}

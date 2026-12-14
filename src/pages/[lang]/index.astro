@@ -1,7 +1,9 @@
 ---
 import agentsSeed from "../../../data/agents.seed.json";
+import mcpServersSeed from "../../../data/mcp-servers.seed.json";
 import poScenarioReportJson from "../../../reports/scenarios/po-delivery-date-amendment/scenario-report.json";
 import poMcpScenarioReportJson from "../../../reports/scenarios/po-delivery-date-amendment/mcp-scenario-report.json";
+import type { McpServerRecord } from "../../../packages/core/src/mcp-index";
 import type { A2AAgentRecord } from "../../../packages/core/src/types";
 import { SITE_URL } from "../../../packages/core/src/attribution";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -35,6 +37,7 @@ const stats = {
 
 const poScenario = poScenarioReportJson as unknown as ScenarioBundleSummary;
 const mcpScenario = poMcpScenarioReportJson as unknown as McpScenarioBundleSummary;
+const mcpServers = mcpServersSeed as unknown as McpServerRecord[];
 
 const sampleUrls = [
   { label: "Khoa Phan", url: "https://khoaphan.dev/.well-known/agent-card.json" },
@@ -64,6 +67,7 @@ const sampleUrls = [
       locale={locale}
       messages={messages}
       agents={leaderboardAgents}
+      mcpServers={mcpServers}
       poScenario={poScenario}
       mcpScenario={mcpScenario}
     />

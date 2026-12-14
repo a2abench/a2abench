@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import governanceJson from "../../../../data/governance.json";
+import mcpServersSeedJson from "../../../../data/mcp-servers.seed.json";
 import poScenarioReportJson from "../../../../reports/scenarios/po-delivery-date-amendment/scenario-report.json";
 import poMcpScenarioReportJson from "../../../../reports/scenarios/po-delivery-date-amendment/mcp-scenario-report.json";
 import isolatedReplayJson from "../../../../reports/scenarios/po-delivery-date-amendment/po-amend-compliant-v1.isolated-env-replay.signed.json";
@@ -12,6 +13,7 @@ import {
   type EvidenceCard,
   type SignedReplicationReport,
 } from "../../../../packages/core/src/evidence";
+import { deriveMcpEvidenceCard, type McpServerRecord } from "../../../../packages/core/src/mcp-index";
 import { findAgentBySlug, getSiteUrl, type WorkerEnv } from "../lib/store";
 
 interface ScenarioReportBundle {
@@ -48,6 +50,8 @@ const PO_MCP_REPORT = poMcpScenarioReportJson as unknown as {
   poisoningAudit?: Record<string, unknown[]>;
 };
 const ISOLATED_REPLAY = isolatedReplayJson as unknown as SignedReplicationReport;
+
+const MCP_CATALOG = mcpServersSeedJson as unknown as McpServerRecord[];
 
 function findPrototypeEvidenceBySlug(slug: string): EvidenceCard | undefined {
   const norm = slug.trim().toLowerCase();
@@ -121,6 +125,12 @@ scenarioRoutes.get("/api/v1/evidence/:slugWithExt", async (c) => {
   const slug = rawParam.replace(/\.(json|csv)$/i, "");
 
   let card: EvidenceCard | undefined = findPrototypeEvidenceBySlug(slug);
+  if (!card) {
+    const mcp = MCP_CATALOG.find((m) => m.slug.toLowerCase() === slug.toLowerCase());
+    if (mcp) {
+      card = await deriveMcpEvidenceCard(mcp);
+    }
+  }
   if (!card) {
     const agent = await findAgentBySlug(c.env, slug);
     if (agent) {

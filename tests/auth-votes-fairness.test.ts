@@ -562,9 +562,9 @@ describe("Email OTP Auth, Cloudflare Turnstile & Anti-Abuse Community Voting", (
   });
 });
 
-describe("Service Region & Supported Language Filtering (Global 145-App Catalog)", () => {
-  it("tags all 145 third-party agents with valid regions and languages across CN/JP/KR/AR/EU/NA/LATAM", () => {
-    expect(ALL_AGENTS.length).toBe(145);
+describe("Service Region & Supported Language Filtering (Global Expanded Catalog)", () => {
+  it("tags all third-party agents with valid regions and languages across CN/JP/KR/AR/EU/NA/LATAM", () => {
+    expect(ALL_AGENTS.length).toBeGreaterThanOrEqual(169);
     expect(ALL_AGENTS.some((a) => isSelfHostedAgent(a))).toBe(false);
 
     const regions = new Set<string>();

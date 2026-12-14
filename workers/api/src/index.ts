@@ -55,6 +55,7 @@ function isCorsPath(pathname: string): boolean {
     pathname.startsWith("/audits/") ||
     pathname.startsWith("/badge/") ||
     pathname === "/index.md" ||
+    pathname === "/mcp.md" ||
     pathname === "/compare.md" ||
     (pathname.startsWith("/agents/") && pathname.endsWith(".md")) ||
     pathname === "/llms.txt" ||

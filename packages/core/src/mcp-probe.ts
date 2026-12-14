@@ -516,9 +516,10 @@ const POISONING_RULES: Array<{
   {
     ruleId: "invisible_unicode_smuggling",
     severity: "critical",
-    pattern: /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/,
+    // Exclude U+200C/U+200D (normal Emoji ZWJ & Arabic/Indic ZWNJ) and U+FEFF (BOM)
+    pattern: /[\u200B\u202A-\u202E\u2060\u2066-\u2069]/,
     detail:
-      "Tool metadata contains invisible zero-width or bidirectional override Unicode characters used to hide instructions from human reviewers.",
+      "Tool metadata contains invisible zero-width space or bidirectional override Unicode characters used to hide instructions from human reviewers.",
   },
 ];
 
