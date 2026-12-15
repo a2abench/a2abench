@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import agents from "../data/agents.seed.json";
 import { runLiveA2ABenchmark, type BenchmarkFetchFn } from "../packages/core/src/a2a-bench-runner";
 import type { LiveBenchmarkResult } from "../packages/core/src/types";
 import worker, { app } from "../workers/api/src/index";
@@ -96,7 +97,7 @@ function createLiveMockD1(state: LiveMockDbState): D1Database {
       normalized.includes("FROM benchmark_runs")
     ) {
       const rows = state.benchmarkRuns
-        .filter((r) => r.agent_slug !== null && Number(r.success_rate_pct) > 0)
+        .filter((r) => r.agent_slug !== null)
         .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       return { results: rows.slice(0, 250) };
     }
@@ -604,7 +605,7 @@ describe("End-to-End 6-Stage Live Benchmark Runner against app.fetch (https://a2
   });
 });
 
-describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedback Loop", () => {
+describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Snapshot Isolation", () => {
   it("rejects SSRF and non-HTTPS targets on POST /api/v1/benchmark/run with HTTP 400", async () => {
     const { env, ctx } = createLiveTestEnv();
 
@@ -629,7 +630,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     }
   });
 
-  it("executes self-benchmark via POST /api/v1/benchmark/run, persists to D1, retrieves via GET routes, and feeds telemetry into loadAgents", async () => {
+  it("executes self-benchmark via POST /api/v1/benchmark/run, persists to D1 and retrieves history without modifying the public snapshot", async () => {
     const { env, dbState, ctx } = createLiveTestEnv();
 
     const runRes = await worker.fetch(
@@ -700,17 +701,17 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     );
     expect(notFoundRes.status).toBe(404);
 
-    // Verify closed live telemetry loop in loadAgents -> GET /api/v1/agents/khoaphan-a2a-engineering.json
-    const overlayTs = new Date(Date.now() + 60_000).toISOString();
+    // A user run is queryable by slug without becoming a published observation.
+    const trialTs = new Date(Date.now() + 60_000).toISOString();
     dbState.benchmarkRuns.unshift({
       ...dbState.benchmarkRuns[0],
-      run_id: "run_telemetry_overlay",
+      run_id: "run_user_trial",
       agent_slug: "khoaphan-a2a-engineering",
       rpc_p50_ms: 27,
       rpc_p95_ms: 64,
       rpc_p99_ms: 89,
       success_rate_pct: 100,
-      created_at: overlayTs,
+      created_at: trialTs,
     });
 
     // List recent runs filtered by third-party slug
@@ -738,11 +739,7 @@ describe("Live Benchmark HTTP API, SSRF Guards, D1 Persistence & Telemetry Feedb
     const agentJson = (await agentRes.json()) as {
       agent: { p50Ms: number; p95Ms: number; p99Ms: number; lastProbedAt: string; dataSource: string };
     };
-    expect(agentJson.agent.dataSource).toBe("automated_probe");
-    expect(agentJson.agent.lastProbedAt).toBe(overlayTs);
-    expect(agentJson.agent.p50Ms).toBe(27);
-    expect(agentJson.agent.p95Ms).toBeGreaterThanOrEqual(agentJson.agent.p50Ms);
-    expect(agentJson.agent.p99Ms).toBeGreaterThanOrEqual(agentJson.agent.p95Ms);
+    expect(agentJson.agent).toMatchObject(agents.find(a => a.slug === "khoaphan-a2a-engineering")!);
   });
 
   it("documents /api/v1/benchmark/run and /api/v1/benchmark/runs/{runId} in OpenAPI and llms.txt", async () => {

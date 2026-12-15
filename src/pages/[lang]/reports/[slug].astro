@@ -44,11 +44,11 @@ const findings = report.keyFindings[locale];
         ← {messages.nav.methodology}
       </a>
       <div class="flex flex-wrap items-center gap-3 font-mono text-[12px] text-[var(--text-tertiary)]">
-        <span>{report.category}</span>
+        <span>{report.category.includes("x402") ? messages.nav.payments : messages.table.protocol}</span>
         <span class="font-extralight">/</span>
         <span class="num-tabular">{report.publishedAt.slice(0, 10)}</span>
         <span class="font-extralight">/</span>
-        <span>{report.readTimeMinutes} min read</span>
+        <span>{report.readTimeMinutes} min</span>
       </div>
       <h1 class="text-[32px] sm:text-[40px] font-semibold leading-[1.24] tracking-[-0.025em]">
         {title}
@@ -61,7 +61,7 @@ const findings = report.keyFindings[locale];
     <!-- Key Findings -->
     <section class="p-7 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-4">
       <h2 class="text-[16px] font-semibold text-[var(--text-primary)]">
-        Key Empirical Findings
+        {messages.bench.findings}
       </h2>
       <ul class="space-y-3">
         {findings.map((finding, idx) => (

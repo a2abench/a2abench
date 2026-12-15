@@ -255,18 +255,68 @@ function buildOpenApiSpec(siteUrl: string): Record<string, unknown> {
           },
         },
       },
+      "/api/v1/weekly": {
+        get: {
+          operationId: "getWeeklyDiscovery",
+          summary: "A2A and MCP public metadata samples, scores, coverage and previous weeks",
+          parameters: [
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 52 } },
+          ],
+          responses: {
+            "200": { description: "Schedule, rubric, latest week (null before first run) and summaries" },
+            "503": { description: "Weekly storage is missing or unavailable" },
+          },
+        },
+      },
+      "/api/v1/weekly/{auditId}": {
+        get: {
+          operationId: "getDiscoveryWeek",
+          summary: "One week of public discovery observations and scores",
+          parameters: [
+            { name: "auditId", in: "path", required: true, schema: { type: "string", example: "2026-W51" } },
+          ],
+          responses: {
+            "200": { description: "Weekly report with individual samples" },
+            "404": { description: "Week not found" },
+            "503": { description: "Weekly storage is missing or unavailable" },
+          },
+        },
+      },
+      "/api/v1/weekly/item/{protocol}/{slug}": {
+        get: {
+          operationId: "getDiscoveryHistory",
+          summary: "Public discovery history for one product, newest observation first",
+          parameters: [
+            { name: "protocol", in: "path", required: true, schema: { type: "string", enum: ["a2a", "mcp"] } },
+            { name: "slug", in: "path", required: true, schema: { type: "string" } },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 52 } },
+          ],
+          responses: {
+            "200": { description: "Observed attempts, outcomes, timing, hashes and scores" },
+            "400": { description: "Unknown protocol" },
+            "503": { description: "Weekly storage is missing or unavailable" },
+          },
+        },
+      },
+      "/weekly.md": {
+        get: {
+          operationId: "getDiscoveryMarkdown",
+          summary: "Latest A2A and MCP discovery observations in Markdown",
+          responses: { "200": { description: "Weekly coverage, outcomes and scores" } },
+        },
+      },
       "/api/v1/audits/weekly": {
         get: {
           operationId: "getWeeklyConnectivityAudit",
           summary:
-            "Get latest automated weekly connectivity, reliability & schema-drift audit snapshot across all indexed A2A agents (plus historical weekly summaries)",
+            "Legacy A2A benchmark archive. Scheduled discovery is available at /api/v1/weekly.",
           parameters: [
             { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 52 } },
           ],
           responses: {
             "200": {
               description:
-                "Weekly audit schedule (0 2 * * 1 UTC), latest full agent health matrix, and historical audit summaries with _attribution envelope",
+                "Actual archived A2A audits only. latest is null before the first archived benchmark.",
             },
           },
         },

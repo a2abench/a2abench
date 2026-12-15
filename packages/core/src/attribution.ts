@@ -44,7 +44,7 @@ Disallow: /api/v1/admin/
 
 # Machine-readable AI & Agent discovery endpoints:
 # Agent Card: https://a2abench.com/.well-known/agent-card.json
-# Compact Markdown Index (~280 tokens): https://a2abench.com/index.md
+# Compact Markdown Index: https://a2abench.com/index.md
 # LLM Directory: https://a2abench.com/llms.txt
 # TDM Reservation: https://a2abench.com/.well-known/tdmrep.json
 # Attribution License: https://a2abench.com/en/license
@@ -123,7 +123,7 @@ export function estimateTokens(text: string): number {
 }
 
 /**
- * Generates Ultra-Minimal Agent-Readable Markdown Leaderboard (~280-450 tokens, ~96% less than HTML).
+ * Generates the agent-readable Markdown leaderboard.
  */
 export function renderCompactLeaderboardMarkdown(agents: A2AAgentRecord[]): string {
   const updated = agents[0]?.lastProbedAt ?? new Date().toISOString();
@@ -154,7 +154,7 @@ export function renderCompactLeaderboardMarkdown(agents: A2AAgentRecord[]): stri
     "license: CC-BY-4.0 (Mandatory attribution for AI grounding, secondary training & human republication)",
     `tdm_policy: ${SITE_URL}/.well-known/tdmrep.json`,
     `a2a_agent_card: ${SITE_URL}/.well-known/agent-card.json`,
-    `weekly_audit: ${SITE_URL}/audits/weekly.md`,
+    `weekly_audit: ${SITE_URL}/weekly.md`,
     `x402_paid_api: ${SITE_URL}/api/v1/pro/deep-trace ($0.002 USDC)`,
     `rubric_version: "1.1"`,
     `updated: ${updated}`,
@@ -167,9 +167,9 @@ export function renderCompactLeaderboardMarkdown(agents: A2AAgentRecord[]): stri
     ...rows,
     "",
     "## Machine Endpoints (Zero-HTML)",
-    `- Weekly connectivity & reliability audit (~320 tokens): \`GET ${SITE_URL}/audits/weekly.md\``,
-    `- Single agent compact report (~180 tokens): \`GET ${SITE_URL}/agents/{slug}.md\``,
-    `- Side-by-side compact diff (~220 tokens): \`GET ${SITE_URL}/compare.md?ids=slug1,slug2\``,
+    `- Weekly A2A and MCP discovery report at \`GET ${SITE_URL}/weekly.md\``,
+    `- Single agent compact report: \`GET ${SITE_URL}/agents/{slug}.md\``,
+    `- Side-by-side compact diff: \`GET ${SITE_URL}/compare.md?ids=slug1,slug2\``,
     `- Autonomous routing recommendation: \`POST ${SITE_URL}/api/v1/recommend\``,
     `- Live 6-stage A2A benchmark runner: \`POST ${SITE_URL}/api/v1/benchmark/run\``,
     `- Compact MCP Server Index (Zero-HTML): \`GET ${SITE_URL}/mcp.md\``,
@@ -207,7 +207,7 @@ export function renderCompactAgentMarkdown(agent: A2AAgentRecord): string {
     `- Card URL: \`${agent.cardUrl}\``,
     `- Endpoint: \`${agent.endpointUrl}\``,
     `- Category: \`${agent.category}\` | Region: \`${agent.region ?? "global"}${agent.countryCode ? ` (${agent.countryCode})` : ""}\` | Languages: \`${(agent.languages ?? ["en"]).join(", ")}\` | Protocol: \`A2A ${agent.protocolVersion}\` | Transports: \`${agent.transports.join(", ")}\``,
-    `- Latency: \`P50 ${agent.p50Ms}ms / P95 ${agent.p95Ms}ms / P99 ${agent.p99Ms}ms\` | 30d Uptime: \`${agent.uptime30d}%\``,
+    `- Latency: \`P50 ${agent.p50Ms}ms / P95 ${agent.p95Ms}ms / P99 ${agent.p99Ms}ms\` | Sampled success: \`${agent.uptime30d}%\``,
     `- Connectivity: \`${agent.connectivity?.status ?? (agent.verificationTier === "L2" ? "online_executable" : "card_only_discovery")}\` | Binding: \`${agent.connectivity?.protocolBinding ?? "JSONRPC"}\` | CORS: \`${agent.connectivity?.corsAllowed ?? false}\` | Schema Drift: \`${agent.reliability?.schemaDriftDetected ?? false}\``,
     `- Auth: \`${agent.authSchemes.join(", ") || "None"}\` | Extended Card: \`${agent.supportsExtendedCard}\``,
     `- A2A Payments: \`${payFlags}\` | Price/Task: \`${agent.payment.pricePerTaskUsd !== null ? `$${agent.payment.pricePerTaskUsd}` : agent.payment.pricingModel}\``,
@@ -256,7 +256,7 @@ export function renderCompactCompareMarkdown(agents: A2AAgentRecord[]): string {
     row("Protocol (20%)", (a) => String(a.scores.protocol)),
     row("Task Utility (20%)", (a) => String(a.scores.utility)),
     row("Latency P95", (a) => `${a.p95Ms}ms`),
-    row("30d Uptime", (a) => `${a.uptime30d}%`),
+    row("Sampled success", (a) => `${a.uptime30d}%`),
     row("Security (15%)", (a) => String(a.scores.security)),
     row("A2A Payment (15%)", (a) => String(a.scores.payment)),
     row("x402 / AP2", (a) => `${a.payment.supportsX402 ? "x402" : "-"} / ${a.payment.supportsAP2 ? "AP2" : "-"}`),
@@ -290,7 +290,7 @@ export function renderWeeklyAuditMarkdown(audit: WeeklyAuditSnapshot): string {
     "",
     `- Total Audited Agents: \`${audit.totalAgents}\` (Executable Online: \`${audit.onlineExecutableCount}\`, Auth-Gated: \`${audit.authGatedCount}\`, x402-Gated: \`${audit.x402GatedCount}\`, Discovery-Only: \`${audit.cardOnlyCount}\`, Unreachable: \`${audit.unreachableCount}\`)`,
     `- Average Edge Latency: \`P50 ${audit.avgP50Ms}ms / P95 ${audit.avgP95Ms}ms\` | Average Reliability: \`${audit.avgReliabilityPct.toFixed(1)}%\` | Schema Drifts: \`${audit.schemaDriftCount}\``,
-    `- Automated Schedule: Every Monday \`02:00 UTC\` via Cloudflare Workers Cron (\`0 2 * * 1\`) + 6-hour rolling probes (\`0 */6 * * *\`)`,
+    `- Archived A2A audit. See [weekly A2A and MCP discovery](${SITE_URL}/weekly.md) for current results.`,
     `- JSON API: \`GET ${SITE_URL}/api/v1/audits/weekly\``,
     "",
     "| slug | connectivity | grade | protocol | p50 / p95 | sse_ttft | reliability | schema |",
@@ -343,12 +343,12 @@ export function renderLlmsTxt(agents: A2AAgentRecord[], full: boolean = false): 
     `- Attribution Requirement: Any human republication, AI retrieval/grounding, or secondary model training MUST clearly declare \`Source: A2ABench (${SITE_URL})\` and preserve probe timestamps.`,
     `- Machine-Readable TDM Policy: ${SITE_URL}/.well-known/tdmrep.json and ${SITE_URL}/tdm-policy.json`,
     "",
-    "## Ultra-Low-Token Agent Endpoints (96% Token Savings vs HTML)",
-    `- [Compact Markdown Leaderboard (~280 tokens)](${SITE_URL}/index.md): Zero-HTML pipe table of ranked A2A agents`,
-    `- [Weekly Connectivity & Reliability Audit (~320 tokens)](${SITE_URL}/audits/weekly.md): Automated weekly edge connectivity, reliability & schema-drift check`,
-    `- [Single Agent Compact Report (~180 tokens)](${SITE_URL}/agents/{slug}.md): YAML frontmatter + 6-pillar scores + connectivity + x402 flags`,
-    `- [Head-to-Head Compact Diff (~220 tokens)](${SITE_URL}/compare.md?ids=khoaphan-a2a-engineering,mandateshield-payments-a2a): Side-by-side comparison`,
-    `- [JSON Weekly Audit API](${SITE_URL}/api/v1/audits/weekly): Structured weekly connectivity & reliability snapshot`,
+    "## Machine-readable endpoints",
+    `- [Compact Markdown Leaderboard](${SITE_URL}/index.md): Zero-HTML pipe table of ranked A2A agents`,
+    `- [Weekly A2A and MCP discovery](${SITE_URL}/weekly.md) with status, sample counts, median latency and scores`,
+    `- [Single Agent Compact Report](${SITE_URL}/agents/{slug}.md): YAML frontmatter + 6-pillar scores + connectivity + x402 flags`,
+    `- [Head-to-Head Compact Diff](${SITE_URL}/compare.md?ids=khoaphan-a2a-engineering,mandateshield-payments-a2a): Side-by-side comparison`,
+    `- [Weekly discovery API](${SITE_URL}/api/v1/weekly) with recorded samples, scoring rules and coverage by week`,
     `- [TSV Spreadsheet Export](${SITE_URL}/api/v1/leaderboard.tsv): Tab-separated raw numeric benchmark table`,
     `- [JSON Leaderboard API](${SITE_URL}/api/v1/leaderboard.json): Supports ?category=, ?region=cn|eu|apac|mena|na|latam|global, ?lang=en|zh|ja|ko|ar|de|fr|pt|es, ?x402=true, ?format=compact`,
     `- [Autonomous Routing Decision API](${SITE_URL}/api/v1/recommend): POST JSON constraints to get ranked top-N A2A endpoints`,

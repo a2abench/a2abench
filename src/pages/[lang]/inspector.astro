@@ -15,14 +15,13 @@ const agents = agentsSeed as unknown as A2AAgentRecord[];
 
 const FALLBACK_LIVE_SERVER: InspectorSampleAgent = {
   slug: "a2abench-live-evaluator",
-  name: "A2ABench Live Server",
+  name: messages.meta.siteName,
   cardUrl: "https://a2abench.com/.well-known/agent-card.json",
   sampleCard: {
     $schema: "https://a2a-protocol.org/schemas/agent-card.json",
     protocolVersion: "0.3.0",
-    name: "A2ABench Evaluation & Trust Index Agent",
-    description:
-      "Independent live benchmark, A2A Agent Card protocol validator, autonomous agent routing recommender, and x402/AP2 payment trust index.",
+    name: messages.meta.siteName,
+    description: messages.meta.description,
     version: "1.0.0",
     provider: {
       organization: "A2ABench",
@@ -60,16 +59,14 @@ const FALLBACK_LIVE_SERVER: InspectorSampleAgent = {
     skills: [
       {
         id: "search_agents",
-        name: "Search Ranked A2A Agents",
-        description:
-          "Filter and rank indexed A2A agents by category, verification tier (L2/L1/L0), x402/AP2 payment support, latency, or keyword.",
+        name: messages.bench.search,
+        description: [messages.filters.domainLabel, messages.filters.tierLabel, messages.filters.paymentLabel, messages.table.latency].join(" · "),
         tags: ["leaderboard", "search", "benchmark"],
       },
       {
         id: "recommend_agents",
-        name: "Recommend Best A2A Agent",
-        description:
-          "Return ranked production A2A agent recommendations matching latency, protocol, and payment requirements.",
+        name: messages.nav.leaderboard,
+        description: [messages.table.latency, messages.table.protocol, messages.table.payments].join(" · "),
         tags: ["routing", "recommendation", "x402"],
       },
     ],
@@ -106,12 +103,12 @@ const sampleAgents: InspectorSampleAgent[] = [firstLiveSample, ...otherSamples];
 
 <BaseLayout
   locale={locale}
-  title={`${messages.inspector.title} · ${messages.meta.siteName}`}
+  title={`${messages.nav.inspector} · A2A / MCP · ${messages.meta.siteName}`}
   description={messages.inspector.subtitle}
   currentPath="/inspector"
   activeNav="inspector"
 >
-  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
+  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
     <LiveInspectorTool
       client:load
       locale={locale}

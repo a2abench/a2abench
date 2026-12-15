@@ -7,6 +7,7 @@ import {
   type EvidenceCard,
   type SignedReplicationReport,
 } from "../../../../packages/core/src/evidence";
+import { evidenceMessages } from "../../../i18n/evidence";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import ScenarioReportView from "../../../components/ScenarioReportView";
 import { LOCALES, getMessages, type LocaleCode } from "../../../i18n/locales";
@@ -22,13 +23,13 @@ const entries = poScenarioReportJson.entries as unknown as EvidenceCard[];
 const mcpEntries = poMcpScenarioReportJson.entries as unknown as EvidenceCard[];
 const isolatedReplay = isolatedReplayJson as unknown as SignedReplicationReport;
 const isolatedEligibility = await evaluateReplicationEligibility(isolatedReplay, entries[0]);
-const isZh = locale === "zh";
+const t = evidenceMessages[locale];
 ---
 
 <BaseLayout
   locale={locale}
-  title={`${isZh ? poScenarioReportJson.scenario.titleZh : poScenarioReportJson.scenario.titleEn} · ${messages.meta.siteName}`}
-  description={isZh ? poScenarioReportJson.scenario.contractSummaryZh : poScenarioReportJson.scenario.contractSummaryEn}
+  title={`${t.title} · ${messages.meta.siteName}`}
+  description={t.summary}
   currentPath="/scenarios/po-delivery-date-amendment"
   activeNav="leaderboard"
 >

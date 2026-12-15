@@ -1,7 +1,6 @@
 /// <reference path="../worker-configuration.d.ts" />
 
 import { Hono } from "hono";
-import { runLiveA2ABenchmark } from "../../../packages/core/src/a2a-bench-runner";
 import {
   GLOBAL_ATTRIBUTION_HEADERS,
   buildAttributionEnvelope,
@@ -14,7 +13,7 @@ import {
   SUPPORTED_LOCALES,
   findAgentBySlug,
   getSiteUrl,
-  insertBenchmarkRun,
+  fetchAndInspectLiveCard,
   insertProbeRun,
   loadAgents,
   type WorkerEnv,
@@ -26,9 +25,11 @@ import { createAuditRoutes } from "./routes/audits";
 import { createAuthVotesRouter } from "./routes/auth-votes";
 import { createClaimsRouter } from "./routes/claims";
 import { badgeRoutes } from "./routes/badge";
-import { createBenchmarkRoutes, createEdgeFetcher, type SelfDispatchFn } from "./routes/benchmark";
-import { executeWeeklyAuditSweep } from "./lib/weekly-audit";
-import { createMcpRoutes } from "./routes/mcp";
+import { createBenchmarkRoutes, type SelfDispatchFn } from "./routes/benchmark";
+import { discoveryCatalog, ROLLING_CRON, runWeeklyDiscovery, WEEKLY_CRON } from "./lib/weekly-discovery";
+import { weeklyRoutes } from "./routes/weekly";
+import { createMcpRoutes, mcpDetailMarkdownResponse, mcpIndexMarkdownResponse } from "./routes/mcp";
+import { catalogMarkdown, findCatalogEntry } from "./lib/catalog";
 import { metaRoutes } from "./routes/meta";
 import { proX402Routes } from "./routes/pro-x402";
 import { sandboxMcpRoutes } from "./routes/sandbox-mcp";
@@ -54,6 +55,7 @@ function isCorsPath(pathname: string): boolean {
     pathname.startsWith("/sandbox/") ||
     pathname.startsWith("/audits/") ||
     pathname.startsWith("/badge/") ||
+    pathname === "/weekly.md" ||
     pathname === "/index.md" ||
     pathname === "/mcp.md" ||
     pathname === "/compare.md" ||
@@ -248,11 +250,13 @@ app.route("/", mcpRoutes);
 app.route("/", proX402Routes);
 app.route("/", adminRoutes);
 app.route("/", auditRoutes);
+app.route("/", weeklyRoutes);
 
 // Root `/` — Agent Markdown negotiation OR Accept-Language 302 redirect for humans
 app.get("/", async (c) => {
   const accept = c.req.header("Accept") ?? null;
   if (prefersAgentMarkdown(accept)) {
+    if (c.req.query("tab") === "mcp") return mcpIndexMarkdownResponse(getSiteUrl(c.env));
     const agents = await loadAgents(c.env);
     return createMarkdownResponse(renderCompactLeaderboardMarkdown(agents), 200);
   }
@@ -286,6 +290,13 @@ app.all("*", async (c) => {
     const segments = trimmed.split("/").filter(Boolean);
 
     if (segments.length >= 1 && LOCALE_SET.has(segments[0])) {
+      const locale = segments[0] as LocaleCode;
+      if (segments[1] === "mcp" || (segments.length === 1 && url.searchParams.get("tab") === "mcp")) {
+        const site = getSiteUrl(c.env);
+        if (segments.length === 3) return mcpDetailMarkdownResponse(segments[2], site, locale);
+        return mcpIndexMarkdownResponse(site);
+      }
+
       // `/:locale` -> Compact leaderboard
       if (segments.length === 1) {
         const agents = await loadAgents(c.env);
@@ -295,6 +306,8 @@ app.all("*", async (c) => {
       // `/:locale/agents/:slug` -> Compact single agent report
       if (segments.length === 3 && segments[1] === "agents") {
         const slug = segments[2];
+        const entry = findCatalogEntry("a2a", slug);
+        if (entry) return createMarkdownResponse(catalogMarkdown(entry, getSiteUrl(c.env), locale));
         const agent = await findAgentBySlug(c.env, slug);
         if (!agent) {
           const siteUrl = getSiteUrl(c.env);
@@ -352,114 +365,36 @@ app.all("*", async (c) => {
   );
 });
 
-async function runScheduledProbes(
-  controller: ScheduledController,
-  env: Env,
-  ctx?: ExecutionContext
-): Promise<void> {
-  // Sharded full-catalog weekly connectivity, reliability & schema-drift audit
-  // Every Monday 02:00 / 03:00 / 04:00 UTC (3 shards × ~45 agents -> 130+ agents cleanly within Worker limits)
-  if (
-    controller.cron === "0 2 * * 1" ||
-    controller.cron === "0 3 * * 1" ||
-    controller.cron === "0 4 * * 1"
-  ) {
-    const shardIndex =
-      controller.cron === "0 2 * * 1" ? 0 : controller.cron === "0 3 * * 1" ? 1 : 2;
-    await executeWeeklyAuditSweep(env as WorkerEnv, {
-      triggerSource: "cron_weekly",
-      rounds: 1,
-      concurrency: 5,
-      timeoutMs: 5000,
-      shardIndex,
-      shardCount: 3,
-      selfDispatch,
-      ctx,
-    });
+async function runScheduledProbes(controller: ScheduledController, env: Env): Promise<void> {
+  if (controller.cron === WEEKLY_CRON) {
+    // Propagate D1 errors to Cron. A missing shard must never look like a completed week.
+    const stats = await runWeeklyDiscovery(env.DB, controller.scheduledTime);
+    console.log(JSON.stringify({ event: "weekly_discovery", ...stats }));
     return;
   }
+  if (controller.cron !== ROLLING_CRON) return;
 
-  const agents = await loadAgents(env);
-  if (agents.length === 0) return;
-
-  const batchSize = Math.min(8, agents.length);
-  const rotationBucket = Math.floor((controller.scheduledTime || Date.now()) / 3_600_000);
-  const startIndex = (rotationBucket * batchSize) % agents.length;
-
-  const selected = Array.from({ length: batchSize }, (_, i) => {
-    return agents[(startIndex + i) % agents.length];
+  // Supplemental A2A health observations never enter the weekly score.
+  const agents = await discoveryCatalog(env.DB).catch(() => {
+    console.warn(JSON.stringify({ event: "rolling_catalog_unavailable" }));
+    return [];
   });
-
-  const edgeFetcher = createEdgeFetcher(getSiteUrl(env), env, ctx, selfDispatch);
-
-  const probeSummaries: Array<{
-    slug: string;
-    ok: boolean;
-    httpStatus: number;
-    ttfbMs: number;
-    overallScore: number;
-    grade: string;
-    persisted: boolean;
-    benchmarkPersisted: boolean;
-  }> = [];
-
-  for (const agent of selected) {
-    const bench = await runLiveA2ABenchmark({
-      targetUrl: agent.cardUrl,
-      rounds: 1,
-      timeoutMs: 5000,
-      allowLocalhost: false,
-      mode: "edge_live",
-      agentSlug: agent.slug,
-      fetcher: edgeFetcher,
-    });
-
-    const discoveryTranscript = bench.transcripts.find((t) => t.stage === "discovery");
-    const httpStatus = bench.cardInspection?.httpStatus ?? discoveryTranscript?.httpStatus ?? 0;
-
-    const dbRes = await insertProbeRun(env, {
-      agentSlug: agent.slug,
-      cardUrl: bench.resolvedCardUrl || agent.cardUrl,
-      httpStatus,
-      ttfbMs: bench.performance.discoveryTtfbMs,
-      protocolScore: bench.cardInspection?.protocolScore ?? 0,
-      paymentScore: bench.cardInspection?.paymentScore ?? 0,
-      checksJson: JSON.stringify(
-        bench.cardInspection?.checks ?? [{ error: discoveryTranscript?.error || "Discovery failed" }]
-      ),
-      tlsValid: bench.cardInspection?.tlsValid ?? agent.cardUrl.startsWith("https://"),
-    });
-
-    let benchmarkPersisted = false;
-    if (bench.cardInspection) {
-      const benchRes = await insertBenchmarkRun(env, bench);
-      benchmarkPersisted = benchRes.persisted;
-    }
-
-    probeSummaries.push({
-      slug: agent.slug,
-      ok: Boolean(bench.cardInspection),
-      httpStatus,
-      ttfbMs: bench.performance.discoveryTtfbMs,
-      overallScore: bench.overallScore,
-      grade: bench.grade,
-      persisted: dbRes.persisted,
-      benchmarkPersisted,
+  const cards = agents.filter(a => a.protocol === "a2a" && a.target);
+  const start = Math.floor(controller.scheduledTime / 21_600_000) * 8;
+  for (let i = 0; i < Math.min(8, cards.length); i++) {
+    const { slug, target } = cards[(start + i) % cards.length];
+    const probe = await fetchAndInspectLiveCard(target!, { allowDemoSeedFallback: false });
+    await insertProbeRun(env, {
+      agentSlug: slug,
+      cardUrl: target!,
+      httpStatus: probe.httpStatus,
+      ttfbMs: probe.ttfbMs,
+      protocolScore: probe.inspection?.protocolScore ?? 0,
+      paymentScore: probe.inspection?.paymentScore ?? 0,
+      checksJson: JSON.stringify(probe.inspection?.checks ?? [{ error: "Discovery failed" }]),
+      tlsValid: probe.httpStatus > 0,
     });
   }
-
-  console.log(
-    JSON.stringify({
-      level: "info",
-      event: "scheduled_probe_run_completed",
-      cron: controller.cron,
-      scheduledTime: controller.scheduledTime,
-      probedCount: probeSummaries.length,
-      persistedCount: probeSummaries.filter((p) => p.persisted).length,
-      benchmarkPersistedCount: probeSummaries.filter((p) => p.benchmarkPersisted).length,
-      results: probeSummaries,
-    })
-  );
 }
 
 export default {
@@ -467,6 +402,6 @@ export default {
     return app.fetch(request, env, ctx);
   },
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    await runScheduledProbes(controller, env, ctx);
+    await runScheduledProbes(controller, env);
   },
 } satisfies ExportedHandler<Env>;

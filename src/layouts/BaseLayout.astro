@@ -131,7 +131,7 @@ const translationMeta =
       href="#main-content"
       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[var(--brand-yellow)] focus:text-[var(--on-brand)] focus:font-semibold"
     >
-      Skip to content
+      {messages.bench.skip}
     </a>
 
     <Navbar
@@ -142,12 +142,12 @@ const translationMeta =
       apiSlug={apiSlug}
     />
 
-    {!hideAiBanner && <AiTranslationBanner locale={locale} currentPath={currentPath} />}
 
     <main id="main-content" class="flex-1">
       <slot />
     </main>
 
+    {!hideAiBanner && <AiTranslationBanner locale={locale} currentPath={currentPath} />}
     <Footer locale={locale} currentPath={currentPath} />
 
     <AgentApiDrawer

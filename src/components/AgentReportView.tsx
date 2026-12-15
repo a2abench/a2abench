@@ -1,3 +1,5 @@
+import WeeklyHistory from "./Weekly";
+import { projectSummary } from "../i18n/projects";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -193,8 +195,8 @@ const REPORT_I18N: Record<LocaleCode, ReportLabels> = {
     tabConnectivity: "连通与实测",
     tabIntegration: "接入与卡片",
     statusExecutable: "在线可执行",
-    statusX402Gated: "x402 付费门控",
-    statusAuthGated: "鉴权门控",
+    statusX402Gated: "需通过 x402 付费",
+    statusAuthGated: "需登录",
     statusCardOnly: "仅发现卡片",
     statusDegraded: "性能降级",
     statusUnreachable: "不可达",
@@ -659,52 +661,6 @@ function formatReliabilityPct(pct: number): string {
   return pct.toFixed(2);
 }
 
-function synthesizeGuidanceFallback(params: {
-  agent: A2AAgentRecord;
-  status: ConnectivityStatus;
-  protocolVersion: string;
-  binding: ProtocolBindingType;
-  reliabilityPct: number;
-}): AgentDecisionGuidance {
-  const { agent, status, protocolVersion, binding, reliabilityPct } = params;
-  const p50 = agent.p50Ms;
-  const p95 = agent.p95Ms;
-
-  if (status === "online_executable") {
-    return {
-      suitability: "production_ready",
-      humanSummary: `${agent.name} is live over A2A v${protocolVersion} (${binding}), answering in P95 ${p95}ms with ${formatReliabilityPct(reliabilityPct)}% reliability.`,
-      aiRouterAdvice: `ROUTE_OK: Direct invocation via ${binding} (A2A v${protocolVersion}), P50 ${p50}ms / P95 ${p95}ms.${agent.payment.supportsX402 ? " Budget x402 settlement for metered skills." : ""}`,
-    };
-  }
-  if (status === "online_x402_gated") {
-    return {
-      suitability: "payment_gated",
-      humanSummary: `${agent.name} is live and enforces HTTP 402 (x402) micropayments before executing tasks (P95 ${p95}ms).`,
-      aiRouterAdvice: `ROUTE_WITH_X402: Attach PAYMENT-SIGNATURE${agent.payment.supportsAP2 ? " + X-AP2-Mandate" : ""} after inspecting HTTP 402 terms.`,
-    };
-  }
-  if (status === "online_auth_gated") {
-    return {
-      suitability: "auth_required",
-      humanSummary: `${agent.name} publishes a live Agent Card and requires authentication (${agent.authSchemes.join(", ") || "Bearer"}) on execution.`,
-      aiRouterAdvice: `ROUTE_WITH_CREDENTIAL: Provision ${agent.authSchemes.join(", ") || "Bearer"} credentials before calling ${binding} RPC.`,
-    };
-  }
-  if (status === "card_only_discovery") {
-    return {
-      suitability: "discovery_only",
-      humanSummary: `${agent.name} exposes a verified Agent Card for discovery without a publicly executable anonymous task endpoint.`,
-      aiRouterAdvice: `DISCOVERY_ONLY: Parse ${agent.skills.length} declared skills from the Agent Card; do not route anonymous SendMessage tasks.`,
-    };
-  }
-  return {
-    suitability: "unverified",
-    humanSummary: `${agent.name} showed degraded or unreachable connectivity during the latest automated edge probe.`,
-    aiRouterAdvice: `AVOID_OR_FALLBACK: Endpoint degraded or unreachable; route to an L2 online_executable alternative in ${agent.category}.`,
-  };
-}
-
 function normalizeD1Grade(raw: unknown): Grade {
   if (
     raw === "A+" ||
@@ -974,26 +930,27 @@ export default function AgentReportView({
     };
   }, [liveAgent]);
 
-  const isZh = locale === "zh";
-  const voteLabel = isZh ? "推荐" : "Upvote";
-  const voteHint = isZh
-    ? "社区邮箱认证投票（独立展示，不计入客观技术分）"
-    : "Verified-email community votes (separate from technical Bench Score)";
-  const selfHostedLabel = isZh ? "本站自营" : "Self-Hosted";
-  const selfHostedNote = isZh
-    ? "A2ABench 自营参考端点 · 与第三方按同一 6 维标准评测 · 不参与 Top 推荐"
-    : "A2ABench self-hosted reference endpoint · Same 6-pillar rubric · Excluded from Top recommendations";
+  const b = messages.bench;
+  const voteLabel = b.votes;
+  const voteHint = b.votesTooltip;
+  const selfHostedLabel = b.affiliated;
+  const selfHostedNote = b.conflict;
   const claimActionLabel = ownership?.orgVerified
-    ? isZh
-      ? `实名主体 · ${ownership.legalEntityName}`
-      : `Verified Org · ${ownership.legalEntityName}`
-    : ownership?.claimed
-      ? isZh
-        ? "已认领"
-        : "Claimed"
-      : isZh
-        ? "认领 / 实名认证"
-        : "Claim / Verify";
+    ? messages.report.verifiedBadge + " · " + ownership.legalEntityName
+    : ownership?.claimed ? b.claimed : b.claim;
+
+  useEffect(() => {
+    const sync = () => {
+      const tab = window.location.hash.slice(1);
+      if (tab === "evidence" || tab === "integration" || tab === "connectivity" || tab === "overview") {
+        setActiveTab(tab);
+        document.getElementById("report-tabs")?.scrollIntoView();
+      }
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   const compareIds = peerSlugs[0] ? `${liveAgent.slug},${peerSlugs[0]}` : liveAgent.slug;
   const compareHref = localizePath(locale, `/compare?ids=${encodeURIComponent(compareIds)}`);
@@ -1174,24 +1131,12 @@ export default function AgentReportView({
       conn !== undefined ? (conn.corsAllowed ? "allowed" : "restricted") : "pending";
 
     const reliabilityPct =
-      rel?.uptime30dPct ??
-      (rel?.successRatePct && rel.successRatePct > 0 ? rel.successRatePct : liveAgent.uptime30d);
+      rel?.successRatePct ?? rel?.uptime30dPct ?? liveAgent.uptime30d;
     const jitterMs = rel?.jitterMs ?? Math.max(0, Math.round(liveAgent.p95Ms - liveAgent.p50Ms));
     const schemaDriftDetected = Boolean(rel?.schemaDriftDetected);
     const lastCheckedAt = rel?.lastCheckedAt || liveAgent.lastProbedAt;
     const cardSha256 =
       liveAgent.cardSha256 || conn?.cardSha256 || latestRun?.cardSha256 || "";
-
-    const guidance: AgentDecisionGuidance =
-      liveAgent.guidance ??
-      latestRun?.guidance ??
-      synthesizeGuidanceFallback({
-        agent: liveAgent,
-        status,
-        protocolVersion: negotiatedProtocolVersion,
-        binding: protocolBinding,
-        reliabilityPct,
-      });
 
     return {
       status,
@@ -1209,7 +1154,6 @@ export default function AgentReportView({
       schemaDriftDetected,
       lastCheckedAt,
       cardSha256,
-      guidance,
     };
   }, [liveAgent, liveRuns]);
 
@@ -1470,7 +1414,7 @@ export default function AgentReportView({
   const geoNote = formatQuietGeoAnnotation(liveAgent, locale);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {/* 1. Clean, Airy Top Header */}
       <header className="space-y-5">
         <a
@@ -1558,7 +1502,7 @@ export default function AgentReportView({
 
             {/* 1 Short Human-Readable Summary Sentence (max 2 lines) */}
             <p className="text-[15.5px] font-light text-[var(--text-secondary)] leading-[1.7] max-w-2xl line-clamp-2">
-              {liveAgent.summary || auditMatrix.guidance.humanSummary}
+              {projectSummary(liveAgent, locale)}
             </p>
           </div>
 
@@ -1622,15 +1566,20 @@ export default function AgentReportView({
         </div>
       </header>
 
-      {/* 2. 4 Clean Borderless Key Metrics (Horizontal Hairline Strip) */}
+      <WeeklyHistory locale={locale} protocol="a2a" slug={liveAgent.slug}/>
+      <div className="flex items-baseline gap-2 flex-wrap">
+        <h2 className="text-base font-semibold">{b.snapshot} · A2A v1.1</h2>
+        <span className="text-sm text-[var(--text-secondary)]">{auditMatrix.lastCheckedAt?.slice(0,10)} · {b.samples} {liveAgent.reliability?.roundsTotal ?? "—"}</span>
+        <a className="bench-link ms-auto text-sm" href={localizePath(locale, "/methodology")}>{b.how} ↗</a>
+      </div>
       <section
-        aria-label="Key metrics"
+        aria-label={b.snapshot}
         className="border-y border-[var(--border-hairline)] py-6 grid grid-cols-2 sm:grid-cols-4 gap-y-6 gap-x-8"
       >
         {/* Score */}
         <div className="space-y-2">
           <div className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
-            {t.metricScore}
+            {b.oldScore}
           </div>
           <div dir="ltr" className="flex items-baseline gap-2.5 ltr-isolate">
             <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
@@ -1653,10 +1602,10 @@ export default function AgentReportView({
           </div>
           <div dir="ltr" className="flex items-baseline ltr-isolate">
             <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
-              {liveAgent.p95Ms}
+              {liveAgent.p95Ms > 0 ? liveAgent.p95Ms : "—"}
             </span>
             <span className="ms-1 text-[14px] font-extralight text-[var(--text-tertiary)]">
-              ms
+              {liveAgent.p95Ms > 0 ? "ms" : ""}
             </span>
           </div>
         </div>
@@ -1664,7 +1613,7 @@ export default function AgentReportView({
         {/* Reliability */}
         <div className="space-y-2">
           <div className="text-[12.5px] font-normal text-[var(--text-tertiary)]">
-            {t.metricReliability}
+            {b.responses}
           </div>
           <div dir="ltr" className="flex items-baseline ltr-isolate">
             <span className="text-[32px] sm:text-[36px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
@@ -1698,7 +1647,7 @@ export default function AgentReportView({
       <section className="space-y-8">
         <div
           role="tablist"
-          aria-label="Report sections"
+          id="report-tabs" aria-label={b.evidence}
           className="border-b border-[var(--border-hairline)] flex items-center gap-7 sm:gap-9 overflow-x-auto"
         >
           {(
@@ -1706,7 +1655,7 @@ export default function AgentReportView({
               { id: "overview", label: t.tabOverview },
               {
                 id: "evidence",
-                label: isZh ? "证据卡与复算" : "Evidence Card",
+                label: b.evidence,
               },
               {
                 id: "connectivity",
@@ -1723,7 +1672,7 @@ export default function AgentReportView({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => { setActiveTab(tab.id); window.history.replaceState(null, "", "#" + tab.id); }}
                 className={`shrink-0 pb-3.5 -mb-px text-[14.5px] border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   active
                     ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
@@ -1786,21 +1735,16 @@ export default function AgentReportView({
               </div>
             </div>
 
-            {/* Right: Key Capabilities / Skills + 1 Quiet AI Router Advice Box */}
-            <div className="lg:col-span-7 space-y-8">
-              <div className="space-y-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[13px] font-medium text-[var(--text-tertiary)]">
-                    {messages.report.skillsTitle}
-                  </h2>
-                  <span
-                    dir="ltr"
-                    className="text-[12.5px] font-light text-[var(--text-tertiary)] num-tabular"
-                  >
-                    {liveAgent.skills.length}
-                  </span>
-                </div>
-
+            <div className="lg:col-span-7 min-w-0 space-y-5">
+              <div className="bench-panel text-sm">
+                <h2 className="font-semibold">{b.source}</h2>
+                <a className="bench-link break-all" dir="ltr" href={liveAgent.cardUrl}>{liveAgent.cardUrl}</a>
+                <p>{b.legacy}</p>
+                <a className="bench-link" href="#evidence">{b.evidence} →</a>
+              </div>
+              <details className="text-sm space-y-3">
+                <summary className="cursor-pointer">{b.original} · {messages.report.skillsTitle} ({liveAgent.skills.length})</summary>
+                <p dir="auto">{liveAgent.summary}</p>
                 {liveAgent.skills.length === 0 ? (
                   <p className="text-[14px] text-[var(--text-tertiary)]">{t.noSkills}</p>
                 ) : (
@@ -1813,7 +1757,7 @@ export default function AgentReportView({
                           </span>
                           <code
                             dir="ltr"
-                            className="text-[12px] font-mono text-[var(--text-tertiary)] shrink-0 ltr-isolate"
+                            className="text-[12px] font-mono text-[var(--text-tertiary)] break-all ltr-isolate"
                           >
                             {skill.id}
                           </code>
@@ -1840,20 +1784,7 @@ export default function AgentReportView({
                       : `${t.showAllSkills} (${liveAgent.skills.length})`}
                   </button>
                 )}
-              </div>
-
-              {/* 1 Quiet Single-Line AI Router Advice Box */}
-              <div className="ps-4 pe-4 py-3.5 rounded-e-xl bg-[var(--bg-subtle)] border-s-[3px] border-s-[var(--brand-yellow)] space-y-1">
-                <div className="text-[11.5px] font-medium text-[var(--text-tertiary)]">
-                  {t.aiRouterAdvice}
-                </div>
-                <p
-                  dir="ltr"
-                  className="ltr-isolate font-mono text-[12.5px] leading-[1.65] text-[var(--text-body)]"
-                >
-                  {auditMatrix.guidance.aiRouterAdvice}
-                </p>
-              </div>
+              </details>
             </div>
           </div>
         )}
@@ -1867,7 +1798,7 @@ export default function AgentReportView({
               <EvidenceCardPanel locale={locale} card={evidenceCard} />
             ) : (
               <p className="text-[14px] text-[var(--text-tertiary)]">
-                {isZh ? "正在生成规范化证据卡…" : "Preparing verifiable Evidence Card…"}
+                {b.loading}
               </p>
             )}
           </div>
@@ -1885,7 +1816,7 @@ export default function AgentReportView({
                   {t.connectivityTitle}
                 </h2>
                 <a
-                  href="/audits/weekly.md"
+                  href="/weekly.md"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
@@ -2007,7 +1938,7 @@ export default function AgentReportView({
                 {/* Automated Weekly Schedule */}
                 <div className="py-3.5 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4 text-[13.5px]">
                   <dt className="text-[var(--text-tertiary)] shrink-0">{t.scheduleLabel}</dt>
-                  <dd className="text-end text-[var(--text-secondary)]">{t.scheduleValue}</dd>
+                  <dd className="text-end text-[var(--text-secondary)]">{b.schedule}</dd>
                 </div>
 
                 {/* Last Checked */}

@@ -200,7 +200,7 @@ export function createBenchmarkRoutes(getSelfDispatch?: () => SelfDispatchFn | u
 
     const saveToHistory = body.saveToHistory !== false;
 
-    const agents = await loadAgents(c.env);
+    const agents = await loadAgents(c.env, { includeUnrated: true });
     const matchedAgent = findMatchingSeedAgentByUrl(url, agents);
     const ctx = getExecutionCtxSafe(c);
     const edgeFetcher = createEdgeFetcher(c.req.url, c.env, ctx, getSelfDispatch?.());

@@ -346,6 +346,10 @@ export async function executeTechnicalReplay(params: {
     replicatedCard.computedScore !== null && params.baseline.computedScore !== null
       ? Math.round((replicatedCard.computedScore - params.baseline.computedScore) * 10) / 10
       : null;
+  if (params.baseline.sampling.endpointAvailabilityPct === null ||
+      replicatedCard.sampling.endpointAvailabilityPct === null) {
+    throw new Error("Replication requires measured endpoint availability in both runs.");
+  }
   const endpointAvailabilityDeltaPct =
     Math.round(
       (replicatedCard.sampling.endpointAvailabilityPct -

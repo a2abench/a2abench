@@ -36,7 +36,7 @@ export default function CiteAttributionBox({
   title,
   url,
   date = "2026-12-10",
-  slug = "khoaphan-a2a-engineering",
+  slug,
   messages,
 }: CiteAttributionBoxProps) {
   const m = messages ?? getMessages(locale);
@@ -45,7 +45,7 @@ export default function CiteAttributionBox({
   const [copied, setCopied] = useState(false);
 
   const citations = useMemo(
-    () => buildHumanCitations({ title, url, date, slug }),
+    () => buildHumanCitations({ title, url, date, slug: slug ?? "" }),
     [title, url, date, slug]
   );
 
@@ -53,7 +53,7 @@ export default function CiteAttributionBox({
     { id: "markdown", label: m.cite.tabMarkdown, value: citations.markdown },
     { id: "bibtex", label: m.cite.tabBibtex, value: citations.bibtex },
     { id: "plain", label: m.cite.tabPlain, value: citations.plain },
-    { id: "badge", label: m.cite.tabBadge, value: citations.badgeMarkdown },
+    ...(slug && url.includes("/agents/") ? [{ id: "badge" as const, label: m.cite.tabBadge, value: citations.badgeMarkdown }] : []),
     { id: "aiHeader", label: m.cite.tabAiHeader, value: citations.aiHeader },
   ];
 

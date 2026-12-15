@@ -1,44 +1,37 @@
-name: A2ABench Weekly Live Connectivity & Reliability Audit
+name: Archive A2ABench weekly discovery
 
 on:
   schedule:
-    # Runs every Monday at 03:00 UTC (1 hour after Cloudflare Edge Cron weekly sweep)
-    - cron: "0 3 * * 1"
+    # GitHub cron uses 1 for Monday. The final Cloudflare shard runs at 07:58 UTC.
+    - cron: "27 9 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  weekly-live-audit:
+  archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
-      - name: Checkout A2ABench
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Run Open-Source 6-Stage Weekly Audit Across Indexed Agents
+      - name: Download the Worker report and verify freshness and coverage
         run: |
-          node --experimental-strip-types scripts/run-weekly-audit-cli.ts --rounds 2 --out weekly-audit-report.json --md weekly-audit-report.md
+          set -eu
+          curl --fail --silent --show-error --retry 3 https://a2abench.com/api/v1/weekly -o weekly.json
+          curl --fail --silent --show-error --retry 3 https://a2abench.com/weekly.md -o weekly.md
+          week="$(date -u +%G-W%V)"
+          jq -e --arg week "$week" '
+            .ok and .persisted and (.latest | .weekLabel == $week and .complete
+              and .expected > 0 and .recorded == .expected and .expected == (.items | length))
+          ' weekly.json
+          jq -r '.latest | "Week `\(.weekLabel)` · \(.recorded)/\(.expected) final outcomes · \(.scored) scores"' weekly.json >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Append Summary to GitHub Step Summary
-        if: always()
-        run: |
-          if [ -f weekly-audit-report.md ]; then
-            cat weekly-audit-report.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Upload Weekly Audit Report Artifacts
+      - name: Archive available evidence, including incomplete runs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: a2abench-weekly-audit-${{ github.run_id }}
+          name: a2abench-weekly-${{ github.run_id }}
           path: |
-            weekly-audit-report.json
-            weekly-audit-report.md
+            weekly.json
+            weekly.md
           retention-days: 90

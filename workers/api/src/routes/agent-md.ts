@@ -7,7 +7,8 @@ import {
   renderCompactLeaderboardMarkdown,
 } from "../../../../packages/core/src/attribution";
 import type { A2AAgentRecord } from "../../../../packages/core/src/types";
-import { findAgentBySlug, loadAgents, type WorkerEnv } from "../lib/store";
+import { catalogMarkdown, findCatalogEntry } from "../lib/catalog";
+import { findAgentBySlug, getSiteUrl, loadAgents, SUPPORTED_LOCALES, type WorkerEnv } from "../lib/store";
 
 export const agentMdRoutes = new Hono<{ Bindings: WorkerEnv }>();
 
@@ -86,6 +87,11 @@ agentMdRoutes.get("/agents/:slug", async (c, next) => {
     return next();
   }
   const slug = rawParam.slice(0, -3).trim();
+  const entry = findCatalogEntry("a2a", slug);
+  if (entry) {
+    const locale = SUPPORTED_LOCALES.find((lang) => lang === c.req.query("lang")) ?? "en";
+    return createMarkdownResponse(catalogMarkdown(entry, getSiteUrl(c.env), locale));
+  }
   const agent = await findAgentBySlug(c.env, slug);
 
   if (!agent) {

@@ -433,19 +433,23 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
     },
   ];
 
-  const rounds = live ? live.rounds : 3;
-  const succeeded = live ? live.succeededRounds : 3;
+  // An OSS-only audit has no HTTP sampling requirement. Keep its repository
+  // score reproducible without claiming successful network requests.
+  const rounds = live?.rounds ?? 0;
+  const minRequiredSamples = live ? 3 : 0;
+  const sampleSufficient = rounds >= minRequiredSamples;
+  const succeeded = live?.succeededRounds ?? 0;
   const failed = Math.max(0, rounds - succeeded);
-  const availPct = live ? live.endpointAvailabilityPct : 100;
+  const availPct = live?.endpointAvailabilityPct ?? null;
   const p95Ms = live ? live.p95Ms : 0;
 
   const decisionOut = evaluateScenarioProcurementDecision({
-    sampleSufficient: true,
+    sampleSufficient,
     hardGates,
     taskSuccessRatePct: null, // Directory audit caps clean entries at worth_trial until domain e2e verified
     endpointAvailabilityPct: availPct,
     p95Ms,
-    computedScore: server.scores.compositeScore,
+    computedScore: sampleSufficient ? server.scores.compositeScore : null,
   });
 
   const decisionReasons = [...decisionOut.reasons];
@@ -461,7 +465,7 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
     suiteVersion: isLiveTrack ? MCP_PROBE_SUITE_VERSION : MCP_OSS_SUITE_VERSION,
     comparableKey: server.comparableKey,
     isSyntheticPrototype: false,
-    dataClassification: "live_scenario_verified",
+    dataClassification: "catalog_snapshot",
     target: {
       agentSlug: server.slug,
       agentName: server.name,
@@ -475,7 +479,7 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
           : server.transport === "hybrid"
             ? "MCP (Hybrid Open-Source + Streamable HTTP)"
             : "MCP (Streamable HTTP)",
-      protocolVersion: live?.protocolVersion ?? "2025-06-18",
+      protocolVersion: live?.protocolVersion ?? "unknown",
       agentVersion: server.version || "unknown",
     },
     execution: {
@@ -493,8 +497,8 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
     },
     sampling: {
       sampleSize: rounds,
-      minRequiredSamples: 3,
-      sampleSufficient: true,
+      minRequiredSamples,
+      sampleSufficient,
       successCount: succeeded,
       failureCount: failed,
       timeoutCount: 0,
@@ -515,7 +519,7 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
       p99Ms: live?.p99Ms ?? 0,
       minMs: live?.p50Ms ?? 0,
       maxMs: live?.p99Ms ?? 0,
-      samplesMs: live ? [live.p50Ms, live.p95Ms, live.p99Ms] : [],
+      samplesMs: [], // Catalog snapshots retain percentiles, not individual timings.
     },
     testedItems: [
       ...(oss
@@ -551,8 +555,8 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
       hardGateRule:
         "Public HTTPS origin & zero critical tool-description poisoning must pass; directory audits cap clean verdict at worth_trial until domain e2e workflow is verified.",
     },
-    computedScore: server.scores.compositeScore,
-    grade: server.scores.grade,
+    computedScore: sampleSufficient ? server.scores.compositeScore : null,
+    grade: sampleSufficient ? server.scores.grade : "N/A",
     procurementDecision: decisionOut.decision,
     decisionReasons,
     comparability: {

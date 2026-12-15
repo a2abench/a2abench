@@ -34,7 +34,7 @@ const ENDPOINT_SHORTCUTS: ReadonlyArray<{
     label: "/.well-known/agent-card.json",
     path: "/.well-known/agent-card.json",
     mode: "a2a",
-    badge: "Discovery",
+    badge: "A2A",
   },
   {
     label: "/a2a/rpc",
@@ -52,7 +52,7 @@ const ENDPOINT_SHORTCUTS: ReadonlyArray<{
     label: "/index.md",
     path: "/index.md",
     mode: "python",
-    badge: "~320 tokens",
+    badge: "Markdown",
   },
 ];
 
@@ -333,7 +333,7 @@ export default function AgentApiDrawer({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Close API drawer"
+            aria-label={m.bench.close}
             className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -345,7 +345,7 @@ export default function AgentApiDrawer({
           {/* Direct-Click Live Endpoints */}
           <div className="space-y-2">
             <p className="text-[11.5px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
-              Live Machine Endpoints
+              {m.footer.protocolLinks}
             </p>
             <div className="grid grid-cols-1 gap-1.5">
               {ENDPOINT_SHORTCUTS.map((ep) => {
@@ -381,7 +381,7 @@ export default function AgentApiDrawer({
           <div className="space-y-3">
             <div
               role="tablist"
-              aria-label="API code snippets"
+              aria-label={m.nav.apiDocs}
               className="grid grid-cols-4 gap-1 apple-segmented"
             >
               {tabs.map((tab) => {

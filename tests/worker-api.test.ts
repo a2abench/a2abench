@@ -1177,9 +1177,21 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
       ctx
     );
     expect(lbRes.status).toBe(200);
+    const unrated = {
+      slug: approveJson.publishedSlug, dataSource: "community_submission", scoreStatus: "unrated",
+      grade: null, compositeScore: null, p95Ms: null, uptime30d: null, lastProbedAt: null,
+    };
+    expect(await lbRes.json()).toMatchObject({ agent: unrated });
+    const directory = await worker.fetch(new Request("https://a2abench.com/api/v1/leaderboard.json"), env, ctx);
+    const data = await directory.json() as { agents: { slug: string }[] };
+    expect(data.agents.at(-1)).toMatchObject(unrated);
+    const ranking = await worker.fetch(new Request("https://a2abench.com/api/v1/leaderboard.json?format=compact"), env, ctx);
+    expect(await ranking.text()).not.toContain(approveJson.publishedSlug);
+    const recommendation = await worker.fetch(new Request("https://a2abench.com/api/v1/recommend?skill=Community"), env, ctx);
+    expect(await recommendation.text()).not.toContain(approveJson.publishedSlug);
   });
 
-  it("runs scheduled cron probes (up to 5 agents) and skips gracefully on unmigrated DB", async () => {
+  it("runs read-only rolling cron probes (up to 8 agents) and skips gracefully on unmigrated DB", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(
@@ -1228,13 +1240,13 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
     const data = (await jsonRes.json()) as {
       ok: boolean;
       schedule: { weeklyCron: string; rollingHealthCron: string };
-      latest: { totalAgents: number; onlineExecutableCount: number; items: unknown[] };
+      latest: null;
+      weeklyUrl: string;
     };
     expect(data.ok).toBe(true);
-    expect(data.schedule.weeklyCron).toBe("0 2 * * 1");
-    expect(data.latest.totalAgents).toBeGreaterThanOrEqual(20);
-    expect(data.latest.onlineExecutableCount).toBeGreaterThanOrEqual(10);
-    expect(data.latest.items.length).toBe(data.latest.totalAgents);
+    expect(data.schedule.weeklyCron).toBe("*/2 2-7 * * MON");
+    expect(data.weeklyUrl).toEqual("https://a2abench.com/api/v1/weekly");
+    expect(data.latest).toBeNull();
 
     const mdRes = await worker.fetch(
       new Request("https://a2abench.com/audits/weekly.md"),
@@ -1243,11 +1255,12 @@ describe("SVG Badge, Admin Constant-Time Auth & Cron Scheduled Handler", () => {
     );
     expect(mdRes.status).toBe(200);
     expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
-    expect(Number(mdRes.headers.get("X-Token-Estimate"))).toBeGreaterThan(50);
+    expect(Number(mdRes.headers.get("X-Token-Estimate"))).toBeGreaterThan(0);
     expectAttributionHeaders(mdRes);
     const mdText = await mdRes.text();
     expect(mdText).toContain("Weekly Live Connectivity & Reliability Audit");
-    expect(mdText).toContain("khoaphan-a2a-engineering");
+    expect(mdText).toContain("/weekly.md");
+    expect(mdText).not.toContain("khoaphan-a2a-engineering");
     expect(mdText).not.toContain("a2abench-live-evaluator");
 
     // Admin weekly trigger must fail closed without ADMIN_TOKEN

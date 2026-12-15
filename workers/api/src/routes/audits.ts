@@ -4,12 +4,14 @@ import {
   renderWeeklyAuditMarkdown,
 } from "../../../../packages/core/src/attribution";
 import {
+  computeNextWeeklyAuditIso,
   getLatestWeeklyAudit,
   getSiteUrl,
   getWeeklyAuditById,
   listWeeklyAudits,
   type WorkerEnv,
 } from "../lib/store";
+import { WEEKLY_CRON, ROLLING_CRON } from "../lib/weekly-discovery";
 import { executeWeeklyAuditSweep } from "../lib/weekly-audit";
 import { adminAuthMiddleware } from "./admin";
 import { createMarkdownResponse } from "./agent-md";
@@ -43,13 +45,14 @@ export function createAuditRoutes(getSelfDispatch?: () => SelfDispatchFn | undef
         ok: true,
         persisted,
         schedule: {
-          weeklyCron: "0 2 * * 1",
-          rollingHealthCron: "0 */6 * * *",
+          weeklyCron: WEEKLY_CRON,
+          rollingHealthCron: ROLLING_CRON,
           timezone: "UTC",
           description:
-            "Full-catalog live connectivity, reliability & schema-drift audit runs every Monday at 02:00 UTC, supplemented by 6-hour rolling health probes.",
-          nextScheduledAt: latest.nextScheduledAt,
+            "Legacy A2A audit archive. Scheduled A2A and MCP discovery reports moved to /api/v1/weekly.",
+          nextScheduledAt: computeNextWeeklyAuditIso(),
         },
+        weeklyUrl: siteUrl + "/api/v1/weekly",
         latest,
         history: history.audits,
         markdownUrl: `${siteUrl}/audits/weekly.md`,
@@ -89,7 +92,8 @@ export function createAuditRoutes(getSelfDispatch?: () => SelfDispatchFn | undef
 
   routes.get("/audits/weekly.md", async (c) => {
     const { audit } = await getLatestWeeklyAudit(c.env, true);
-    const md = renderWeeklyAuditMarkdown(audit);
+    const md = audit ? renderWeeklyAuditMarkdown(audit) :
+      "# A2ABench · Weekly Live Connectivity & Reliability Audit\n\nNo archived A2A runs. See [weekly A2A and MCP discovery](/weekly.md).\n";
     return createMarkdownResponse(md, 200);
   });
 

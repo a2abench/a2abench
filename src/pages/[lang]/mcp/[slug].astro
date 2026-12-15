@@ -1,200 +1,72 @@
 ---
-import mcpServersSeed from "../../../../data/mcp-servers.seed.json";
-import {
-  deriveMcpEvidenceCard,
-  type McpServerRecord,
-} from "../../../../packages/core/src/mcp-index";
+import servers from "../../../../data/mcp-servers.seed.json";
+import { deriveMcpEvidenceCard, type McpServerRecord } from "../../../../packages/core/src/mcp-index";
+import { catalogAdditions, type CatalogAddition } from "../../../../packages/core/src/catalog-additions";
 import { SITE_URL } from "../../../../packages/core/src/attribution";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
+import CatalogEntry, { categoryName } from "../../../components/CatalogEntry";
+import WeeklyHistory from "../../../components/Weekly";
 import EvidenceCardPanel from "../../../components/EvidenceCardPanel";
 import CiteAttributionBox from "../../../components/CiteAttributionBox";
 import { LOCALES, getMessages, localizePath, type LocaleCode } from "../../../i18n/locales";
+import { projectSummary } from "../../../i18n/projects";
 
 export function getStaticPaths() {
-  const servers = mcpServersSeed as unknown as McpServerRecord[];
-  return LOCALES.flatMap((loc) =>
-    servers.map((server) => ({
-      params: { lang: loc.code, slug: server.slug },
-      props: { server },
-    }))
-  );
+  const items = [...servers as unknown as McpServerRecord[], ...catalogAdditions.filter(p => p.protocol === "mcp")];
+  return LOCALES.flatMap(loc => items.map(item => ({ params: { lang: loc.code, slug: item.slug }, props: { item } })));
 }
 
 const locale = Astro.params.lang as LocaleCode;
-const { server } = Astro.props as { server: McpServerRecord };
+const { item } = Astro.props as { item: McpServerRecord | CatalogAddition };
+const server = "ossAudit" in item ? item : null;
 const messages = getMessages(locale);
-const isZh = locale === "zh";
-const evidence = await deriveMcpEvidenceCard(server);
-const pageUrl = `${SITE_URL}${localizePath(locale, `/mcp/${server.slug}`)}`;
+const b = messages.bench;
+const evidence = server && await deriveMcpEvidenceCard(server);
+const path = `/mcp/${item.slug}`;
+const summary = "reviewUrl" in item ? item.description[locale] : projectSummary(item, locale);
+const repo = server?.ossAudit;
+const probe = server?.liveProbe;
 ---
-
-<BaseLayout
-  locale={locale}
-  title={`${server.name} · MCP Benchmark & Evidence · ${messages.meta.siteName}`}
-  description={server.description}
-  currentPath={`/mcp/${server.slug}`}
-  activeNav="leaderboard"
->
-  <section class="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-14 space-y-8">
-    <div class="space-y-4">
-      <a
-        href={localizePath(locale, "/")}
-        class="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-      >
-        <span>← {isZh ? "返回 MCP 与场景榜单" : "Back to MCP & Scenario Index"}</span>
-      </a>
-
-      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div class="space-y-2">
-          <div class="flex flex-wrap items-center gap-2 text-[12px] font-mono text-[var(--text-tertiary)] ltr-isolate">
-            <span class="rounded-full bg-[var(--brand-yellow)] px-2.5 py-0.5 font-sans text-[11.5px] font-semibold text-[var(--on-brand)]">
-              MCP · {server.category}
-            </span>
-            <span>{server.license}</span>
-            <span>·</span>
-            <span>{server.comparableKey}</span>
-          </div>
-          <h1 class="text-[28px] sm:text-[34px] font-semibold tracking-[-0.028em] leading-[1.18] text-[var(--text-primary)]">
-            {server.name}
-          </h1>
-          <p class="text-[15px] font-light leading-[1.7] text-[var(--text-secondary)] max-w-3xl">
-            {server.description}
-          </p>
+<BaseLayout locale={locale} title={`${item.name} · MCP · A2ABench`} description={summary} currentPath={path} activeNav="leaderboard">
+  <section class="max-w-5xl mx-auto px-4 sm:px-8 py-8 space-y-6">
+    {"reviewUrl" in item && <CatalogEntry client:load entry={item} locale={locale}/>}
+    {server && evidence && <>
+      <a class="bench-link text-sm" href={localizePath(locale, "/?tab=mcp")}>← {messages.report.backToLeaderboard} · MCP</a>
+      <header class="space-y-2">
+        <p class="text-sm text-[var(--text-secondary)]">MCP · {categoryName(server.category, messages)} · {server.provider}</p>
+        <h1 class="text-3xl font-semibold tracking-tight">{server.name}</h1>
+        <p>{summary}</p>
+        <div class="flex flex-wrap gap-4 text-sm items-center">
+          {server.endpointUrl && <a class="btn-brand px-4 py-1.5 rounded-lg" href={localizePath(locale, `/inspector?mode=mcp&url=${encodeURIComponent(server.endpointUrl)}`)}>{messages.hero.inspectBtn} ↗</a>}
+          {server.repoUrl && <a class="bench-link" href={server.repoUrl}>GitHub ↗</a>}
+          <a class="bench-link" href="#evidence">{b.evidence} ↓</a>
+          <a class="bench-link" href={localizePath(locale,"/methodology")}>{b.how} ↗</a>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          {server.endpointUrl && (
-            <a
-              href={localizePath(locale, `/inspector?mode=mcp&url=${encodeURIComponent(server.endpointUrl)}`)}
-              class="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px]"
-            >
-              <span>{isZh ? "实时重新探测" : "Re-Probe Live"}</span>
-            </a>
-          )}
-          {server.repoUrl && (
-            <a
-              href={server.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-subtle inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px]"
-            >
-              <span>GitHub</span>
-            </a>
-          )}
+        <details class="text-sm text-[var(--text-secondary)]">
+          <summary class="cursor-pointer">{b.original}</summary><p dir="auto">{server.description}</p>
+        </details>
+      </header>
+      {server.operatorAffiliated && <aside class="bench-panel text-[var(--warn-fg)] text-sm">{b.affiliated} · {b.conflict}</aside>}
+      <WeeklyHistory client:load locale={locale} protocol="mcp" slug={server.slug}/>
+      <div class="space-y-3">
+        <h2 class="font-semibold">{b.snapshot} · <time>{server.lastAuditedAt.slice(0,10)}</time></h2>
+        <div class="bench-panel grid grid-cols-2 sm:grid-cols-4 gap-5 text-sm">
+          <div><p class="text-[var(--text-secondary)]">{b.oldScore}</p><strong class="text-xl">{server.scores.compositeScore.toLocaleString(locale)} · {server.scores.grade}</strong></div>
+          {probe ? <>
+            <div><p class="text-[var(--text-secondary)]">{b.status}</p>{probe.authGated ? b.auth_required : probe.status === "online_mcp_verified" ? b.ok : b.pending}</div>
+            <div><p class="text-[var(--text-secondary)]">{b.responses}</p><bdi>{probe.succeededRounds}/{probe.rounds}</bdi></div>
+            <div><p class="text-[var(--text-secondary)]">P50 / P95</p><bdi>{probe.p95Ms > 0 ? probe.p50Ms+" / "+probe.p95Ms+" ms" : "—"}</bdi></div>
+          </> : <div class="col-span-2 sm:col-span-3">{b.local} · {b.mcpRule}</div>}
+          {repo && <>
+            <div><p class="text-[var(--text-secondary)]">{b.license}</p>{repo.licenseSpdx}</div>
+            <div><p class="text-[var(--text-secondary)]">GitHub</p>★ {repo.stars.toLocaleString(locale)}</div>
+            <div><p class="text-[var(--text-secondary)]">{b.docs}</p>{repo.i18nDocCount}</div>
+            <div class="break-all"><p class="text-[var(--text-secondary)]">{repo.language}</p>{repo.latestRelease ?? "—"}</div>
+          </>}
         </div>
       </div>
-
-      {server.operatorAffiliated && server.affiliationDisclosure && (
-        <div class="rounded-2xl border border-[var(--warn-fg)]/30 bg-[var(--warn-bg)]/50 px-5 py-3.5 text-[13px] leading-[1.65] text-[var(--warn-fg)]">
-          <strong class="font-semibold">
-            {isZh ? "利益冲突透明披露（COI Disclosure）：" : "Conflict-of-Interest Disclosure: "}
-          </strong>
-          <span>
-            {isZh
-              ? "该开源项目与平台维护方存在关联。为保证榜单绝对公正，其所有评分均由与全站所有 MCP 完全一致的公开确定性公式（mcp-oss-v1.0）自动计算，零人工加权，且下方完整证据卡支持任意访客与 AI 一键离线复算校验。"
-              : server.affiliationDisclosure}
-          </span>
-        </div>
-      )}
-    </div>
-
-    {/* OSS Audit & Live Telemetry Summary Grid */}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-      {server.ossAudit && (
-        <div class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
-          <h2 class="text-[15px] font-semibold text-[var(--text-primary)]">
-            {isZh ? "开源仓库实测审计（GitHub API）" : "Open-Source Repository Audit (GitHub API)"}
-          </h2>
-          <dl class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[13px]">
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">{isZh ? "开源许可证" : "SPDX License"}</dt>
-              <dd class="font-mono font-semibold text-[var(--text-primary)]">{server.ossAudit.licenseSpdx}</dd>
-            </div>
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">{isZh ? "主力语言 / 版本" : "Language / Release"}</dt>
-              <dd class="font-mono text-[var(--text-primary)]">
-                {server.ossAudit.language} · {server.ossAudit.latestRelease ?? "untagged"}
-              </dd>
-            </div>
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">Stars / Forks</dt>
-              <dd class="font-mono text-[var(--text-primary)]">
-                ★{server.ossAudit.stars.toLocaleString()} / {server.ossAudit.forks.toLocaleString()}
-              </dd>
-            </div>
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">{isZh ? "多语言文档" : "i18n Docs"}</dt>
-              <dd class="font-mono text-[var(--text-primary)]">
-                {server.ossAudit.i18nDocCount} {isZh ? "种语言" : "language(s)"}
-              </dd>
-            </div>
-            <div class="col-span-2 text-[12px] text-[var(--text-secondary)] pt-1 border-t border-[var(--border-hairline)]">
-              CI: {server.ossAudit.hasCiWorkflow ? "✓" : "—"} ·
-              Security Audit: {server.ossAudit.hasSecurityAudit ? "✓" : "—"} ·
-              Tests: {server.ossAudit.hasTests ? "✓" : "—"} ·
-              Lockfile: {server.ossAudit.hasLockfile ? "✓" : "—"} ·
-              Docker: {server.ossAudit.hasDockerfile ? "✓" : "—"}
-              {server.ossAudit.declaredToolCount ? ` · Tools: ${server.ossAudit.declaredToolCount}` : ""}
-            </div>
-          </dl>
-        </div>
-      )}
-
-      {server.liveProbe ? (
-        <div class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
-          <h2 class="text-[15px] font-semibold text-[var(--text-primary)]">
-            {isZh ? "公网 Streamable HTTP 实测遥测" : "Live Streamable HTTP Telemetry"}
-          </h2>
-          <dl class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[13px]">
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">{isZh ? "端点状态" : "Endpoint Status"}</dt>
-              <dd class="font-mono font-semibold text-[var(--text-primary)]">{server.liveProbe.status}</dd>
-            </div>
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">P50 / P95</dt>
-              <dd class="font-mono text-[var(--text-primary)]">
-                {server.liveProbe.p50Ms}ms / {server.liveProbe.p95Ms}ms
-              </dd>
-            </div>
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">{isZh ? "工具数 / 上下文 Token" : "Tools / Tokens"}</dt>
-              <dd class="font-mono text-[var(--text-primary)]">
-                {server.liveProbe.toolCount} (~{server.liveProbe.estimatedToolTokens} tok)
-              </dd>
-            </div>
-            <div>
-              <dt class="text-[11.5px] text-[var(--text-tertiary)]">{isZh ? "工具投毒扫描" : "Poisoning Audit"}</dt>
-              <dd class="font-mono text-[var(--pass-fg)] font-semibold">
-                {server.liveProbe.criticalPoisoningCount} critical
-              </dd>
-            </div>
-          </dl>
-        </div>
-      ) : (
-        <div class="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-2">
-          <h2 class="text-[15px] font-semibold text-[var(--text-primary)]">
-            {isZh ? "部署形态：本地 Stdio / 自托管开源" : "Transport: Self-Hosted Stdio / Container"}
-          </h2>
-          <p class="text-[13px] leading-[1.65] text-[var(--text-secondary)]">
-            {isZh
-              ? "该 MCP Server 设计为本地 Stdio 或私有容器自托管运行，无公网远程 HTTP 端点。为坚守真实可核验原则，A2ABench 绝不捏造延迟数值，而是将远程 HTTP 延迟维度诚实标为「未测 (untested)」且不作零分惩罚。"
-              : "Designed for local stdio or self-hosted container deployment without a public remote HTTP endpoint. A2ABench never fabricates latency numbers — remote HTTP performance is honestly marked `untested` and excluded from the denominator without zero-penalty."}
-          </p>
-        </div>
-      )}
-    </div>
-
-    {/* Full Recomputable Evidence Card */}
-    <EvidenceCardPanel client:load locale={locale} card={evidence} />
-
-    <CiteAttributionBox
-      client:visible
-      locale={locale}
-      messages={messages}
-      title={`${server.name} — A2ABench MCP Audit`}
-      url={pageUrl}
-      date={server.lastAuditedAt.slice(0, 10)}
-      slug={server.slug}
-    />
+      <section id="evidence"><EvidenceCardPanel client:load locale={locale} card={evidence}/></section>
+      <CiteAttributionBox client:visible locale={locale} title={server.name+" · "+b.snapshot} url={SITE_URL+localizePath(locale,path)} date={server.lastAuditedAt.slice(0,10)}/>
+    </>}
   </section>
 </BaseLayout>

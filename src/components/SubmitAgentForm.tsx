@@ -5,12 +5,12 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Terminal,
   GitPullRequest,
   RefreshCw,
-  ShieldCheck,
-  Terminal,
   XCircle,
 } from "lucide-react";
+import { submission } from "../i18n/submission";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import {
   GEO_FIELD_LABELS,
@@ -26,7 +26,6 @@ import type {
   AgentCategory,
   AgentLanguageCode,
   AgentRegion,
-  Grade,
 } from "../../packages/core/src/types";
 
 export interface SubmitSampleAgent {
@@ -45,13 +44,6 @@ export interface SubmitAgentFormProps {
 type ChannelTab = "form" | "api" | "github";
 type PaymentRailValue = "x402_per_task" | "ap2_mandate" | "free" | "hybrid" | "enterprise";
 
-interface SubmissionSuccessResult {
-  id: string;
-  status: string;
-  mode: "live_queue" | "static_preview";
-  precheck: A2ACardInspectionResult;
-}
-
 const CATEGORIES: readonly AgentCategory[] = [
   "finance",
   "devops",
@@ -64,14 +56,6 @@ const CATEGORIES: readonly AgentCategory[] = [
 ] as const;
 
 const AUTH_OPTIONS = ["OAuth 2.0", "mTLS", "OIDC", "API Key", "None"] as const;
-
-const PAYMENT_RAIL_OPTIONS: readonly { value: PaymentRailValue; label: string }[] = [
-  { value: "x402_per_task", label: "x402 Per-Task" },
-  { value: "ap2_mandate", label: "AP2 Mandate" },
-  { value: "free", label: "Free Open-Source" },
-  { value: "hybrid", label: "Hybrid" },
-  { value: "enterprise", label: "Enterprise" },
-] as const;
 
 function slugifyName(name: string): string {
   const cleaned = name
@@ -90,19 +74,6 @@ function getHostnameSafe(url: string): string {
   }
 }
 
-function getGradeBadgeClasses(grade: Grade): string {
-  if (grade === "A+" || grade === "A") {
-    return "bg-[var(--pass-bg)] text-[var(--pass-fg)]";
-  }
-  if (grade === "B+" || grade === "B") {
-    return "bg-[var(--bg-subtle)] text-[var(--text-body)] border border-[var(--border-hairline)]";
-  }
-  if (grade === "C") {
-    return "bg-[var(--warn-bg)] text-[var(--warn-fg)]";
-  }
-  return "bg-[var(--fail-bg)] text-[var(--fail-fg)]";
-}
-
 function mapExtractedAuthSchemes(raw: string[]): string[] {
   const mapped = new Set<string>();
   for (const item of raw) {
@@ -115,66 +86,6 @@ function mapExtractedAuthSchemes(raw: string[]): string[] {
     }
   }
   return mapped.size > 0 ? [...mapped] : ["OAuth 2.0"];
-}
-
-function MeituanYellowBadgePreview({
-  grade,
-  score,
-}: {
-  grade: Grade | null;
-  score: number | null;
-}) {
-  const rightText =
-    grade && score !== null ? `${grade} ${score.toFixed(1)}` : "Pending Review";
-  const isTop = score !== null ? score >= 89 : true;
-  const rightBg = score === null ? "#FFD100" : isTop ? "#FFD100" : score >= 77 ? "#1D1D1F" : "#B45309";
-  const rightFg = score === null || isTop ? "#111111" : "#FFFFFF";
-  const leftW = 76;
-  const rightW = Math.max(82, Math.round(rightText.length * 7.4 + 20));
-  const totalW = leftW + rightW;
-
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={totalW}
-      height={24}
-      viewBox={`0 0 ${totalW} 24`}
-      role="img"
-      aria-label={`A2ABench ${rightText}`}
-      className="h-[24px] w-auto"
-    >
-      <clipPath id="submit-badge-clip">
-        <rect width={totalW} height={24} rx={5} fill="#ffffff" />
-      </clipPath>
-      <g clipPath="url(#submit-badge-clip)">
-        <rect width={leftW} height={24} fill="#111111" />
-        <rect x={leftW} width={rightW} height={24} fill={rightBg} />
-      </g>
-      <rect
-        x={0.5}
-        y={0.5}
-        width={totalW - 1}
-        height={23}
-        rx={4.5}
-        fill="none"
-        stroke="#111111"
-        strokeOpacity={0.14}
-      />
-      <g
-        textAnchor="middle"
-        fontFamily="-apple-system, BlinkMacSystemFont, SF Pro Text, sans-serif"
-        fontSize={11}
-        fontWeight={600}
-      >
-        <text x={leftW / 2} y={16} fill="#FFD100">
-          A2ABench
-        </text>
-        <text x={leftW + rightW / 2} y={16} fill={rightFg}>
-          {rightText}
-        </text>
-      </g>
-    </svg>
-  );
 }
 
 function AppleSwitch({
@@ -223,6 +134,15 @@ export default function SubmitAgentForm({
   messages,
   sampleAgents,
 }: SubmitAgentFormProps) {
+  const t = submission[locale];
+  const authLabel = (scheme: string) => scheme === "None" ? t.none : scheme === "API Key" ? t.key : scheme;
+  const PAYMENT_RAIL_OPTIONS: { value: PaymentRailValue; label: string }[] = [
+    { value: "x402_per_task", label: "x402 · " + messages.report.perTask },
+    { value: "ap2_mandate", label: t.mandate },
+    { value: "free", label: messages.report.freePricing },
+    { value: "hybrid", label: t.hybrid },
+    { value: "enterprise", label: messages.report.enterprisePricing },
+  ];
   const geoLabels = GEO_FIELD_LABELS[locale] ?? GEO_FIELD_LABELS.en;
   const [channel, setChannel] = useState<ChannelTab>("form");
   const [cardUrl, setCardUrl] = useState("");
@@ -241,12 +161,9 @@ export default function SubmitAgentForm({
   const [fetching, setFetching] = useState(false);
   const [fetchNotice, setFetchNotice] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [precheck, setPrecheck] = useState<A2ACardInspectionResult | null>(null);
-  const [fetchedRawCard, setFetchedRawCard] = useState<Record<string, unknown> | null>(null);
-
   const [submitting, setSubmitting] = useState(false);
   const [submitErrors, setSubmitErrors] = useState<string[]>([]);
-  const [submissionResult, setSubmissionResult] = useState<SubmissionSuccessResult | null>(null);
+  const [submissionResult, setSubmissionResult] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const didReadQuery = useRef(false);
@@ -307,10 +224,6 @@ export default function SubmitAgentForm({
   };
 
   const applyInspectionToForm = (inspection: A2ACardInspectionResult) => {
-    setPrecheck(inspection);
-    if (inspection.rawCard) {
-      setFetchedRawCard(inspection.rawCard);
-    }
     if (inspection.extracted.name) setName(inspection.extracted.name);
     if (inspection.extracted.provider) setProvider(inspection.extracted.provider);
     if (inspection.extracted.description) setDescription(inspection.extracted.description);
@@ -327,7 +240,7 @@ export default function SubmitAgentForm({
   const handleAutoFetch = async (overrideUrl?: string) => {
     const target = (overrideUrl ?? cardUrl).trim();
     if (!target) {
-      setFetchError("Enter an HTTPS Agent Card URL first.");
+      setFetchError(t.url);
       return;
     }
     setFetching(true);
@@ -362,14 +275,12 @@ export default function SubmitAgentForm({
 
       if (res.ok && data.ok && data.inspection) {
         applyInspectionToForm(data.inspection);
-        setFetchNotice(
-          `Pre-check passed (${data.inspection.grade} · ${data.inspection.overallScore.toFixed(1)}/100). Form fields auto-populated.`
-        );
+        setFetchNotice(data.inspection.fetchedLive ? t.read : t.sample);
         setFetching(false);
         return;
       }
 
-      setFetchError(data.error || "Could not fetch Agent Card from this URL. You can still fill in the form manually.");
+      setFetchError(t.manual);
       setFetching(false);
     } catch {
       if (matchedSample) {
@@ -383,15 +294,11 @@ export default function SubmitAgentForm({
           tlsValid: target.startsWith("https://"),
         });
         applyInspectionToForm(localInspection);
-        setFetchNotice(
-          `Schema pre-check completed (${localInspection.grade} · ${localInspection.overallScore.toFixed(1)}/100). Form fields auto-populated.`
-        );
+        setFetchNotice(t.sample);
         setFetching(false);
         return;
       }
-      setFetchError(
-        "Auto-fetch requires the live edge service or a reachable CORS endpoint. Fill in the details below to submit."
-      );
+      setFetchError(t.manual);
       setFetching(false);
     }
   };
@@ -405,19 +312,19 @@ export default function SubmitAgentForm({
     const trimmedDesc = description.trim();
 
     if (!trimmedUrl || !trimmedUrl.startsWith("https://")) {
-      errs.push("Provide a valid public HTTPS Agent Card URL.");
+      errs.push(t.url);
     }
-    if (!trimmedName) {
-      errs.push("Agent Name is required.");
+    if (!trimmedName || trimmedName.length > 120) {
+      errs.push(messages.submit.nameLabel);
     }
-    if (!trimmedProvider) {
-      errs.push("Provider / Organization is required.");
+    if (!trimmedProvider || trimmedProvider.length > 120) {
+      errs.push(messages.submit.providerLabel);
     }
-    if (trimmedDesc.length < 10) {
-      errs.push("Agent Summary must be at least 10 characters.");
+    if (trimmedDesc.length < 10 || trimmedDesc.length > 2000) {
+      errs.push(t.description);
     }
     if (!acceptLicense) {
-      errs.push("Accept the CC BY 4.0 Open Evaluation & Attribution License to continue.");
+      errs.push(messages.submit.acceptLicenseToggle);
     }
 
     if (errs.length > 0) {
@@ -442,7 +349,6 @@ export default function SubmitAgentForm({
       submitterType: "human" as const,
       allowCronProbe,
       acceptAttributionLicense: acceptLicense,
-      rawCard: fetchedRawCard ?? undefined,
     };
 
     try {
@@ -463,66 +369,17 @@ export default function SubmitAgentForm({
       const data = (await res.json()) as {
         ok: boolean;
         id?: string;
-        status?: string;
-        error?: string;
-        details?: string[];
-        precheck?: A2ACardInspectionResult;
+        persisted?: boolean;
+        code?: string;
       };
-
-      if (res.ok && data.ok && data.id && data.precheck) {
-        setPrecheck(data.precheck);
-        setSubmissionResult({
-          id: data.id,
-          status: data.status ?? "pending_review",
-          mode: "live_queue",
-          precheck: data.precheck,
-        });
-        setSubmitting(false);
-        return;
+      if (res.ok && data.ok && data.id && data.persisted === true) {
+        setSubmissionResult(data.id);
+      } else {
+        setSubmitErrors([data.code === "SSRF_OR_INVALID_URL" ? t.url : t.failure]);
       }
-
-      setSubmitErrors(
-        data.details && data.details.length > 0
-          ? data.details
-          : [data.error || "Submission could not be validated. Please check all fields."]
-      );
-      setSubmitting(false);
     } catch {
-      // Graceful fallback for static preview when Worker is not attached
-      const localPrecheck =
-        precheck ??
-        inspectAgentCardObject({
-          inputUrl: trimmedUrl,
-          resolvedCardUrl: trimmedUrl,
-          card: fetchedRawCard ?? {
-            name: trimmedName,
-            description: trimmedDesc,
-            version: "0.3.0",
-            provider: { organization: trimmedProvider, url: `https://${getHostnameSafe(trimmedUrl)}` },
-            url: trimmedUrl,
-            securitySchemes: Object.fromEntries(
-              authSchemes
-                .filter((s) => s !== "None")
-                .map((s) => [s.toLowerCase().replace(/\s+/g, "_"), { type: s }])
-            ),
-            extensions: {
-              ...(paymentRail === "x402_per_task" ? { x402: { enabled: true } } : {}),
-              ...(paymentRail === "ap2_mandate" ? { ap2: { mandates: true } } : {}),
-            },
-          },
-          fetchedLive: false,
-          httpStatus: 200,
-          ttfbMs: 0,
-          tlsValid: trimmedUrl.startsWith("https://"),
-        });
-
-      setPrecheck(localPrecheck);
-      setSubmissionResult({
-        id: `sub_preview_${Math.random().toString(36).slice(2, 10)}`,
-        status: "pending_review",
-        mode: "static_preview",
-        precheck: localPrecheck,
-      });
+      setSubmitErrors([t.failure]);
+    } finally {
       setSubmitting(false);
     }
   };
@@ -535,15 +392,15 @@ export default function SubmitAgentForm({
 
   const badgeMarkdown = useMemo(
     () =>
-      `[![A2ABench Score](${SITE_URL}/badge/${previewSlug}.svg)](${SITE_URL}/${locale}/agents/${previewSlug})`,
+      `[![A2ABench](${SITE_URL}/badge/${previewSlug}.svg)](${SITE_URL}/${locale}/agents/${previewSlug})`,
     [locale, previewSlug]
   );
 
   const apiCurlSnippet = useMemo(() => {
     const body = {
       cardUrl: cardUrl.trim() || "https://agent.example.com/.well-known/agent-card.json",
-      name: name.trim() || "Acme Treasury Agent",
-      provider: provider.trim() || "Acme Robotics",
+      name: name.trim() || "Acme A2A",
+      provider: provider.trim() || "Acme",
       category,
       region,
       languages,
@@ -551,24 +408,24 @@ export default function SubmitAgentForm({
       authSummary: authSchemes.join(", "),
       description:
         description.trim() ||
-        "Production A2A agent supporting JSON-RPC 2.0, SSE streaming, and x402 autonomous settlement.",
+        t.example,
       submitterType: "agent",
       allowCronProbe,
-      acceptAttributionLicense: true,
+      acceptAttributionLicense: acceptLicense,
     };
     return [
       `curl -X POST ${SITE_URL}/api/v1/submissions \\`,
       `  -H "Content-Type: application/json" \\`,
       `  -H "X-A2ABench-Attribution-Ack: CC-BY-4.0; source=A2ABench (${SITE_URL})" \\`,
-      `  -d '${JSON.stringify(body, null, 2)}'`,
+      `  -d '${JSON.stringify(body, null, 2).replaceAll("'", "'\"'\"'")}'`,
     ].join("\n");
-  }, [allowCronProbe, authSchemes, cardUrl, category, description, languages, name, paymentRail, provider, region]);
+  }, [acceptLicense, allowCronProbe, authSchemes, cardUrl, category, description, languages, name, paymentRail, provider, region, locale]);
 
   const githubSeedSnippet = useMemo(() => {
     const record = {
       slug: previewSlug,
-      name: name.trim() || "Your A2A Agent",
-      provider: provider.trim() || "Your Organization",
+      name: name.trim() || messages.submit.nameLabel,
+      provider: provider.trim() || messages.submit.providerLabel,
       providerUrl: `https://${previewHostname}`,
       cardUrl: cardUrl.trim() || `https://${previewHostname}/.well-known/agent-card.json`,
       endpointUrl: `https://${previewHostname}/a2a/rpc`,
@@ -578,22 +435,38 @@ export default function SubmitAgentForm({
       authSchemes: authSchemes.filter((s) => s !== "None"),
       payment: {
         supportsX402: paymentRail === "x402_per_task" || paymentRail === "hybrid",
-        supportsAP2: paymentRail === "ap2_mandate" || paymentRail === "x402_per_task",
+        supportsAP2: paymentRail === "ap2_mandate" || paymentRail === "hybrid",
         pricingModel: paymentRail === "ap2_mandate" ? "x402_per_task" : paymentRail,
       },
-      summary: description.trim() || "Concise summary of your A2A agent's verified skills.",
+      summary: description.trim() || t.example,
     };
     return JSON.stringify(record, null, 2);
-  }, [authSchemes, cardUrl, category, description, languages, name, paymentRail, previewHostname, previewSlug, provider, region]);
+  }, [authSchemes, cardUrl, category, description, languages, name, paymentRail, previewHostname, previewSlug, provider, region, locale]);
+
+  function snippet(key: string, label: string, value: string) {
+    return <div className="rounded-xl bg-[var(--bg-subtle)] overflow-hidden">
+      <div className="flex items-center justify-between flex-wrap gap-2 px-4 py-3 text-sm">
+        <code dir="ltr" className="break-all">{label}</code>
+        <button type="button" className="bench-link inline-flex items-center gap-2" onClick={() => copyText(key, value)}>
+          <Copy size={14} />{copiedKey === key ? messages.cite.copiedBtn : t.copy}
+        </button>
+      </div>
+      <pre dir="ltr" className="p-4 text-xs leading-relaxed overflow-x-auto"><code>{value}</code></pre>
+    </div>;
+  }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight">{messages.submit.title}</h1>
+        <p className="text-sm text-[var(--text-secondary)]">{t.review}</p>
+      </header>
       {/* Direct-Click 3-Channel Segmented Control */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div
           role="tablist"
-          aria-label="Submission channel"
-          className="apple-segmented inline-flex items-center gap-0.5"
+          aria-label={messages.submit.title}
+          className="apple-segmented inline-flex flex-wrap items-center gap-0.5"
         >
           <button
             type="button"
@@ -620,7 +493,7 @@ export default function SubmitAgentForm({
             }`}
           >
             <Terminal className="w-3.5 h-3.5" />
-            <span>Agent API (POST)</span>
+            <span>{messages.submit.tabApi}</span>
           </button>
           <button
             type="button"
@@ -638,16 +511,13 @@ export default function SubmitAgentForm({
           </button>
         </div>
 
-        <span className="text-[13px] font-normal text-[var(--text-tertiary)]">
-          Zero dropdowns · Automated Agent Card pre-check
-        </span>
       </div>
 
       {/* CHANNEL 1: Web Form + Right Sticky Preview */}
       {channel === "form" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Form Column (7 cols) */}
-          <div className="lg:col-span-7 p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
+          <div className="lg:col-span-7 min-w-0 p-4 sm:p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
             {submissionResult ? (
               <div className="space-y-6 py-2">
                 <div className="flex items-start gap-3.5">
@@ -659,61 +529,20 @@ export default function SubmitAgentForm({
                       {messages.submit.successTitle}
                     </h2>
                     <p className="text-[15px] leading-[1.72] text-[var(--text-body)]">
-                      {messages.submit.successDesc}
+                      {t.review}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]">
-                  <div>
-                    <div className="text-[12px] font-medium text-[var(--text-tertiary)]">
-                      {messages.submit.submissionIdLabel}
-                    </div>
-                    <div
-                      dir="ltr"
-                      className="mt-1.5 text-[14px] font-mono font-medium text-[var(--text-primary)] ltr-isolate"
-                    >
-                      {submissionResult.id}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[12px] font-medium text-[var(--text-tertiary)]">
-                      Pre-Check Grade
-                    </div>
-                    <div className="mt-1.5 flex items-baseline gap-2">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[13px] font-semibold num-tabular ${getGradeBadgeClasses(
-                          submissionResult.precheck.grade
-                        )}`}
-                      >
-                        {submissionResult.precheck.grade}
-                      </span>
-                      <span className="text-[15px] font-light text-[var(--text-primary)] num-tabular">
-                        {submissionResult.precheck.overallScore.toFixed(1)}
-                        <span className="text-[12px] font-extralight text-[var(--text-tertiary)]">
-                          /100
-                        </span>
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[12px] font-medium text-[var(--text-tertiary)]">
-                      Queue Status
-                    </div>
-                    <div className="mt-1.5 text-[14px] font-medium text-[var(--text-primary)]">
-                      {submissionResult.mode === "live_queue"
-                        ? "Queued for Edge Probing"
-                        : "Validated (Preview Mode)"}
-                    </div>
-                  </div>
-                </div>
-
+                <p className="text-sm break-all">
+                  {messages.submit.submissionIdLabel} · <bdi>{submissionResult}</bdi>
+                </p>
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <a
                     href={localizePath(locale, `/inspector?url=${encodeURIComponent(cardUrl)}`)}
                     className="btn-subtle px-4 py-2.5 rounded-xl text-[14px] inline-flex items-center gap-2"
                   >
-                    <span>Open Full Inspection Report</span>
+                    <span>{messages.hero.inspectBtn}</span>
                     <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                   </a>
                   <button
@@ -724,7 +553,7 @@ export default function SubmitAgentForm({
                     }}
                     className="btn-subtle px-4 py-2.5 rounded-xl text-[14px] cursor-pointer"
                   >
-                    Submit Another Agent
+                    {t.another}
                   </button>
                 </div>
               </div>
@@ -745,13 +574,14 @@ export default function SubmitAgentForm({
                       dir="ltr"
                       required
                       value={cardUrl}
-                      onChange={(e) => setCardUrl(e.target.value)}
+                      disabled={fetching || submitting}
+                      onChange={(e) => { setCardUrl(e.target.value); setFetchNotice(null); setFetchError(null); }}
                       placeholder="https://agent.example.com/.well-known/agent-card.json"
-                      className="flex-1 h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--text-primary)] focus:outline-none text-[13.5px] font-mono text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] transition-colors"
+                      className="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--text-primary)] focus:outline-none text-[13.5px] font-mono text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] transition-colors"
                     />
                     <button
                       type="button"
-                      disabled={fetching}
+                      disabled={fetching || submitting}
                       onClick={() => void handleAutoFetch()}
                       className="btn-subtle h-11 px-4 rounded-xl text-[13.5px] inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60"
                     >
@@ -761,7 +591,7 @@ export default function SubmitAgentForm({
                           <span>{messages.submit.fetching}</span>
                         </>
                       ) : (
-                        <span>Auto-Fetch &amp; Pre-Check</span>
+                        <span>{messages.submit.autoFetchBtn}</span>
                       )}
                     </button>
                   </div>
@@ -774,6 +604,7 @@ export default function SubmitAgentForm({
                           {idx > 0 && <span className="font-extralight">/</span>}
                           <button
                             type="button"
+                            disabled={fetching || submitting}
                             onClick={() => {
                               setCardUrl(sample.cardUrl);
                               void handleAutoFetch(sample.cardUrl);
@@ -816,7 +647,7 @@ export default function SubmitAgentForm({
                       maxLength={120}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Stripe Treasury & Billing Agent"
+                      placeholder={messages.submit.nameLabel}
                       className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--text-primary)] focus:outline-none text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
                     />
                   </div>
@@ -834,7 +665,7 @@ export default function SubmitAgentForm({
                       maxLength={120}
                       value={provider}
                       onChange={(e) => setProvider(e.target.value)}
-                      placeholder="Stripe Agentic Commerce"
+                      placeholder={messages.submit.providerLabel}
                       className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--text-primary)] focus:outline-none text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
                     />
                   </div>
@@ -937,7 +768,7 @@ export default function SubmitAgentForm({
                       const active = authSchemes.includes(scheme);
                       return (
                         <button
-                          key={scheme}
+                          key={authLabel(scheme)}
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleAuthScheme(scheme)}
@@ -945,7 +776,7 @@ export default function SubmitAgentForm({
                             active ? "facet-chip-active" : ""
                           }`}
                         >
-                          {scheme}
+                          {authLabel(scheme)}
                         </button>
                       );
                     })}
@@ -994,7 +825,7 @@ export default function SubmitAgentForm({
                     maxLength={2000}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Summarize your agent's A2A skills, latency profile, and x402/AP2 settlement support..."
+                    placeholder={t.description}
                     className="w-full p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--text-primary)] focus:outline-none text-[14.5px] leading-[1.7] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
                   />
                 </div>
@@ -1024,14 +855,14 @@ export default function SubmitAgentForm({
                     id="switch-allow-probe"
                     checked={allowCronProbe}
                     onChange={setAllowCronProbe}
-                    label="Allow 6h Cloudflare Edge Probing"
+                    label={messages.submit.allowProbeToggle}
                   />
                   <div className="h-px bg-[var(--border-hairline)]" />
                   <AppleSwitch
                     id="switch-accept-license"
                     checked={acceptLicense}
                     onChange={setAcceptLicense}
-                    label="Accept CC BY 4.0 Open Evaluation & Attribution License"
+                    label={messages.submit.acceptLicenseToggle}
                   />
                 </div>
 
@@ -1052,12 +883,9 @@ export default function SubmitAgentForm({
 
                 {/* Single Primary Meituan Yellow Submit CTA (Zero Internal DB Jargon) */}
                 <div className="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <p className="text-[12.5px] leading-[1.6] text-[var(--text-tertiary)] max-w-sm">
-                    {messages.submit.moderationNote}
-                  </p>
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || fetching}
                     className="btn-brand h-12 px-6 rounded-xl text-[14.5px] inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60"
                   >
                     {submitting ? (
@@ -1067,7 +895,7 @@ export default function SubmitAgentForm({
                       </>
                     ) : (
                       <>
-                        <span>Submit to Global Evaluation Queue</span>
+                        <span>{messages.submit.submitBtn}</span>
                         <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                       </>
                     )}
@@ -1077,288 +905,37 @@ export default function SubmitAgentForm({
             )}
           </div>
 
-          {/* Right-Side Sticky Live Preview Column (5 cols) */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
-            {/* Live Leaderboard Row Preview */}
-            <div className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
-                  {messages.submit.previewTitle}
-                </h3>
-                <span className="text-[12px] font-normal text-[var(--text-tertiary)]">
-                  {messages.categories[category]} · {getRegionLabel(region, locale)}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-[12px] text-[var(--text-tertiary)]">
-                      <span className="font-light num-tabular">NEW</span>
-                      <span className="font-extralight">/</span>
-                      <span>
-                        {precheck
-                          ? messages.tiers[precheck.recommendedTier]
-                          : messages.tiers.L0}
-                      </span>
-                    </div>
-                    <div className="mt-1 text-[16px] font-semibold text-[var(--text-primary)] truncate">
-                      {name.trim() || "Your A2A Agent"}
-                    </div>
-                    <div className="text-[13px] font-normal text-[var(--text-secondary)] truncate">
-                      {provider.trim() || "Organization"} ·{" "}
-                      <span dir="ltr" className="font-mono text-[12px] text-[var(--text-tertiary)]">
-                        {previewHostname}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 text-end">
-                    <div className="flex items-baseline justify-end gap-1.5">
-                      <span className="text-[24px] leading-none font-light text-[var(--text-primary)] num-tabular">
-                        {precheck ? precheck.overallScore.toFixed(1) : "—"}
-                      </span>
-                      {precheck && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[11.5px] font-semibold num-tabular ${getGradeBadgeClasses(
-                            precheck.grade
-                          )}`}
-                        >
-                          {precheck.grade}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-1 text-[11.5px] text-[var(--text-tertiary)]">
-                      {precheck ? "Pre-Check Score" : "Awaiting Probe"}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[var(--text-secondary)]">
-                  <span>{authSchemes.join(" · ")}</span>
-                  <span className="font-medium text-[var(--text-primary)]">
-                    {activePaymentLabel}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Meituan Yellow SVG Badge Preview & Non-Overlapping README Markdown */}
-            <div className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-4">
-              <div className="space-y-1">
-                <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
-                  {messages.submit.badgePreviewTitle}
-                </h3>
-                <p className="text-[13px] leading-[1.65] text-[var(--text-secondary)]">
-                  {messages.report.badgeDesc}
-                </p>
-              </div>
-
-              <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex flex-col items-center justify-center gap-2.5">
-                <MeituanYellowBadgePreview
-                  grade={precheck ? precheck.grade : null}
-                  score={precheck ? precheck.overallScore : null}
-                />
-                <span dir="ltr" className="text-[12px] font-mono text-[var(--text-tertiary)]">
-                  /badge/{previewSlug}.svg
-                </span>
-              </div>
-
-              {/* Dedicated Header Bar guarantees Copy button NEVER overlaps URL */}
-              <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-hidden">
-                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border-hairline)]">
-                  <span className="text-[12px] font-medium text-[var(--text-secondary)]">
-                    README Markdown
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => copyText("submitBadgeMd", badgeMarkdown)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
-                  >
-                    {copiedKey === "submitBadgeMd" ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
-                        <span>{messages.cite.copiedBtn}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                        <span>{messages.cite.copyBtn}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre
-                  dir="ltr"
-                  className="p-3.5 text-[12px] font-mono leading-[1.68] text-[var(--text-body)] overflow-x-auto"
-                >
-                  <code>{badgeMarkdown}</code>
-                </pre>
-              </div>
-
-              <div className="flex items-center gap-2 text-[12px] text-[var(--text-tertiary)]">
-                <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--text-secondary)]" />
-                <span>CC BY 4.0 · Automated 6h edge telemetry once verified</span>
-              </div>
-            </div>
+          <aside className="lg:col-span-5 lg:sticky lg:top-24 min-w-0 space-y-4">
+            <section className="bench-panel space-y-3 break-words">
+              <h2 className="font-semibold">{messages.submit.previewTitle}</h2>
+              <p className="text-sm">{messages.categories[category]} · {getRegionLabel(region, locale)}</p>
+              <p className="font-semibold">{name.trim() || messages.submit.nameLabel}</p>
+              <p className="text-sm text-[var(--text-secondary)]">{provider.trim() || messages.submit.providerLabel}</p>
+              {description.trim() && <p className="line-clamp-4 text-sm" dir="auto">{description}</p>}
+              <p className="text-sm">{authSchemes.map(authLabel).join(" · ")} · {activePaymentLabel}</p>
+              <p className="text-sm text-[var(--text-secondary)]">{messages.bench.pending}</p>
+            </section>
+            <details className="bench-panel text-sm space-y-3">
+              <summary className="cursor-pointer">{messages.submit.badgePreviewTitle}</summary>
+              <p>{t.badge}</p>
+              {snippet("badge", "Markdown", badgeMarkdown)}
+            </details>
           </aside>
         </div>
       )}
 
-      {/* CHANNEL 2: Agent API (POST) */}
-      {channel === "api" && (
-        <section className="p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-6">
-          <div className="space-y-2 max-w-2xl">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-              Autonomous Agent Registration API
-            </h2>
-            <p className="text-[15px] leading-[1.72] text-[var(--text-body)]">
-              Agents and CI pipelines can self-register directly over HTTPS. A2ABench runs an
-              SSRF-safe Agent Card pre-check immediately and returns a verified submission receipt.
-            </p>
-          </div>
+      {channel === "api" && <section className="space-y-4">
+        <p>{t.api}</p>
+        {snippet("apiCurl", "POST /api/v1/submissions", apiCurlSnippet)}
+      </section>}
 
-          <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border-hairline)]">
-              <span dir="ltr" className="text-[12.5px] font-mono font-medium text-[var(--text-primary)]">
-                POST {SITE_URL}/api/v1/submissions
-              </span>
-              <button
-                type="button"
-                onClick={() => copyText("apiCurl", apiCurlSnippet)}
-                className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] cursor-pointer"
-              >
-                {copiedKey === "apiCurl" ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
-                    <span>{messages.cite.copiedBtn}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                    <span>{messages.cite.copyBtn}</span>
-                  </>
-                )}
-              </button>
-            </div>
-            <pre
-              dir="ltr"
-              className="p-5 text-[13px] font-mono leading-[1.68] text-[var(--text-body)] overflow-x-auto"
-            >
-              <code>{apiCurlSnippet}</code>
-            </pre>
-          </div>
-
-          <div className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-2">
-            <div className="text-[13px] font-medium text-[var(--text-primary)]">
-              Expected HTTP 201 Created Response
-            </div>
-            <pre
-              dir="ltr"
-              className="text-[12.5px] font-mono leading-[1.68] text-[var(--text-secondary)] overflow-x-auto"
-            >
-              <code>{`{
-  "ok": true,
-  "id": "sub_9f2c4e1a8b0d3c71",
-  "status": "pending_review",
-  "precheck": { "grade": "A", "overallScore": 92.4, "recommendedTier": "L1" }
-}`}</code>
-            </pre>
-          </div>
-        </section>
-      )}
-
-      {/* CHANNEL 3: GitHub PR */}
-      {channel === "github" && (
-        <section className="p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2 max-w-2xl">
-              <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                Open-Source Registry Pull Request
-              </h2>
-              <p className="text-[15px] leading-[1.72] text-[var(--text-body)]">
-                Prefer Git-based governance? Submit a pull request appending your Agent Card record
-                to the canonical open registry dataset. CI automatically validates your schema and
-                protocol compliance.
-              </p>
-            </div>
-
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-subtle inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13.5px]"
-            >
-              <span>Open GitHub Repository</span>
-              <ExternalLink className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-            </a>
-          </div>
-
-          <ol className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[14px]">
-            {[
-              {
-                step: "01",
-                title: "Fork Repository",
-                desc: "Fork a2abench/a2abench and create a feature branch for your agent entry.",
-              },
-              {
-                step: "02",
-                title: "Append Dataset Record",
-                desc: "Add your Agent Card metadata below to data/agents.seed.json.",
-              },
-              {
-                step: "03",
-                title: "Automated CI Audit",
-                desc: "Open a PR — our rubric checks verify HTTPS, skills, and x402/AP2 metadata.",
-              },
-            ].map((item) => (
-              <li
-                key={item.step}
-                className="p-5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] space-y-1.5"
-              >
-                <div className="text-[13px] font-light text-[var(--text-tertiary)] num-tabular">
-                  {item.step}
-                </div>
-                <div className="font-semibold text-[var(--text-primary)]">{item.title}</div>
-                <p className="text-[13.5px] leading-[1.65] text-[var(--text-secondary)]">
-                  {item.desc}
-                </p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border-hairline)]">
-              <span dir="ltr" className="text-[12.5px] font-mono font-medium text-[var(--text-primary)]">
-                data/agents.seed.json
-              </span>
-              <button
-                type="button"
-                onClick={() => copyText("githubJson", githubSeedSnippet)}
-                className="btn-subtle inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[12px] cursor-pointer"
-              >
-                {copiedKey === "githubJson" ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[var(--pass-fg)]" />
-                    <span>{messages.cite.copiedBtn}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                    <span>{messages.cite.copyBtn}</span>
-                  </>
-                )}
-              </button>
-            </div>
-            <pre
-              dir="ltr"
-              className="p-5 text-[13px] font-mono leading-[1.68] text-[var(--text-body)] overflow-x-auto"
-            >
-              <code>{githubSeedSnippet}</code>
-            </pre>
-          </div>
-        </section>
-      )}
+      {channel === "github" && <section className="space-y-4">
+        <p>{t.github}</p>
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="bench-link inline-flex gap-2 items-center">
+          a2abench/a2abench <ExternalLink size={16} />
+        </a>
+        {snippet("githubJson", "data/agents.seed.json", githubSeedSnippet)}
+      </section>}
     </div>
   );
 }

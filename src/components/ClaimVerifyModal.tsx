@@ -5,12 +5,11 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  Globe,
-  Mail,
   RefreshCw,
   ShieldCheck,
   X,
 } from "lucide-react";
+import { claimMessages, claimError } from "../i18n/claims";
 import type { LocaleCode } from "../i18n/locales";
 import type { VerifiedAuthUser } from "./EmailOtpAuthModal";
 
@@ -59,135 +58,6 @@ export interface ClaimVerifyModalProps {
   onReprobed?: () => void;
 }
 
-interface ClaimCopy {
-  title: string;
-  subtitle: string;
-  tabClaim: string;
-  tabOrg: string;
-  signedInAs: string;
-  methodEmail: string;
-  methodDns: string;
-  methodFile: string;
-  methodCard: string;
-  emailMatchOk: string;
-  emailMatchNeed: string;
-  paasEmailNote: string;
-  dnsStep: string;
-  fileStep: string;
-  cardStep: string;
-  verifyNowBtn: string;
-  verifyingBtn: string;
-  copied: string;
-  copy: string;
-  claimedBanner: string;
-  reprobeBtn: string;
-  reprobingBtn: string;
-  reprobeDone: string;
-  orgLockedNote: string;
-  orgEntityLabel: string;
-  orgEntityPlaceholder: string;
-  orgJurisdictionLabel: string;
-  orgJurisdictionPlaceholder: string;
-  orgRegLabel: string;
-  orgRegPlaceholder: string;
-  orgWebLabel: string;
-  orgLegalLabel: string;
-  orgSubmitBtn: string;
-  orgSubmittingBtn: string;
-  orgPrivacyNote: string;
-  orgPendingBanner: string;
-  orgVerifiedBanner: string;
-  orgRejectedBanner: string;
-  errGeneric: string;
-}
-
-function getClaimCopy(locale: LocaleCode): ClaimCopy {
-  if (locale === "zh") {
-    return {
-      title: "认领与主体认证",
-      subtitle: "验证域名所有权，可触发即时重测并申请官方实名主体徽章。",
-      tabClaim: "1. 认领应用",
-      tabOrg: "2. 主体实名",
-      signedInAs: "当前已验证邮箱",
-      methodEmail: "同域名邮箱",
-      methodDns: "DNS TXT",
-      methodFile: ".well-known 文件",
-      methodCard: "Agent Card 字段",
-      emailMatchOk: "您的已验证邮箱域名与该 Agent 主域一致，可直接一键认领。",
-      emailMatchNeed: "需使用与该 Agent 同域名的企业邮箱登录，或改用下方 DNS / 文件验签。",
-      paasEmailNote: "共享托管子域名不支持邮箱认领，请使用 .well-known 文件或 Agent Card 字段验签。",
-      dnsStep: "在域名 DNS 添加一条 TXT 记录：",
-      fileStep: "在该路径发布纯文本文件：",
-      cardStep: "在 Agent Card JSON 的 extensions 字段中添加：",
-      verifyNowBtn: "立即自动验签",
-      verifyingBtn: "验签中...",
-      copied: "已复制",
-      copy: "复制",
-      claimedBanner: "已完成所有权认领",
-      reprobeBtn: "所有者即时重测",
-      reprobingBtn: "边缘实测中...",
-      reprobeDone: "已完成最新边缘实测并更新数据。",
-      orgLockedNote: "请先完成第 1 步「认领应用」，即可提交公开企业主体实名认证。",
-      orgEntityLabel: "法定主体 / 企业全称",
-      orgEntityPlaceholder: "例如：AlgoVoi Ltd. / 星图智能科技有限公司",
-      orgJurisdictionLabel: "注册国家/地区代码",
-      orgJurisdictionPlaceholder: "CN / US / GB / SG / DE",
-      orgRegLabel: "公开注册号 / DUNS / 统一社会信用代码（选填）",
-      orgRegPlaceholder: "选填，加速人工复核",
-      orgWebLabel: "官网 HTTPS 地址（须与认领域名一致）",
-      orgLegalLabel: "法务 / 关于我们页面（选填，同域名 HTTPS）",
-      orgSubmitBtn: "提交实名主体认证",
-      orgSubmittingBtn: "提交核验中...",
-      orgPrivacyNote: "仅核验公开企业主体与域名所有权，绝不收集或存储个人身份证/护照原件。",
-      orgPendingBanner: "实名主体申请已提交，正在审核中。",
-      orgVerifiedBanner: "已通过官方实名主体认证",
-      orgRejectedBanner: "上次申请未通过，可修改后重新提交。",
-      errGeneric: "操作失败，请检查后重试。",
-    };
-  }
-  return {
-    title: "Claim & Verify Publisher",
-    subtitle: "Prove domain ownership to unlock owner re-benchmarks and Verified Org status.",
-    tabClaim: "1. Claim Ownership",
-    tabOrg: "2. Org Verification",
-    signedInAs: "Verified email",
-    methodEmail: "Domain Email",
-    methodDns: "DNS TXT",
-    methodFile: ".well-known File",
-    methodCard: "Agent Card Field",
-    emailMatchOk: "Your verified email matches this agent's domain — ready for 1-click claim.",
-    emailMatchNeed: "Sign in with a matching domain email, or verify via DNS TXT / .well-known below.",
-    paasEmailNote: "Shared PaaS subdomains cannot use email claim. Verify via .well-known file or Agent Card.",
-    dnsStep: "Add this DNS TXT record:",
-    fileStep: "Publish this exact line at:",
-    cardStep: "Add inside Agent Card JSON under extensions:",
-    verifyNowBtn: "Verify Ownership Now",
-    verifyingBtn: "Verifying...",
-    copied: "Copied",
-    copy: "Copy",
-    claimedBanner: "Ownership verified",
-    reprobeBtn: "Run Owner Re-benchmark",
-    reprobingBtn: "Probing from Edge...",
-    reprobeDone: "Fresh Cloudflare Edge benchmark completed and saved.",
-    orgLockedNote: "Complete Step 1 (Claim Ownership) first to submit organization verification.",
-    orgEntityLabel: "Legal Organization / Publisher Name",
-    orgEntityPlaceholder: "e.g. AlgoVoi Ltd.",
-    orgJurisdictionLabel: "Jurisdiction (ISO Code)",
-    orgJurisdictionPlaceholder: "US / GB / DE / SG / CN",
-    orgRegLabel: "Public Registry ID / DUNS (optional)",
-    orgRegPlaceholder: "Optional — speeds up review",
-    orgWebLabel: "Official HTTPS Website (must match claimed domain)",
-    orgLegalLabel: "Legal / Imprint Page URL (optional, same HTTPS domain)",
-    orgSubmitBtn: "Submit Org Verification",
-    orgSubmittingBtn: "Submitting...",
-    orgPrivacyNote: "Verifies public legal entity & domain ownership only. Zero personal ID or passport documents collected.",
-    orgPendingBanner: "Organization verification submitted and pending review.",
-    orgVerifiedBanner: "Verified Organization Publisher",
-    orgRejectedBanner: "Previous application was not approved. You may update and resubmit.",
-    errGeneric: "Verification failed. Please check and try again.",
-  };
-}
-
 export function ClaimVerifyModal({
   open,
   locale,
@@ -200,7 +70,7 @@ export function ClaimVerifyModal({
   onOwnershipUpdated,
   onReprobed,
 }: ClaimVerifyModalProps) {
-  const copy = getClaimCopy(locale);
+  const copy = claimMessages[locale];
 
   const [tab, setTab] = useState<"claim" | "org">("claim");
   const [method, setMethod] = useState<"domain_email" | "dns_txt" | "well_known_txt" | "agent_card_ext">("domain_email");
@@ -237,6 +107,9 @@ export function ClaimVerifyModal({
 
     let cancelled = false;
     setLoading(true);
+    setClaimData(null);
+    setDomainInfo(null);
+    setEmailMatches(false);
     setErrorMsg(null);
     setStatusMsg(null);
 
@@ -268,6 +141,7 @@ export function ClaimVerifyModal({
             domainInfo?: { host: string; registrableDomain: string; isSharedPaaS: boolean };
             emailDomainMatches?: boolean;
           };
+          if (!data.ok || !data.claim) setErrorMsg(copy.errGeneric);
           if (data.ok && data.claim) {
             setClaimData(data.claim);
             if (data.domainInfo) {
@@ -282,6 +156,8 @@ export function ClaimVerifyModal({
             else if (data.domainInfo?.isSharedPaaS) setMethod("well_known_txt");
             else setMethod("dns_txt");
           }
+        } else {
+          setErrorMsg(copy.errGeneric);
         }
 
         if (ownRes.ok) {
@@ -324,8 +200,10 @@ export function ClaimVerifyModal({
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // ignore
+      setErrorMsg(copy.errCopy);
+      return;
     }
+    setErrorMsg(null);
     setCopiedKey(key);
     window.setTimeout(() => setCopiedKey((c) => (c === key ? null : c)), 1500);
   };
@@ -344,12 +222,12 @@ export function ClaimVerifyModal({
       const data = (await res.json()) as {
         ok?: boolean;
         verified?: boolean;
-        detail?: string;
-        error?: string;
+        code?: string;
         claim?: { id: string; method: string; status: string; verifiedAt: string };
       };
       if (!res.ok || !data.ok || !data.verified) {
-        setErrorMsg(data.error || copy.errGeneric);
+        if (res.status === 401) onRequireAuth();
+        else setErrorMsg(claimError(copy, data.code));
         return;
       }
       setClaimData((prev) =>
@@ -357,7 +235,6 @@ export function ClaimVerifyModal({
           ? { ...prev, status: "verified", method: data.claim?.method || method }
           : prev
       );
-      setStatusMsg(data.detail || copy.claimedBanner);
       onOwnershipUpdated({
         claimed: true,
         claimMethod: data.claim?.method || method,
@@ -389,15 +266,19 @@ export function ClaimVerifyModal({
         overallScore?: number;
         grade?: string;
         p95Ms?: number;
-        error?: string;
+        code?: string;
       };
       if (!res.ok || !data.ok) {
-        setErrorMsg(data.error || copy.errGeneric);
+        if (res.status === 401) onRequireAuth();
+        else setErrorMsg(claimError(copy, data.code));
         return;
       }
-      setStatusMsg(
-        `${copy.reprobeDone} (${data.overallScore?.toFixed(1)} ${data.grade} · P95 ${data.p95Ms}ms)`
-      );
+      const measured = [
+        data.overallScore?.toLocaleString(locale, { maximumFractionDigits: 1 }),
+        data.grade,
+        data.p95Ms && data.p95Ms > 0 ? `P95 ${data.p95Ms.toLocaleString(locale)} ms` : undefined,
+      ].filter(Boolean).join(" · ");
+      setStatusMsg([copy.reprobeDone, measured].filter(Boolean).join(" · "));
       onReprobed?.();
     } catch {
       setErrorMsg(copy.errGeneric);
@@ -427,14 +308,14 @@ export function ClaimVerifyModal({
       const data = (await res.json()) as {
         ok?: boolean;
         verification?: OrgVerificationSummary;
-        error?: string;
+        code?: string;
       };
       if (!res.ok || !data.ok || !data.verification) {
-        setErrorMsg(data.error || copy.errGeneric);
+        if (res.status === 401) onRequireAuth();
+        else setErrorMsg(claimError(copy, data.code, true));
         return;
       }
       setOrgApp(data.verification);
-      setStatusMsg(copy.orgPendingBanner);
     } catch {
       setErrorMsg(copy.errGeneric);
     } finally {
@@ -451,7 +332,7 @@ export function ClaimVerifyModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
+        className="[overflow-wrap:anywhere] max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -470,7 +351,7 @@ export function ClaimVerifyModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={copy.close}
             className="cursor-pointer rounded-lg p-1.5 text-[var(--text-tertiary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" />
@@ -479,7 +360,7 @@ export function ClaimVerifyModal({
 
         {/* Signed-in identity whisper */}
         <p className="mt-3 text-[12px] text-[var(--text-tertiary)]">
-          {copy.signedInAs}:{" "}
+          {copy.signedInAs} ·{" "}
           <span dir="ltr" className="ltr-isolate font-medium text-[var(--text-secondary)]">
             {authUser.emailMasked}
           </span>
@@ -489,6 +370,7 @@ export function ClaimVerifyModal({
         <div className="mt-4 flex items-center gap-6 border-b border-[var(--border-hairline)]">
           <button
             type="button"
+            aria-pressed={tab === "claim"}
             onClick={() => {
               setTab("claim");
               setErrorMsg(null);
@@ -503,8 +385,10 @@ export function ClaimVerifyModal({
           </button>
           <button
             type="button"
+            aria-pressed={tab === "org"}
             onClick={() => {
               setTab("org");
+              setStatusMsg(null);
               setErrorMsg(null);
             }}
             className={`cursor-pointer border-b-2 pb-2.5 text-[13.5px] transition-colors ${
@@ -518,7 +402,7 @@ export function ClaimVerifyModal({
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-[13px] text-[var(--text-tertiary)]">...</div>
+          <div role="status" className="py-10 text-center text-[13px] text-[var(--text-tertiary)]">{copy.verifyingBtn}</div>
         ) : tab === "claim" ? (
           <div className="mt-5 space-y-4">
             {isClaimVerified ? (
@@ -541,7 +425,7 @@ export function ClaimVerifyModal({
 
                   <button
                     type="button"
-                    onClick={() => setTab("org")}
+                    onClick={() => { setTab("org"); setStatusMsg(null); setErrorMsg(null); }}
                     className="btn-subtle inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-[13.5px]"
                   >
                     <Building2 className="h-3.5 w-3.5" />
@@ -555,10 +439,10 @@ export function ClaimVerifyModal({
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: "domain_email", label: copy.methodEmail, icon: Mail },
-                      { id: "dns_txt", label: copy.methodDns, icon: Globe },
-                      { id: "well_known_txt", label: copy.methodFile, icon: ShieldCheck },
-                      { id: "agent_card_ext", label: copy.methodCard, icon: BadgeCheck },
+                      { id: "domain_email", label: copy.methodEmail },
+                      { id: "dns_txt", label: copy.methodDns },
+                      { id: "well_known_txt", label: copy.methodFile },
+                      { id: "agent_card_ext", label: copy.methodCard },
                     ] as const
                   ).map((item) => {
                     const active = method === item.id;
@@ -566,6 +450,7 @@ export function ClaimVerifyModal({
                       <button
                         key={item.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => {
                           setMethod(item.id);
                           setErrorMsg(null);
@@ -610,9 +495,10 @@ export function ClaimVerifyModal({
                     <p className="text-[var(--text-secondary)]">{copy.dnsStep}</p>
                     <div className="space-y-1.5 font-mono text-[12px]" dir="ltr">
                       <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-surface)] px-3 py-2">
-                        <span className="truncate text-[var(--text-primary)]">{claimData.dnsRecordName}</span>
+                        <span className="break-all text-[var(--text-primary)]">{claimData.dnsRecordName}</span>
                         <button
                           type="button"
+                          aria-label={copiedKey === "dnsName" ? copy.copied : copy.copy}
                           onClick={() => void copyVal("dnsName", claimData.dnsRecordName)}
                           className="shrink-0 cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                         >
@@ -620,9 +506,10 @@ export function ClaimVerifyModal({
                         </button>
                       </div>
                       <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-surface)] px-3 py-2">
-                        <span className="truncate text-[var(--text-primary)]">{claimData.recordValue}</span>
+                        <span className="break-all text-[var(--text-primary)]">{claimData.recordValue}</span>
                         <button
                           type="button"
+                          aria-label={copiedKey === "dnsVal" ? copy.copied : copy.copy}
                           onClick={() => void copyVal("dnsVal", claimData.recordValue)}
                           className="shrink-0 cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                         >
@@ -637,13 +524,14 @@ export function ClaimVerifyModal({
                   <div className="space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-[12.5px]">
                     <p className="text-[var(--text-secondary)]">{copy.fileStep}</p>
                     <div className="space-y-1.5 font-mono text-[12px]" dir="ltr">
-                      <div className="truncate rounded-lg bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-secondary)]">
+                      <div className="break-all rounded-lg bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-secondary)]">
                         {claimData.wellKnownUrl}
                       </div>
                       <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-surface)] px-3 py-2">
-                        <span className="truncate text-[var(--text-primary)]">{claimData.recordValue}</span>
+                        <span className="break-all text-[var(--text-primary)]">{claimData.recordValue}</span>
                         <button
                           type="button"
+                          aria-label={copiedKey === "wkVal" ? copy.copied : copy.copy}
                           onClick={() => void copyVal("wkVal", claimData.recordValue)}
                           className="shrink-0 cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                         >
@@ -670,7 +558,7 @@ export function ClaimVerifyModal({
 
                 <button
                   type="button"
-                  disabled={busy || (method === "domain_email" && (!emailMatches || Boolean(domainInfo?.isSharedPaaS)))}
+                  disabled={busy || !claimData || (method === "domain_email" && (!emailMatches || Boolean(domainInfo?.isSharedPaaS)))}
                   onClick={() => void handleVerifyClaim()}
                   className="btn-brand w-full cursor-pointer rounded-xl py-2.5 text-[14px] disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -689,7 +577,7 @@ export function ClaimVerifyModal({
               <div className="flex items-center gap-2 rounded-xl bg-[var(--pass-bg)] px-4 py-3 text-[13px] font-medium text-[var(--pass-fg)]">
                 <BadgeCheck className="h-4 w-4 shrink-0" />
                 <span>
-                  {copy.orgVerifiedBanner}: {orgApp.legalEntityName} ({orgApp.jurisdiction})
+                  {copy.orgVerifiedBanner} · <bdi>{orgApp.legalEntityName}</bdi> ({orgApp.jurisdiction})
                 </span>
               </div>
             ) : (
@@ -701,60 +589,58 @@ export function ClaimVerifyModal({
                 )}
                 {orgApp?.status === "rejected" && (
                   <div className="rounded-xl bg-[var(--fail-bg)] px-3.5 py-2.5 text-[12.5px] text-[var(--fail-fg)]">
-                    {copy.orgRejectedBanner} {orgApp.reviewerNote}
+                    {copy.orgRejectedBanner} <bdi>{orgApp.reviewerNote}</bdi>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-[12px] font-medium text-[var(--text-secondary)]">
+                  <label htmlFor="claim-orgEntityLabel" className="block text-[12px] font-medium text-[var(--text-secondary)]">
                     {copy.orgEntityLabel}
                   </label>
-                  <input
+                  <input id="claim-orgEntityLabel"
                     type="text"
                     required
                     value={entityName}
                     onChange={(e) => setEntityName(e.target.value)}
-                    placeholder={copy.orgEntityPlaceholder}
                     className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13.5px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-[12px] font-medium text-[var(--text-secondary)]">
+                    <label htmlFor="claim-orgJurisdictionLabel" className="block text-[12px] font-medium text-[var(--text-secondary)]">
                       {copy.orgJurisdictionLabel}
                     </label>
-                    <input
+                    <input id="claim-orgJurisdictionLabel"
                       type="text"
                       required
                       dir="ltr"
                       maxLength={8}
                       value={jurisdiction}
                       onChange={(e) => setJurisdiction(e.target.value.toUpperCase())}
-                      placeholder={copy.orgJurisdictionPlaceholder}
+                      placeholder="CN / US / GB / SG / DE"
                       className="ltr-isolate mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13.5px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-medium text-[var(--text-secondary)]">
+                    <label htmlFor="claim-orgRegLabel" className="block text-[12px] font-medium text-[var(--text-secondary)]">
                       {copy.orgRegLabel}
                     </label>
-                    <input
+                    <input id="claim-orgRegLabel"
                       type="text"
                       dir="ltr"
                       value={regId}
                       onChange={(e) => setRegId(e.target.value)}
-                      placeholder={copy.orgRegPlaceholder}
                       className="ltr-isolate mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13.5px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-medium text-[var(--text-secondary)]">
+                  <label htmlFor="claim-orgWebLabel" className="block text-[12px] font-medium text-[var(--text-secondary)]">
                     {copy.orgWebLabel}
                   </label>
-                  <input
+                  <input id="claim-orgWebLabel"
                     type="url"
                     required
                     dir="ltr"
@@ -766,10 +652,10 @@ export function ClaimVerifyModal({
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-medium text-[var(--text-secondary)]">
+                  <label htmlFor="claim-orgLegalLabel" className="block text-[12px] font-medium text-[var(--text-secondary)]">
                     {copy.orgLegalLabel}
                   </label>
-                  <input
+                  <input id="claim-orgLegalLabel"
                     type="url"
                     dir="ltr"
                     value={legalUrl}
@@ -792,7 +678,7 @@ export function ClaimVerifyModal({
         )}
 
         {statusMsg && (
-          <p className="mt-4 text-[12.5px] font-medium text-[var(--pass-fg)]">{statusMsg}</p>
+          <p role="status" className="mt-4 text-[12.5px] font-medium text-[var(--pass-fg)]">{statusMsg}</p>
         )}
         {errorMsg && (
           <p role="alert" className="mt-4 text-[12.5px] text-[var(--fail-fg)]">

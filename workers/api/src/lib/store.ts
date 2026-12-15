@@ -2,13 +2,12 @@
 
 import agentsSeedJson from "../../../../data/agents.seed.json";
 import reportsSeedJson from "../../../../data/reports.seed.json";
-import { computePercentile } from "../../../../packages/core/src/a2a-bench-runner";
+import { catalogAdditions } from "../../../../packages/core/src/catalog-additions";
 import { inspectAgentCardObject } from "../../../../packages/core/src/a2a-validator";
 import { SITE_URL } from "../../../../packages/core/src/attribution";
 import {
   computeCompositeScore,
   isSelfHostedAgent,
-  latencyToScore,
   scoreToGrade,
   sortAgents,
 } from "../../../../packages/core/src/scoring";
@@ -67,6 +66,17 @@ export const VALID_CATEGORIES: readonly AgentCategory[] = [
 const SEED_AGENTS: readonly A2AAgentRecord[] = agentsSeedJson as unknown as A2AAgentRecord[];
 const SEED_REPORTS: readonly BenchmarkReportRecord[] =
   reportsSeedJson as unknown as BenchmarkReportRecord[];
+
+// Published D1 submissions may extend the catalog, never replace a reviewed
+// identity or its endpoint. The same rule applies when freezing the weekly roster.
+const RESERVED_AGENT_SLUGS = new Set([
+  ...SEED_AGENTS.map(a => a.slug),
+  ...catalogAdditions.filter(p => p.protocol === "a2a").map(p => p.slug),
+].map(s => s.trim().toLowerCase()));
+
+export function isReservedAgentSlug(slug: string): boolean {
+  return RESERVED_AGENT_SLUGS.has(slug.trim().toLowerCase());
+}
 
 export function getSiteUrl(env?: Partial<WorkerEnv>): string {
   const raw = env?.SITE_URL || SITE_URL;
@@ -155,7 +165,7 @@ function normalizePricingModel(raw: string): AgentPaymentProfile["pricingModel"]
   return "free";
 }
 
-function mapD1RowToAgent(row: D1AgentRow, existingSeed?: A2AAgentRecord): A2AAgentRecord {
+function mapD1RowToAgent(row: D1AgentRow): A2AAgentRecord {
   const scores = {
     protocol: Number(row.score_protocol) || 0,
     utility: Number(row.score_utility) || 0,
@@ -185,55 +195,42 @@ function mapD1RowToAgent(row: D1AgentRow, existingSeed?: A2AAgentRecord): A2AAge
     endpointUrl: row.endpoint_url,
     category: normalizeCategory(row.category),
     verificationTier: normalizeTier(row.verification_tier),
-    protocolVersion: existingSeed?.protocolVersion ?? "0.3.0",
-    transports:
-      existingSeed?.transports ??
-      (supportsStreaming ? ["JSON-RPC 2.0", "SSE"] : ["JSON-RPC 2.0"]),
+    protocolVersion: "unknown",
+    transports: supportsStreaming ? ["JSON-RPC 2.0", "SSE"] : ["JSON-RPC 2.0"],
     scores,
     compositeScore,
     grade,
     p50Ms: Number(row.p50_ms) || 0,
     p95Ms: Number(row.p95_ms) || 0,
-    p99Ms: existingSeed?.p99Ms ?? Math.round((Number(row.p95_ms) || 0) * 1.4),
+    p99Ms: 0,
     uptime30d: Number(row.uptime_30d) || 0,
     supportsStreaming,
     supportsPush: Boolean(row.supports_push),
     supportsExtendedCard: Boolean(row.supports_extended_card),
-    authSchemes: safeJsonParse<string[]>(row.auth_schemes_json, existingSeed?.authSchemes ?? []),
+    authSchemes: safeJsonParse<string[]>(row.auth_schemes_json, []),
     payment: {
       supportsX402,
       supportsAP2,
       pricingModel: normalizePricingModel(row.pricing_model),
       pricePerTaskUsd: row.price_per_task_usd ?? null,
       settlementRails:
-        existingSeed?.payment.settlementRails ??
         [supportsX402 ? "x402-USDC-Base" : "", supportsAP2 ? "AP2-Mandate" : ""].filter(Boolean),
       mandateCapsSupported: supportsAP2,
-      refundIdempotent: existingSeed?.payment.refundIdempotent ?? supportsX402,
+      refundIdempotent: false,
     },
-    skills: safeJsonParse<AgentSkillSummary[]>(row.skills_json, existingSeed?.skills ?? []),
-    tags: safeJsonParse<string[]>(row.tags_json, existingSeed?.tags ?? []),
-    summary: row.summary_en || existingSeed?.summary || "",
+    skills: safeJsonParse<AgentSkillSummary[]>(row.skills_json, []),
+    tags: safeJsonParse<string[]>(row.tags_json, []),
+    summary: row.summary_en || "",
     benchmarkNotes:
-      existingSeed?.benchmarkNotes ?? "Community-submitted A2A endpoint published via A2ABench.",
-    dataSource: existingSeed?.dataSource ?? "community_submission",
+      "Community-submitted A2A endpoint published via A2ABench.",
+    dataSource: "community_submission",
     lastProbedAt: row.last_probed_at || new Date().toISOString(),
-    history30d: existingSeed?.history30d ?? [],
+    history30d: [],
     sampleCard: safeJsonParse<Record<string, unknown>>(
       row.agent_card_json,
-      existingSeed?.sampleCard ?? {}
+      {}
     ),
   };
-}
-
-interface D1BenchmarkTelemetryRow {
-  agent_slug: string | null;
-  rpc_p50_ms: number;
-  rpc_p95_ms: number;
-  rpc_p99_ms: number;
-  discovery_ttfb_ms: number;
-  success_rate_pct: number;
-  created_at: string;
 }
 
 function normalizeTimestampIso(raw: string | null | undefined): string {
@@ -245,12 +242,12 @@ function normalizeTimestampIso(raw: string | null | undefined): string {
   return trimmed;
 }
 
-/**
- * Loads seed agents, merges any `status = 'published'` rows from D1, and overlays
- * recent live benchmark telemetry (`benchmark_runs`) so real measurements feed back
- * into the live index. Gracefully degrades if D1 is unavailable or unmigrated.
- */
-export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentRecord[]> {
+/** Scores and evidence come from the same published snapshot. User-initiated
+ * runs and historical weekly reports are available through separate queries. */
+export async function loadAgents(
+  env?: Partial<WorkerEnv>,
+  options: { includeUnrated?: boolean } = {},
+): Promise<A2AAgentRecord[]> {
   const bySlug = new Map<string, A2AAgentRecord>();
   for (const agent of SEED_AGENTS) {
     // Neutrality guardrail: A2ABench never benchmarks or ranks its own endpoint in the public leaderboard
@@ -259,232 +256,22 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
   }
 
   if (env?.DB) {
-    try {
-      const result = await env.DB.prepare(
-        "SELECT * FROM agents WHERE status = 'published' ORDER BY composite_score DESC"
-      ).all<D1AgentRow>();
-      if (Array.isArray(result.results)) {
-        for (const row of result.results) {
-          if (!row || typeof row.slug !== "string") continue;
-          const merged = mapD1RowToAgent(row, bySlug.get(row.slug));
-          if (isSelfHostedAgent(merged)) continue;
-          bySlug.set(row.slug, merged);
+    if (options.includeUnrated) {
+      try {
+        const result = await env.DB.prepare(
+          "SELECT * FROM agents WHERE status = 'published' ORDER BY slug"
+        ).all<D1AgentRow>();
+        for (const row of result.results ?? []) {
+          if (!row?.slug || isReservedAgentSlug(row.slug)) continue;
+          const entry = mapD1RowToAgent(row);
+          if (!isSelfHostedAgent(entry)) bySlug.set(entry.slug, entry);
         }
-      }
-    } catch (err) {
-      console.log(
-        JSON.stringify({
-          level: "warn",
+      } catch (err) {
+        console.warn(JSON.stringify({
           event: "d1_load_agents_fallback",
           error: err instanceof Error ? err.message : String(err),
-        })
-      );
-    }
-
-    // Close the live telemetry loop: overlay latest Edge live benchmark runs (up to 10/slug)
-    try {
-      const telemetryRes = await env.DB.prepare(
-        `SELECT agent_slug, rpc_p50_ms, rpc_p95_ms, rpc_p99_ms, discovery_ttfb_ms, success_rate_pct, created_at
-         FROM benchmark_runs
-         WHERE agent_slug IS NOT NULL AND success_rate_pct > 0 AND mode = 'edge_live'
-         ORDER BY created_at DESC
-         LIMIT 600`
-      ).all<D1BenchmarkTelemetryRow>();
-
-      if (Array.isArray(telemetryRes.results) && telemetryRes.results.length > 0) {
-        const grouped = new Map<string, D1BenchmarkTelemetryRow[]>();
-        for (const row of telemetryRes.results) {
-          if (!row || typeof row.agent_slug !== "string" || !row.agent_slug.trim()) continue;
-          const slug = row.agent_slug.trim();
-          const bucket = grouped.get(slug) ?? [];
-          if (bucket.length < 10) {
-            bucket.push(row);
-            grouped.set(slug, bucket);
-          }
-        }
-
-        for (const [slug, runs] of grouped.entries()) {
-          const existing = bySlug.get(slug);
-          if (!existing || runs.length === 0) continue;
-
-          const p50Samples = runs
-            .map((r) => (Number(r.rpc_p50_ms) > 0 ? Number(r.rpc_p50_ms) : Number(r.discovery_ttfb_ms)))
-            .filter((n) => Number.isFinite(n) && n > 0)
-            .sort((a, b) => a - b);
-          const p95Samples = runs
-            .map((r) => (Number(r.rpc_p95_ms) > 0 ? Number(r.rpc_p95_ms) : Number(r.discovery_ttfb_ms)))
-            .filter((n) => Number.isFinite(n) && n > 0)
-            .sort((a, b) => a - b);
-          const p99Samples = runs
-            .map((r) => {
-              if (Number(r.rpc_p99_ms) > 0) return Number(r.rpc_p99_ms);
-              if (Number(r.rpc_p95_ms) > 0) return Number(r.rpc_p95_ms);
-              return Number(r.discovery_ttfb_ms);
-            })
-            .filter((n) => Number.isFinite(n) && n > 0)
-            .sort((a, b) => a - b);
-
-          if (p50Samples.length === 0 && p95Samples.length === 0) continue;
-
-          const measuredP50 = Math.round(computePercentile(p50Samples, 50) || existing.p50Ms);
-          // Across multiple historical runs (each already recording its own intra-run P95),
-          // use P75 for >=4 runs to prevent a single transient cold-start spike from pinning
-          // steady-state latency indefinitely, while still faithfully surfacing sustained tail latency.
-          const measuredP95 = Math.max(
-            measuredP50,
-            Math.round(computePercentile(p95Samples, runs.length >= 4 ? 75 : 95) || measuredP50)
-          );
-          const measuredP99 = Math.max(
-            measuredP95,
-            Math.round(computePercentile(p99Samples, 99) || measuredP95)
-          );
-
-          const avgSuccess =
-            runs.reduce((acc, r) => acc + (Number(r.success_rate_pct) || 0), 0) / runs.length;
-          const blendedUptime =
-            runs.length >= 3
-              ? Math.round(avgSuccess * 100) / 100
-              : Math.round((existing.uptime30d * 0.5 + avgSuccess * 0.5) * 100) / 100;
-          const clampedUptime = Math.min(100, Math.max(0, blendedUptime));
-
-          // Always recompute latency score, composite score, and grade with fair tail-latency caps
-          // so reported latency and composite grade can never contradict each other.
-          const updatedScores = {
-            ...existing.scores,
-            latency: latencyToScore(measuredP95),
-            reliability: Math.round(clampedUptime * 10) / 10,
-          };
-          const updatedComposite = computeCompositeScore(updatedScores);
-          const updatedGrade = scoreToGrade(updatedComposite, {
-            p95Ms: measuredP95,
-            uptime30d: clampedUptime,
-          });
-
-          bySlug.set(slug, {
-            ...existing,
-            scores: updatedScores,
-            compositeScore: updatedComposite,
-            grade: updatedGrade,
-            p50Ms: measuredP50,
-            p95Ms: measuredP95,
-            p99Ms: measuredP99,
-            uptime30d: clampedUptime,
-            lastProbedAt: normalizeTimestampIso(runs[0].created_at),
-            dataSource: "automated_probe",
-            reliability: {
-              ...(existing.reliability ?? {
-                successRatePct: avgSuccess,
-                roundsPassed: runs.length,
-                roundsTotal: runs.length,
-                jitterMs: Math.max(0, measuredP95 - measuredP50),
-                coldStartPenaltyMs: 0,
-                lastCheckedAt: normalizeTimestampIso(runs[0].created_at),
-              }),
-              uptime30dPct: clampedUptime,
-              weeklyChecksCount: runs.length,
-              lastCheckedAt: normalizeTimestampIso(runs[0].created_at),
-            },
-          });
-        }
+        }));
       }
-    } catch (err) {
-      console.log(
-        JSON.stringify({
-          level: "warn",
-          event: "d1_load_benchmark_telemetry_fallback",
-          error: err instanceof Error ? err.message : String(err),
-        })
-      );
-    }
-
-    // Overlay latest weekly audit connectivity & schema drift telemetry if available
-    try {
-      const latestAuditRow = await env.DB.prepare(
-        "SELECT audit_id FROM weekly_audits ORDER BY completed_at DESC LIMIT 1"
-      ).first<{ audit_id: string }>();
-
-      if (latestAuditRow?.audit_id) {
-        const auditItems = await env.DB.prepare(
-          `SELECT agent_slug, connectivity_status, card_http_status, rpc_http_status, tls_valid,
-                  protocol_version, protocol_binding, overall_score, grade, p50_ms, p95_ms,
-                  jitter_ms, success_rate_pct, card_sha256, schema_drift, checked_at
-           FROM weekly_audit_items
-           WHERE audit_id = ?`
-        )
-          .bind(latestAuditRow.audit_id)
-          .all<{
-            agent_slug: string;
-            connectivity_status: string;
-            card_http_status: number;
-            rpc_http_status: number;
-            tls_valid: number;
-            protocol_version: string;
-            protocol_binding: string;
-            overall_score: number;
-            grade: string;
-            p50_ms: number;
-            p95_ms: number;
-            jitter_ms: number;
-            success_rate_pct: number;
-            card_sha256: string;
-            schema_drift: number;
-            checked_at: string;
-          }>();
-
-        for (const item of auditItems.results ?? []) {
-          const existing = bySlug.get(item.agent_slug);
-          if (!existing) continue;
-          const status = item.connectivity_status as ConnectivityStatus;
-          const binding = item.protocol_binding as ProtocolBindingType;
-          const checkedAt = normalizeTimestampIso(item.checked_at);
-          bySlug.set(item.agent_slug, {
-            ...existing,
-            protocolVersion: item.protocol_version && item.protocol_version !== "unknown"
-              ? item.protocol_version
-              : existing.protocolVersion,
-            cardSha256: item.card_sha256 || existing.cardSha256,
-            connectivity: {
-              ...(existing.connectivity ?? {
-                status,
-                cardReachable: item.card_http_status >= 200 && item.card_http_status < 400,
-                cardHttpStatus: item.card_http_status,
-                tlsValid: Boolean(item.tls_valid),
-                redirectHops: 0,
-                rpcReachable: status === "online_executable" || status === "online_auth_gated" || status === "online_x402_gated",
-                rpcHttpStatus: item.rpc_http_status,
-                protocolBinding: binding,
-                negotiatedProtocolVersion: item.protocol_version,
-                negotiatedMethod: null,
-                corsAllowed: false,
-                authRequired: status === "online_auth_gated",
-                paymentRequired: status === "online_x402_gated",
-                cardSha256: item.card_sha256,
-              }),
-              status,
-              cardHttpStatus: item.card_http_status || existing.connectivity?.cardHttpStatus || 200,
-              rpcHttpStatus: item.rpc_http_status ?? existing.connectivity?.rpcHttpStatus ?? 0,
-              tlsValid: Boolean(item.tls_valid),
-              protocolBinding: binding,
-              negotiatedProtocolVersion: item.protocol_version || existing.protocolVersion,
-              cardSha256: item.card_sha256 || existing.cardSha256 || "",
-            },
-            reliability: {
-              ...(existing.reliability ?? {
-                successRatePct: Number(item.success_rate_pct) || existing.uptime30d,
-                roundsPassed: 1,
-                roundsTotal: 1,
-                jitterMs: Number(item.jitter_ms) || 0,
-                coldStartPenaltyMs: 0,
-                lastCheckedAt: checkedAt,
-              }),
-              schemaDriftDetected: Boolean(item.schema_drift),
-              lastCheckedAt: checkedAt,
-            },
-          });
-        }
-      }
-    } catch {
-      // Non-fatal before Migration 0003 is applied
     }
 
     // Overlay informational verified community vote counts (STRICTLY separate from compositeScore!)
@@ -571,11 +358,12 @@ export async function loadAgents(env?: Partial<WorkerEnv>): Promise<A2AAgentReco
 
 export async function findAgentBySlug(
   env: Partial<WorkerEnv> | undefined,
-  slug: string
+  slug: string,
+  options: { includeUnrated?: boolean } = {},
 ): Promise<A2AAgentRecord | undefined> {
   const normalized = slug.trim().toLowerCase();
   if (!normalized) return undefined;
-  const agents = await loadAgents(env);
+  const agents = await loadAgents(env, options);
   return agents.find((a) => a.slug.toLowerCase() === normalized);
 }
 
@@ -929,17 +717,8 @@ export async function reviewSubmission(
           }
         })();
 
-      const scores = {
-        protocol: precheck.protocolScore ?? existing.precheck_score ?? 65,
-        utility: 70,
-        latency: 75,
-        reliability: 80,
-        security: precheck.securityScore ?? 65,
-        payment: precheck.paymentScore ?? 60,
-      };
-      const composite = computeCompositeScore(scores);
-      const grade = scoreToGrade(composite);
-
+      // Migration 0001 requires numeric fields. Use explicit unrated state
+      // and empty storage defaults. The public directory serializes these as null.
       await env.DB.prepare(
         `INSERT INTO agents (
           slug, name, provider, provider_url, card_url, endpoint_url, category,
@@ -952,8 +731,6 @@ export async function reviewSubmission(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', datetime('now'))
         ON CONFLICT(slug) DO UPDATE SET
           status = 'published',
-          composite_score = excluded.composite_score,
-          grade = excluded.grade,
           updated_at = datetime('now')`
       )
         .bind(
@@ -965,17 +742,13 @@ export async function reviewSubmission(
           endpointUrl,
           normalizeCategory(existing.category),
           precheck.recommendedTier ?? "L0",
-          composite,
-          grade,
-          scores.protocol,
-          scores.utility,
-          scores.latency,
-          scores.reliability,
-          scores.security,
-          scores.payment,
-          precheck.ttfbMs ?? 250,
-          Math.max(300, (precheck.ttfbMs ?? 250) * 2),
-          99.0,
+          0,
+          "unrated",
+          precheck.protocolScore ?? 0,
+          0, 0, 0,
+          precheck.securityScore ?? 0,
+          precheck.paymentScore ?? 0,
+          0, 0, 0,
           precheck.extracted?.supportsStreaming ? 1 : 0,
           precheck.extracted?.supportsPush ? 1 : 0,
           precheck.extracted?.supportsExtendedCard ? 1 : 0,
@@ -1292,29 +1065,8 @@ export async function insertBenchmarkRun(
       )
       .run();
 
-    // Optionally refresh rolling latency / last_probed_at on matching D1 `agents` row
-    if (
-      sanitized.agentSlug &&
-      (sanitized.recommendedTier === "L2" ||
-        (sanitized.performance.p95Ms > 0 && sanitized.performance.successRatePct > 0))
-    ) {
-      try {
-        const p50 = Math.round(sanitized.performance.p50Ms || sanitized.performance.discoveryTtfbMs);
-        const p95 = Math.max(p50, Math.round(sanitized.performance.p95Ms || p50));
-        await env.DB.prepare(
-          `UPDATE agents
-           SET p50_ms = ?, p95_ms = ?,
-               verification_tier = CASE WHEN ? = 'L2' THEN 'L2' ELSE verification_tier END,
-               last_probed_at = ?, updated_at = datetime('now')
-           WHERE slug = ?`
-        )
-          .bind(p50, p95, sanitized.recommendedTier, sanitized.executedAt, sanitized.agentSlug)
-          .run();
-      } catch {
-        // Non-fatal if `agents` row does not exist yet or schema differs
-      }
-    }
-
+    // A custom run belongs in history only. Never promote a tier or mutate
+    // the published score, probe timestamp or latency from an ad hoc request.
     return { persisted: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -1895,72 +1647,6 @@ function mapAuditItemRow(row: D1WeeklyAuditItemRow): WeeklyAuditAgentEntry {
   };
 }
 
-export function synthesizeWeeklyAuditFromAgents(agents: A2AAgentRecord[]): WeeklyAuditSnapshot {
-  const now = new Date();
-  const items: WeeklyAuditAgentEntry[] = agents.map((a) => {
-    const status: ConnectivityStatus =
-      a.connectivity?.status ??
-      (a.verificationTier === "L2" ? "online_executable" : "card_only_discovery");
-    return {
-      agentSlug: a.slug,
-      agentName: a.name,
-      provider: a.provider,
-      category: a.category,
-      cardUrl: a.cardUrl,
-      rpcEndpointUrl: a.endpointUrl,
-      connectivityStatus: status,
-      cardHttpStatus: a.connectivity?.cardHttpStatus ?? 200,
-      rpcHttpStatus: a.connectivity?.rpcHttpStatus ?? (status === "online_executable" ? 200 : 0),
-      tlsValid: a.connectivity?.tlsValid ?? a.cardUrl.startsWith("https://"),
-      protocolVersion: a.protocolVersion,
-      protocolBinding: a.connectivity?.protocolBinding ?? "JSONRPC",
-      overallScore: a.compositeScore,
-      grade: a.grade,
-      p50Ms: a.p50Ms,
-      p95Ms: a.p95Ms,
-      jitterMs: a.reliability?.jitterMs ?? Math.max(0, a.p95Ms - a.p50Ms),
-      sseTtftMs: null,
-      successRatePct: a.reliability?.successRatePct ?? a.uptime30d,
-      cardSha256: a.cardSha256 ?? a.connectivity?.cardSha256 ?? "",
-      schemaDrift: Boolean(a.reliability?.schemaDriftDetected),
-      runId: null,
-      checkedAt: a.lastProbedAt,
-    };
-  });
-
-  const avgP50 = items.length
-    ? Math.round(items.reduce((s, i) => s + i.p50Ms, 0) / items.length)
-    : 0;
-  const avgP95 = items.length
-    ? Math.round(items.reduce((s, i) => s + i.p95Ms, 0) / items.length)
-    : 0;
-  const avgRel = items.length
-    ? Math.round((items.reduce((s, i) => s + i.successRatePct, 0) / items.length) * 10) / 10
-    : 0;
-
-  return {
-    auditId: `audit_${computeIsoWeekLabel(now).replace(/[^0-9A-Za-z]/g, "_")}_baseline`,
-    weekLabel: computeIsoWeekLabel(now),
-    triggerSource: "seed_initial",
-    totalAgents: items.length,
-    onlineExecutableCount: items.filter((i) => i.connectivityStatus === "online_executable").length,
-    authGatedCount: items.filter((i) => i.connectivityStatus === "online_auth_gated").length,
-    x402GatedCount: items.filter((i) => i.connectivityStatus === "online_x402_gated").length,
-    cardOnlyCount: items.filter((i) => i.connectivityStatus === "card_only_discovery").length,
-    unreachableCount: items.filter(
-      (i) => i.connectivityStatus === "unreachable" || i.connectivityStatus === "degraded"
-    ).length,
-    schemaDriftCount: items.filter((i) => i.schemaDrift).length,
-    avgP50Ms: avgP50,
-    avgP95Ms: avgP95,
-    avgReliabilityPct: avgRel,
-    startedAt: agents[0]?.lastProbedAt ?? now.toISOString(),
-    completedAt: agents[0]?.lastProbedAt ?? now.toISOString(),
-    nextScheduledAt: computeNextWeeklyAuditIso(now),
-    items,
-  };
-}
-
 export async function listWeeklyAudits(
   env: Partial<WorkerEnv>,
   limit: number = 12
@@ -2009,7 +1695,7 @@ export async function getWeeklyAuditById(
 export async function getLatestWeeklyAudit(
   env: Partial<WorkerEnv>,
   includeItems: boolean = true
-): Promise<{ audit: WeeklyAuditSnapshot; persisted: boolean }> {
+): Promise<{ audit: WeeklyAuditSnapshot | null; persisted: boolean }> {
   if (env.DB) {
     try {
       const row = await env.DB.prepare(
@@ -2028,9 +1714,8 @@ export async function getLatestWeeklyAudit(
         return { audit: mapAuditRow(row, items), persisted: true };
       }
     } catch {
-      // Fallback to live agents synthesis
+      // No generated baseline when D1 is unavailable.
     }
   }
-  const agents = await loadAgents(env);
-  return { audit: synthesizeWeeklyAuditFromAgents(agents), persisted: false };
+  return { audit: null, persisted: false };
 }

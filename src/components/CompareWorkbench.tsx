@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Check, ExternalLink, Link2, X } from "lucide-react";
+import { projectSummary } from "../i18n/projects";
 import type { LocaleCode, Messages } from "../i18n/locales";
 import { localizePath } from "../i18n/locales";
 import type {
@@ -114,10 +115,10 @@ const COMPARE_EXTRA: Record<
     yes: "支持",
     no: "不支持",
     p99: "P99 延迟",
-    noDiffState: "当前对比的 Agent 在此筛选视图下各项指标完全一致。",
+    noDiffState: "所选项目在这些指标上没有差异。",
     showAllMetrics: "查看全部维度",
-    selectMoreHint: "请在上方至少选择 2 个 Agent 进行并排对比。",
-    removeAgent: "移除 Agent",
+    selectMoreHint: "请至少选择 2 个智能体。",
+    removeAgent: "移除智能体",
   },
   pt: {
     allMetrics: "Todas as métricas",
@@ -243,6 +244,7 @@ export function CompareWorkbench({
   messages,
   agents,
 }: CompareWorkbenchProps) {
+  const [search, setSearch] = useState("");
   const extra = COMPARE_EXTRA[locale] ?? COMPARE_EXTRA.en;
 
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() =>
@@ -518,9 +520,9 @@ export function CompareWorkbench({
           {
             id: "uptime",
             label: messages.compare.rowUptime,
-            getComparisonKey: (a) => a.uptime30d.toFixed(2),
+            getComparisonKey: (a) => (a.reliability?.successRatePct ?? a.uptime30d).toFixed(2),
             getWinnerSlugs: (sel) =>
-              bestNumericWinners(sel, (a) => a.uptime30d, "max"),
+              bestNumericWinners(sel, (a) => a.reliability?.successRatePct ?? a.uptime30d, "max"),
             renderValue: (a, isWinner) => (
               <span dir="ltr" className="ltr-isolate inline-flex items-baseline whitespace-nowrap">
                 <span
@@ -530,7 +532,7 @@ export function CompareWorkbench({
                       : "font-normal text-[var(--text-body)]"
                   }`}
                 >
-                  {a.uptime30d.toFixed(2)}
+                  {(a.reliability?.successRatePct ?? a.uptime30d).toFixed(2)}
                 </span>
                 <span className="ms-0.5 text-[12px] font-extralight text-[var(--text-tertiary)]">
                   %
@@ -711,9 +713,10 @@ export function CompareWorkbench({
   return (
     <section
       aria-label={messages.compare.title}
-      className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14"
+      className="mx-auto max-w-7xl"
     >
-      {/* Top Direct-Click Agent Selector Shelf & Diff Controls (Zero Dropdowns!) */}
+      <h1 className="text-3xl font-semibold">{messages.compare.title}</h1>
+      <p className="mt-2 mb-5 text-sm text-[var(--text-secondary)]">{messages.bench.snapshot} · A2A v1.1 · {messages.bench.legacy}</p>
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2.5">
@@ -729,13 +732,14 @@ export function CompareWorkbench({
           </p>
         </div>
 
-        {/* Direct-click agent chips */}
+        <input type="search" value={search} className="bench-input mt-4 w-full" aria-label={messages.bench.search}
+          placeholder={messages.bench.search} onChange={e => setSearch(e.target.value)} />
         <div
           role="group"
           aria-label={messages.compare.selectAgents}
-          className="mt-3.5 flex flex-wrap items-center gap-1.5"
+          className="mt-3.5 flex flex-wrap items-center gap-1.5 max-h-44 overflow-y-auto"
         >
-          {agents.map((agent) => {
+          {[...selectedAgents, ...agents.filter(a => !selectedSlugs.includes(a.slug) && (a.name+" "+a.provider+" "+a.slug+" "+projectSummary(a,locale)).toLowerCase().includes(search.trim().toLowerCase()))].map((agent) => {
             const isSelected = selectedSlugs.includes(agent.slug);
             const isDisabled =
               !isSelected && selectedSlugs.length >= MAX_COMPARE;
@@ -746,7 +750,7 @@ export function CompareWorkbench({
                 aria-pressed={isSelected}
                 disabled={isDisabled}
                 onClick={() => toggleAgent(agent.slug)}
-                className={`facet-chip inline-flex items-center gap-1.5 ${
+                className={`facet-chip max-w-full inline-flex items-center gap-1.5 ${
                   isSelected
                     ? "facet-chip-active cursor-pointer"
                     : isDisabled
@@ -757,7 +761,7 @@ export function CompareWorkbench({
                 {isSelected && (
                   <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 )}
-                <span>{agent.name}</span>
+                <span className="truncate" title={agent.name}>{agent.name}</span>
                 <span
                   className={`num-tabular text-[11.5px] font-light ${
                     isSelected ? "opacity-75" : "text-[var(--text-tertiary)]"

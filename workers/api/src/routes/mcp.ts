@@ -11,10 +11,25 @@ import {
   runLiveMcpProbe,
 } from "../../../../packages/core/src/mcp-probe";
 import { getSiteUrl, type WorkerEnv } from "../lib/store";
+import { catalogMarkdown, catalogRecord, findCatalogEntry, mcpMarkdown, weeklyItemUrl } from "../lib/catalog";
+import type { LocaleCode } from "../../../../packages/core/src/types";
 import { createMarkdownResponse } from "./agent-md";
 import { createEdgeFetcher, type SelfDispatchFn } from "./benchmark";
 
 const MCP_SERVERS = mcpServersSeedJson as unknown as McpServerRecord[];
+
+export function mcpIndexMarkdownResponse(site: string) {
+  return createMarkdownResponse(renderCompactMcpLeaderboardMarkdown(MCP_SERVERS, site));
+}
+
+export function mcpDetailMarkdownResponse(slug: string, site: string, locale: LocaleCode) {
+  const entry = findCatalogEntry("mcp", slug);
+  if (entry) return createMarkdownResponse(catalogMarkdown(entry, site, locale));
+  const server = MCP_SERVERS.find((item) => item.slug === slug.toLowerCase());
+  return server
+    ? createMarkdownResponse(mcpMarkdown(server, site, locale))
+    : createMarkdownResponse(`# MCP · 404\n\n[A2ABench](${site}/mcp.md)\n`, 404);
+}
 
 function filterMcpServers(params: {
   category?: string;
@@ -122,6 +137,14 @@ export function createMcpRoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
   routes.get("/api/v1/mcp/servers/:slug", async (c) => {
     const siteUrl = getSiteUrl(c.env);
     const slug = c.req.param("slug").trim().toLowerCase();
+    const entry = findCatalogEntry("mcp", slug);
+    if (entry) {
+      return c.json({
+        ok: true, server: catalogRecord(entry), evidence: null,
+        weeklyUrl: weeklyItemUrl(siteUrl, entry.protocol, entry.slug),
+        _attribution: buildAttributionEnvelope(`${siteUrl}/api/v1/mcp/servers/${entry.slug}`),
+      }, 200, { "Cache-Control": "public, max-age=120" });
+    }
     const server = MCP_SERVERS.find((s) => s.slug.toLowerCase() === slug);
     if (!server) {
       return c.json(

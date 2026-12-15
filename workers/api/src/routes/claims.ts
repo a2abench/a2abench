@@ -68,7 +68,7 @@ export function createClaimsRouter(getSelfDispatch: () => SelfDispatchFn): Hono<
     c.header("Vary", "Cookie");
 
     const slug = (c.req.param("slug") || "").trim().toLowerCase();
-    const agent = await findAgentBySlug(c.env, slug);
+    const agent = await findAgentBySlug(c.env, slug, { includeUnrated: true });
     if (!agent) {
       return c.json({ ok: false, code: "agent_not_found", error: "Agent not found." }, 404);
     }
@@ -233,7 +233,7 @@ export function createClaimsRouter(getSelfDispatch: () => SelfDispatchFn): Hono<
     }
 
     const slug = (c.req.param("slug") || "").trim().toLowerCase();
-    const agent = await findAgentBySlug(c.env, slug);
+    const agent = await findAgentBySlug(c.env, slug, { includeUnrated: true });
     if (!agent) {
       return c.json({ ok: false, code: "agent_not_found", error: "Agent not found." }, 404);
     }
@@ -328,7 +328,7 @@ export function createClaimsRouter(getSelfDispatch: () => SelfDispatchFn): Hono<
     }
 
     const slug = (c.req.param("slug") || "").trim().toLowerCase();
-    const agent = await findAgentBySlug(c.env, slug);
+    const agent = await findAgentBySlug(c.env, slug, { includeUnrated: true });
     if (!agent) {
       return c.json({ ok: false, code: "agent_not_found", error: "Agent not found." }, 404);
     }
@@ -540,7 +540,7 @@ export function createClaimsRouter(getSelfDispatch: () => SelfDispatchFn): Hono<
     }
 
     const slug = (c.req.param("slug") || "").trim().toLowerCase();
-    const agent = await findAgentBySlug(c.env, slug);
+    const agent = await findAgentBySlug(c.env, slug, { includeUnrated: true });
     if (!agent) {
       return c.json({ ok: false, code: "agent_not_found", error: "Agent not found." }, 404);
     }
@@ -628,7 +628,7 @@ export function createClaimsRouter(getSelfDispatch: () => SelfDispatchFn): Hono<
     }
 
     const slug = (c.req.param("slug") || "").trim().toLowerCase();
-    const agent = await findAgentBySlug(c.env, slug);
+    const agent = await findAgentBySlug(c.env, slug, { includeUnrated: true });
     if (!agent) {
       return c.json({ ok: false, code: "agent_not_found", error: "Agent not found." }, 404);
     }

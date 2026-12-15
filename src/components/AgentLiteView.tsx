@@ -11,14 +11,8 @@ import {
   SITE_URL,
   estimateTokens,
   renderCompactAgentMarkdown,
-  renderWeeklyAuditMarkdown,
 } from "../../packages/core/src/attribution";
-import type {
-  A2AAgentRecord,
-  ConnectivityStatus,
-  WeeklyAuditAgentEntry,
-  WeeklyAuditSnapshot,
-} from "../../packages/core/src/types";
+import type { A2AAgentRecord } from "../../packages/core/src/types";
 
 export type AgentFormatKey = "md" | "audit" | "json" | "tsv" | "card" | "llms";
 
@@ -222,93 +216,15 @@ function renderMarkdownFormatted(markdown: string) {
   );
 }
 
-function computeIsoWeekLabel(date: Date): string {
-  const target = new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  );
-  const dayNum = target.getUTCDay() || 7;
-  target.setUTCDate(target.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(
-    ((target.getTime() - yearStart.getTime()) / 86400000 + 1) / 7
-  );
-  return `${target.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
-}
+const WEEKLY_PATH = "/weekly.md";
 
-function buildFallbackWeeklyAuditMarkdown(agents: A2AAgentRecord[]): string {
-  const latestProbed =
-    agents.reduce((latest, a) => (a.lastProbedAt > latest ? a.lastProbedAt : latest), "") ||
-    "2026-12-10T06:00:00Z";
-  const parsedDate = new Date(latestProbed);
-  const safeDate = Number.isNaN(parsedDate.getTime())
-    ? new Date("2026-12-10T06:00:00Z")
-    : parsedDate;
-  const weekLabel = computeIsoWeekLabel(safeDate);
-
-  const items: WeeklyAuditAgentEntry[] = agents.map((a) => {
-    const status: ConnectivityStatus =
-      a.connectivity?.status ??
-      (a.verificationTier === "L2" ? "online_executable" : "card_only_discovery");
-    return {
-      agentSlug: a.slug,
-      agentName: a.name,
-      provider: a.provider,
-      category: a.category,
-      cardUrl: a.cardUrl,
-      rpcEndpointUrl: a.endpointUrl,
-      connectivityStatus: status,
-      cardHttpStatus: a.connectivity?.cardHttpStatus ?? 200,
-      rpcHttpStatus: a.connectivity?.rpcHttpStatus ?? (status === "online_executable" ? 200 : 0),
-      tlsValid: a.connectivity?.tlsValid ?? a.cardUrl.startsWith("https://"),
-      protocolVersion: a.protocolVersion,
-      protocolBinding: a.connectivity?.protocolBinding ?? "JSONRPC",
-      overallScore: a.compositeScore,
-      grade: a.grade,
-      p50Ms: a.p50Ms,
-      p95Ms: a.p95Ms,
-      jitterMs: a.reliability?.jitterMs ?? Math.max(0, a.p95Ms - a.p50Ms),
-      sseTtftMs: null,
-      successRatePct: a.reliability?.successRatePct ?? a.uptime30d,
-      cardSha256: a.cardSha256 ?? a.connectivity?.cardSha256 ?? "",
-      schemaDrift: Boolean(a.reliability?.schemaDriftDetected),
-      runId: null,
-      checkedAt: a.lastProbedAt,
-    };
-  });
-
-  const avgP50Ms = items.length
-    ? Math.round(items.reduce((sum, i) => sum + i.p50Ms, 0) / items.length)
-    : 0;
-  const avgP95Ms = items.length
-    ? Math.round(items.reduce((sum, i) => sum + i.p95Ms, 0) / items.length)
-    : 0;
-  const avgReliabilityPct = items.length
-    ? Math.round((items.reduce((sum, i) => sum + i.successRatePct, 0) / items.length) * 10) / 10
-    : 0;
-
-  const snapshot: WeeklyAuditSnapshot = {
-    auditId: `audit_${weekLabel.replace(/[^0-9A-Za-z]/g, "_")}_baseline`,
-    weekLabel,
-    triggerSource: "seed_initial",
-    totalAgents: items.length,
-    onlineExecutableCount: items.filter((i) => i.connectivityStatus === "online_executable").length,
-    authGatedCount: items.filter((i) => i.connectivityStatus === "online_auth_gated").length,
-    x402GatedCount: items.filter((i) => i.connectivityStatus === "online_x402_gated").length,
-    cardOnlyCount: items.filter((i) => i.connectivityStatus === "card_only_discovery").length,
-    unreachableCount: items.filter(
-      (i) => i.connectivityStatus === "unreachable" || i.connectivityStatus === "degraded"
-    ).length,
-    schemaDriftCount: items.filter((i) => i.schemaDrift).length,
-    avgP50Ms,
-    avgP95Ms,
-    avgReliabilityPct,
-    startedAt: latestProbed,
-    completedAt: latestProbed,
-    nextScheduledAt: latestProbed,
-    items,
-  };
-
-  return renderWeeklyAuditMarkdown(snapshot);
+export async function fetchWeeklyMarkdown(signal: AbortSignal): Promise<string> {
+  const response = await fetch(WEEKLY_PATH, { signal, headers: { Accept: "text/markdown" } });
+  const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (!response.ok || contentType !== "text/markdown") throw new Error("Weekly report unavailable");
+  const markdown = await response.text();
+  if (!markdown.trim()) throw new Error("Empty weekly report");
+  return markdown;
 }
 
 export default function AgentLiteView({
@@ -323,13 +239,8 @@ export default function AgentLiteView({
   const [humanBackHref, setHumanBackHref] = useState<string>("/en");
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<"raw" | "curl" | null>(null);
-  const [liveWeeklyAuditMd, setLiveWeeklyAuditMd] = useState<string | null>(null);
-  const [weeklyAuditLoading, setWeeklyAuditLoading] = useState<boolean>(false);
-
-  const fallbackWeeklyAuditMd = useMemo(
-    () => buildFallbackWeeklyAuditMarkdown(agents),
-    [agents]
-  );
+  const [weekly, setWeekly] = useState<{ text: string; failed: boolean }>({ text: "", failed: false });
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     try {
@@ -355,34 +266,22 @@ export default function AgentLiteView({
     }
   }, []);
 
-  // Load live Zero-HTML weekly connectivity & reliability audit from /audits/weekly.md when selected
   useEffect(() => {
-    if (format !== "audit" || liveWeeklyAuditMd !== null) return;
-    let cancelled = false;
-    setWeeklyAuditLoading(true);
-    void (async () => {
-      try {
-        const res = await fetch("/audits/weekly.md", {
-          headers: { Accept: "text/markdown, text/plain;q=0.9" },
-        });
-        const ct = res.headers.get("content-type") ?? "";
-        if (!res.ok || ct.includes("text/html")) return;
-        const text = await res.text();
-        if (!cancelled && text.trim().length > 0 && !text.trimStart().startsWith("<!")) {
-          setLiveWeeklyAuditMd(text);
-        }
-      } catch {
-        // Keep synthesized fallback markdown in static previews
-      } finally {
-        if (!cancelled) {
-          setWeeklyAuditLoading(false);
-        }
-      }
-    })();
+    if (format !== "audit") return;
+    let active = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    setWeekly({ text: "", failed: false });
+    fetchWeeklyMarkdown(controller.signal)
+      .then(text => { if (active) setWeekly({ text, failed: false }); })
+      .catch(() => { if (active) setWeekly({ text: "", failed: true }); })
+      .finally(() => clearTimeout(timeout));
     return () => {
-      cancelled = true;
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
     };
-  }, [format, liveWeeklyAuditMd]);
+  }, [format, retry]);
 
   const matchedAgent = useMemo(() => {
     if (!activeSlug) return null;
@@ -413,10 +312,10 @@ export default function AgentLiteView({
 
     if (format === "audit") {
       return {
-        filename: "audits/weekly.md",
-        rawPath: "/audits/weekly.md",
+        filename: "weekly.md",
+        rawPath: WEEKLY_PATH,
         acceptHeader: "text/markdown",
-        content: liveWeeklyAuditMd ?? fallbackWeeklyAuditMd,
+        content: weekly.text,
       };
     }
 
@@ -478,25 +377,14 @@ export default function AgentLiteView({
     format,
     matchedAgent,
     leaderboardMd,
-    liveWeeklyAuditMd,
-    fallbackWeeklyAuditMd,
+    weekly.text,
     compactJson,
     leaderboardTsv,
     agentCardJson,
     llmsTxt,
   ]);
 
-  const tokenCount = useMemo(
-    () => estimateTokens(activeSpec.content),
-    [activeSpec.content]
-  );
-
-  // Estimated full HTML payload (~14,800 tokens for rendered 16-agent page)
-  const htmlSavingsPct = useMemo(() => {
-    const baselineHtmlTokens = 14800;
-    const saved = Math.round((1 - tokenCount / baselineHtmlTokens) * 100);
-    return Math.max(85, Math.min(99, saved));
-  }, [tokenCount]);
+  const tokenEstimate = activeSpec.content ? `~${estimateTokens(activeSpec.content)} tokens` : "—";
 
   const curlCommand = useMemo(
     () =>
@@ -505,6 +393,7 @@ export default function AgentLiteView({
   );
 
   const handleCopyRaw = async () => {
+    if (!activeSpec.content) return;
     await copyText(activeSpec.content);
     setCopiedKey("raw");
     window.setTimeout(() => setCopiedKey(null), 1800);
@@ -529,7 +418,7 @@ export default function AgentLiteView({
 
   const formatTabs: ReadonlyArray<{ key: AgentFormatKey; label: string }> = [
     { key: "md", label: "Markdown (.md)" },
-    { key: "audit", label: "Weekly Audit .md" },
+    { key: "audit", label: "Weekly A2A + MCP" },
     { key: "json", label: "Compact JSON" },
     { key: "tsv", label: "TSV" },
     { key: "card", label: "A2A Card" },
@@ -541,7 +430,7 @@ export default function AgentLiteView({
       {/* Ultra-Minimal Top Bar */}
       <header className="sticky top-0 z-30 bg-[var(--bg-surface)]/90 backdrop-blur-xl border-b border-[var(--border-hairline)]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          {/* Left: Tiny #FFD100 Mark + Breadcrumb + Token Savings Pill */}
+          {/* Left: Tiny #FFD100 Mark + Breadcrumb + Token estimate */}
           <div className="flex items-center gap-2.5 min-w-0">
             <a
               href={humanBackHref}
@@ -575,11 +464,7 @@ export default function AgentLiteView({
             </span>
 
             <span className="hidden md:inline-flex items-center gap-1.5 ms-2 px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11.5px] font-normal text-[var(--text-secondary)] shrink-0 num-tabular">
-              <span>~{tokenCount} tokens</span>
-              <span className="font-extralight text-[var(--text-tertiary)]" aria-hidden="true">
-                ·
-              </span>
-              <span>-{htmlSavingsPct}% vs HTML</span>
+              {tokenEstimate}
             </span>
           </div>
 
@@ -672,7 +557,8 @@ export default function AgentLiteView({
               <button
                 type="button"
                 onClick={handleCopyRaw}
-                className="btn-subtle inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] cursor-pointer"
+                disabled={!activeSpec.content}
+                className="disabled:opacity-50 disabled:cursor-not-allowed btn-subtle inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] cursor-pointer"
               >
                 {copiedKey === "raw" ? (
                   <>
@@ -721,10 +607,10 @@ export default function AgentLiteView({
 
       {/* Pure Paper-White / Dark Terminal Centered max-w-5xl Document Canvas */}
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-7">
-        {/* Mobile Token Savings Pill */}
+        {/* Mobile Token estimate */}
         <div className="md:hidden mb-3 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-secondary)] num-tabular">
-            ~{tokenCount} tokens · -{htmlSavingsPct}% vs HTML
+            {tokenEstimate}
           </span>
           <span className="font-mono text-[11.5px] text-[var(--text-tertiary)] ltr-isolate">
             {activeSpec.rawPath}
@@ -737,18 +623,14 @@ export default function AgentLiteView({
         >
           {format === "md" || format === "audit" ? (
             <>
-              {format === "audit" && weeklyAuditLoading && (
-                <div className="mb-3 flex items-center gap-2 text-[11.5px] font-mono text-[var(--text-tertiary)]">
-                  <span
-                    aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-[var(--pass-dot)] animate-pulse"
-                  />
-                  <span dir="ltr" className="ltr-isolate">
-                    Syncing live /audits/weekly.md...
-                  </span>
-                </div>
+              {format === "audit" && !weekly.text && (
+                <p role="status" className="text-sm text-[var(--text-secondary)]">
+                  {weekly.failed ? <>Weekly report unavailable.
+                    <button type="button" className="ms-2 underline" onClick={() => setRetry(n => n + 1)}>Retry</button>
+                  </> : "Loading weekly report…"}
+                </p>
               )}
-              {renderMarkdownFormatted(activeSpec.content)}
+              {activeSpec.content && renderMarkdownFormatted(activeSpec.content)}
             </>
           ) : (
             <pre

@@ -18,6 +18,7 @@ import {
   loadAgents,
   type WorkerEnv,
 } from "../lib/store";
+import { catalogRecord, findCatalogEntry, weeklyItemUrl } from "../lib/catalog";
 import { selectAgentsForCompare } from "./agent-md";
 
 export const v1Routes = new Hono<{ Bindings: WorkerEnv }>();
@@ -144,10 +145,20 @@ function toCompactAgent(agent: A2AAgentRecord, rank: number) {
   };
 }
 
+function directoryRecord(agent: A2AAgentRecord) {
+  if (agent.dataSource !== "community_submission") return agent;
+  return {
+    ...agent, scoreStatus: "unrated", grade: null, compositeScore: null,
+    scores: { protocol: null, utility: null, latency: null, reliability: null, security: null, payment: null },
+    p50Ms: null, p95Ms: null, p99Ms: null, uptime30d: null, lastProbedAt: null,
+    connectivity: null, reliability: null,
+  };
+}
+
 v1Routes.get("/api/v1/leaderboard.json", async (c) => {
   const siteUrl = getSiteUrl(c.env);
-  const allAgents = await loadAgents(c.env);
   const format = c.req.query("format")?.trim().toLowerCase();
+  const allAgents = await loadAgents(c.env, { includeUnrated: format !== "compact" });
 
   const { filtered, appliedFilters } = filterAndSortLeaderboard(allAgents, {
     category: c.req.query("category"),
@@ -172,7 +183,10 @@ v1Routes.get("/api/v1/leaderboard.json", async (c) => {
       agents:
         format === "compact"
           ? filtered.map((a, idx) => toCompactAgent(a, idx + 1))
-          : filtered,
+          : [
+              ...filtered.filter(a => a.dataSource !== "community_submission"),
+              ...filtered.filter(a => a.dataSource === "community_submission").map(directoryRecord),
+            ],
       _attribution: buildAttributionEnvelope(`${siteUrl}/api/v1/leaderboard.json`),
     },
     200,
@@ -212,7 +226,16 @@ v1Routes.get("/api/v1/agents/:slug", async (c) => {
   const siteUrl = getSiteUrl(c.env);
   const rawParam = c.req.param("slug");
   const slug = rawParam.endsWith(".json") ? rawParam.slice(0, -5) : rawParam;
-  const agent = await findAgentBySlug(c.env, slug);
+  const entry = findCatalogEntry("a2a", slug);
+  if (entry) {
+    return c.json({
+      agent: catalogRecord(entry),
+      weeklyUrl: weeklyItemUrl(siteUrl, entry.protocol, entry.slug),
+      compactMarkdownUrl: `${siteUrl}/agents/${entry.slug}.md`,
+      _attribution: buildAttributionEnvelope(`${siteUrl}/api/v1/agents/${entry.slug}.json`),
+    }, 200, { "Cache-Control": "public, max-age=120" });
+  }
+  const agent = await findAgentBySlug(c.env, slug, { includeUnrated: true });
 
   if (!agent) {
     return c.json(
@@ -223,6 +246,14 @@ v1Routes.get("/api/v1/agents/:slug", async (c) => {
       },
       404
     );
+  }
+
+  if (agent.dataSource === "community_submission") {
+    return c.json({
+      agent: directoryRecord(agent),
+      weeklyUrl: `${siteUrl}/api/v1/weekly/item/a2a/${agent.slug}`,
+      _attribution: buildAttributionEnvelope(`${siteUrl}/api/v1/agents/${agent.slug}.json`),
+    }, 200, { "Cache-Control": "public, max-age=120" });
   }
 
   const canonicalPage = `${siteUrl}/en/agents/${agent.slug}`;

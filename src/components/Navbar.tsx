@@ -72,11 +72,12 @@ export default function Navbar({
     apiSlug ? `&slug=${encodeURIComponent(apiSlug)}` : ""
   }`;
 
-  // Minimal 4-item primary navigation (Payments & Methodology remain cleanly linked in Footer)
+
   const navItems: ReadonlyArray<{ key: NavKey; label: string; href: string }> = [
     { key: "leaderboard", label: m.nav.leaderboard, href: localizePath(locale, "") },
     { key: "inspector", label: m.nav.inspector, href: localizePath(locale, "/inspector") },
     { key: "compare", label: m.nav.compare, href: localizePath(locale, "/compare") },
+    { key: "methodology", label: m.nav.methodology, href: localizePath(locale, "/methodology") },
     { key: "submit", label: m.nav.submit, href: localizePath(locale, "/submit") },
   ];
 
@@ -152,7 +153,7 @@ export default function Navbar({
 
         {/* Center: Primary Decision-Flow Navigation */}
         <nav
-          aria-label="Primary"
+          aria-label={m.bench.menu}
           className="hidden lg:flex items-center gap-0.5 h-full"
         >
           {navItems.map((item) => {
@@ -214,7 +215,7 @@ export default function Navbar({
               <div
                 role="menu"
                 aria-label={m.nav.languageLabel}
-                className="absolute end-0 top-full mt-2 w-[276px] p-2 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] shadow-[0_12px_36px_rgba(0,0,0,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.5)] z-50"
+                className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:end-0 sm:top-full mt-2 sm:w-[276px] p-2 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] shadow-[0_12px_36px_rgba(0,0,0,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.5)] z-50"
               >
                 <div className="grid grid-cols-2 gap-1">
                   {LOCALES.map((loc) => {
@@ -223,7 +224,7 @@ export default function Navbar({
                       <a
                         key={loc.code}
                         role="menuitem"
-                        href={localizePath(loc.code, currentPath)}
+                        href={localizePath(loc.code, currentPath) + (typeof window === "undefined" ? "" : window.location.search + window.location.hash)}
                         hrefLang={loc.htmlLang}
                         dir={loc.dir}
                         onClick={() => setLangOpen(false)}
@@ -272,7 +273,7 @@ export default function Navbar({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={m.bench.menu}
             className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer"
           >
             {mobileOpen ? (
@@ -288,7 +289,7 @@ export default function Navbar({
       {mobileOpen && (
         <div className="lg:hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-xl">
           <div className="max-w-7xl mx-auto px-4 py-4 space-y-4 text-start">
-            <nav aria-label="Mobile navigation" className="space-y-1">
+            <nav aria-label={m.bench.menu} className="space-y-1">
               {navItems.map((item) => {
                 const isActive = resolvedActive === item.key;
                 return (

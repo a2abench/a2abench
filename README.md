@@ -1,38 +1,21 @@
 # A2ABench (`a2abench.com`)
 
-> **The Independent Live Benchmark, Protocol Validator & Agentic Payment (`x402` / `AP2`) Trust Index for A2A (Agent2Agent) Agents.**
+[A2ABench](https://a2abench.com/en) compares A2A and MCP projects in eight languages. Switch protocols to search by capability, inspect a project's evidence or open the [scoring guide](https://a2abench.com/en/methodology).
 
-[![A2ABench](https://a2abench.com/badge/stripe-treasury-a2a.svg)](https://a2abench.com/en)
-[![License: MIT / CC BY 4.0](https://img.shields.io/badge/Code-MIT%20%7C%20Data-CC%20BY%204.0-FFD100)](./LICENSE)
+## What the numbers mean
 
----
+- **Weekly discovery** measures whether an A2A card or MCP initialization response contains usable public metadata. Each Monday from 02:00 to 07:58 UTC a Cloudflare Worker runs three rounds. Valid response rate contributes 80 points and median response time contributes 20. D1 retains each observation, including failures. Missing, blocked and insufficient samples remain unranked. See [scoring, coverage and limitations](docs/weekly-discovery.md).
+- **Historical snapshots** use separate A2A v1.1 and MCP v1.0 rubrics. The directory distinguishes repository reviews from remote measurements. Short checks cannot establish long-term availability. User-initiated tests and votes do not update these scores.
+- **Product reviews** include dated G2 ratings, review volume and supplier documentation. See [selection and sources](docs/catalog-additions.md). Ratings describe the product as a whole and have zero weight in the technical score.
+- **Sandbox examples** use simulated orders to illustrate task outcomes. They are separate from vendor results.
 
-## Why A2ABench?
+## Data access
 
-A2ABench serves **three native audiences** on a single Cloudflare Edge platform:
+Read the [latest week](https://a2abench.com/api/v1/weekly), [Markdown report](https://a2abench.com/weekly.md) or [OpenAPI specification](https://a2abench.com/openapi.json). The API returns a null latest week until the first scheduled run. The [machine-readable view](https://a2abench.com/agent) also provides snapshot data. A2ABench publishes its [agent card](https://a2abench.com/.well-known/agent-card.json) and supports POST requests to `/a2a/rpc`.
 
-1. **Human Decision-Makers (8 Languages, including native Arabic RTL)**: `EN` · `DE` · `FR` · `JA` · `KO` · `ZH` · `PT` · `AR` — Apple-grade minimalist typography, e-commerce direct-click faceted filtering (zero hidden dropdowns), live `/.well-known/agent-card.json` inspection, 2–4 agent head-to-head diffs, and one-click `CC BY 4.0` citation export.
-2. **A2A Protocol Orchestrators**: A2ABench is itself a standard A2A Server exposing [`/.well-known/agent-card.json`](https://a2abench.com/.well-known/agent-card.json) and `POST /a2a/rpc` (JSON-RPC 2.0) with `x402` & `AP2` payment extensions.
-3. **Autonomous AI Agents & LLM Crawlers (~96% Token Savings)**:
-   - Ultra-minimal Markdown editions: [`/index.md`](https://a2abench.com/index.md) (~280–450 tokens), `/agents/{slug}.md`, `/compare.md?ids=a,b`
-   - Automatic `Accept: text/markdown` content negotiation on all localized routes
-   - [`/llms.txt`](https://a2abench.com/llms.txt), [`/llms-full.txt`](https://a2abench.com/llms-full.txt), [`/openapi.json`](https://a2abench.com/openapi.json), `/api/v1/leaderboard.tsv`, `/api/v1/recommend`
-   - Browser-accessible zero-noise reader: [`/agent`](https://a2abench.com/agent)
+## Historical A2A rubric (v1.1)
 
----
-
-## Open 6-Pillar Rubric (`v1.1`)
-
-| Pillar | Weight | What We Measure |
-| :--- | :---: | :--- |
-| **Protocol Compliance** | 20% | `/.well-known/agent-card.json` schema, JSON-RPC 2.0 / SSE / gRPC conformance, task lifecycle |
-| **Task Execution & Utility** | 20% | Structured output conformance, domain benchmark accuracy, multi-turn reliability |
-| **Latency & Performance** | 15% | Agent Card TTFB, P50 / P95 / P99 task latency, streaming smoothness |
-| **Reliability & SLA** | 15% | 7d / 30d Cloudflare Cron synthetic probe uptime and error rate |
-| **Security & Trust Posture** | 15% | TLS, explicit `securitySchemes` (`OAuth2` / `OIDC` / `mTLS`), `supportsAuthenticatedExtendedCard`, A2ASecBench resilience |
-| **A2A Payment Readiness (`x402` / `AP2`)** | 15% | HTTP `402 Payment Required` (`x402`) autonomous settlement, Google `AP2` cryptographic spend mandates, pricing clarity & refund idempotency |
-
----
+Weights are 20% each for protocol and utility, and 15% each for latency, sampled reliability, security and payment readiness. Evidence cards distinguish declared features from tested behavior. [Source code](packages/core/src/scoring.ts) and [evidence calculation](packages/core/src/evidence.ts) are public.
 
 ## Mandatory Attribution & AI Training Policy
 
@@ -77,6 +60,9 @@ pnpm run verify          # i18n check + Vitest + wrangler types + tsc + Astro bu
 pnpm run bench -- https://a2abench.com --rounds 3 --stream
 pnpm run dev             # Astro frontend dev server
 pnpm run dev:worker      # Local Cloudflare Workers + D1 dev server
+pnpm run db:migrate:local
+# On an authorized release, apply migrations before deploying.
+pnpm run db:migrate:remote
 pnpm run deploy          # Build & deploy to Cloudflare Workers (a2abench.com)
 ```
 

@@ -297,7 +297,7 @@ describe("Scoring Fairness, Latency Grade Caps & Self-Hosted Exclusion", () => {
     expect(recs.some((r) => isSelfHostedAgent(r.agent))).toBe(false);
   });
 
-  it("recalculates latency score, compositeScore, and capped grade when D1 overlays slow telemetry", async () => {
+  it("keeps the published score and grade independent of slow custom runs", async () => {
     const { env, ctx } = createAuthVoteEnv({
       benchmarkRuns: [
         {
@@ -320,10 +320,7 @@ describe("Scoring Fairness, Latency Grade Caps & Self-Hosted Exclusion", () => {
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as { agent: A2AAgentRecord };
-    expect(data.agent.p95Ms).toBe(1311);
-    expect(data.agent.scores.latency).toBe(50);
-    expect(data.agent.compositeScore).toBeLessThan(94);
-    expect(data.agent.grade).toBe("A");
+    expect(data.agent).toMatchObject(ALL_AGENTS[0]);
   });
 });
 

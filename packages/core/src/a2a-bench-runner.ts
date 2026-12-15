@@ -1536,7 +1536,7 @@ export async function runLiveA2ABenchmark(
         );
         await response.body?.cancel().catch(() => {});
         samplesMs.push(latencyMs);
-        if (response.status < 500) successRounds++;
+        if (response.ok) successRounds++;
       } else {
         const { response, latencyMs } = await timedFetch(
           fetcher,

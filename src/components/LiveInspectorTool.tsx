@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { localizePath, type LocaleCode, type Messages } from "../i18n/locales";
 import { inspectAgentCardObject } from "../../packages/core/src/a2a-validator";
+import { evidenceLabel, evidenceMessages, formatValue, testStatus } from "../i18n/evidence";
 import McpLiveProbePanel from "./McpLiveProbePanel";
 import type {
   A2ACardInspectionResult,
@@ -255,20 +256,20 @@ const LAB_I18N: Record<LocaleCode, LabI18n> = {
   },
   zh: {
     title: "A2A 在线实测",
-    subtitle: "输入公网 A2A 地址，一键实测协议、延迟与执行。",
-    urlPlaceholder: "https://a2abench.com 或 Agent Card 地址",
+    subtitle: "输入公开的 A2A 地址，检查协议兼容性、响应时间和任务执行情况。",
+    urlPlaceholder: "https://a2abench.com 或智能体描述文件地址",
     runBenchmarkBtn: "开始实测",
-    runCardBtn: "扫描卡片",
+    runCardBtn: "检查描述文件",
     runJsonBtn: "校验 JSON",
     runningBtn: "实测中...",
-    tryPrefix: "试试：",
+    tryPrefix: "示例",
     advancedToggle: "高级选项",
     modeLabel: "检测模式",
-    modeBenchmark: "6阶段实测",
-    modeCard: "快速卡片扫描",
+    modeBenchmark: "完整测试",
+    modeCard: "检查描述文件",
     modeJson: "离线 JSON",
     promptLabel: "自定义测试指令",
-    promptPlaceholder: "推荐支持 x402 支付且延迟最低的 A2A Agent。",
+    promptPlaceholder: "推荐支持 x402 支付且延迟最低的 A2A 智能体。",
     keywordsLabel: "预期关键词（逗号分隔）",
     keywordsPlaceholder: "A2A, stripe, x402",
     roundsLabel: "采样轮数",
@@ -276,22 +277,22 @@ const LAB_I18N: Record<LocaleCode, LabI18n> = {
     sseLabel: "SSE 流式",
     sseOn: "开启",
     sseOff: "关闭",
-    headersLabel: "鉴权 / x402 / AP2 请求头",
-    headersHint: "仅驻留内存转发，所有报文与 D1 日志均自动脱敏剥离。",
+    headersLabel: "身份验证与支付请求头",
+    headersHint: "仅在本次请求中使用。",
     authBearerLabel: "Authorization",
     authPaymentLabel: "PAYMENT-SIGNATURE",
     authMandateLabel: "X-AP2-Mandate",
     showSecret: "显示",
     hideSecret: "隐藏",
-    runningHint: "正在从边缘节点执行 6 阶段实时探测...",
-    switchToCardAudit: "改为快速卡片扫描",
-    inspectSampleCardBtn: "审计已收录示例卡片",
+    runningHint: "正在测试…",
+    switchToCardAudit: "改为检查描述文件",
+    inspectSampleCardBtn: "检查已收录的描述文件",
     statusExecutable: "在线可执行",
-    statusX402Gated: "x402 付费门控",
-    statusAuthGated: "鉴权门控",
-    statusCardOnly: "仅发现卡片",
-    statusDegraded: "性能降级",
-    statusUnreachable: "不可达",
+    statusX402Gated: "需要 x402 支付",
+    statusAuthGated: "需要身份验证",
+    statusCardOnly: "仅获取到描述文件",
+    statusDegraded: "响应不完整",
+    statusUnreachable: "无法连接",
     pillarPerformance: "性能",
     pillarFunctionality: "功能",
     pillarUsage: "使用",
@@ -300,15 +301,15 @@ const LAB_I18N: Record<LocaleCode, LabI18n> = {
     rawRunJson: "原始 JSON",
     submitAgent: "提交收录",
     stageTitles: {
-      discovery: "1. 发现与卡片合规",
+      discovery: "1. 获取并核对描述文件",
       wire_conformance: "2. JSON-RPC 2.0 协议校验",
-      functionality: "3. 实时任务执行 (message/send)",
-      streaming_sse: "4. SSE 流式响应 (TTFT)",
-      performance: "5. 多轮延迟与吞吐采样",
+      functionality: "3. 执行测试任务",
+      streaming_sse: "4. SSE 流式响应",
+      performance: "5. 响应时间与吞吐量",
       usage_security: "6. CORS、安全与 x402",
     },
     stageShort: {
-      discovery: "发现卡片",
+      discovery: "获取描述文件",
       wire_conformance: "协议校验",
       functionality: "任务执行",
       streaming_sse: "SSE 流",
@@ -320,8 +321,8 @@ const LAB_I18N: Record<LocaleCode, LabI18n> = {
     outputTitle: "实时返回内容",
     promptSentLabel: "指令",
     authGatedHint:
-      "该端点返回了鉴权或 HTTP 402 质询，可在「高级选项」中填写内存请求头后重新实测。",
-    assertionsLabel: "关键词断言",
+      "此服务需要身份验证或付费后才能执行任务。",
+    assertionsLabel: "关键词匹配",
     filterAll: "全部",
     filterIssues: "仅看异常",
     showRawCard: "查看 agent-card.json",
@@ -331,17 +332,17 @@ const LAB_I18N: Record<LocaleCode, LabI18n> = {
     provLocalSchema: "离线校验",
     httpsVerified: "TLS 有效",
     httpsUnverified: "未验证",
-    unnamedAgent: "未命名 A2A Agent",
+    unnamedAgent: "未命名智能体",
     recentRunsToggle: "查看最近实测记录",
     refreshRuns: "刷新",
     loadingRuns: "加载中...",
     noRecentRuns: "暂无实测记录。",
-    errEmptyUrl: "请输入公网可访问的 HTTPS Agent 地址或 Agent Card URL。",
-    errEmptyJson: "请粘贴合法的 A2A Agent Card JSON 对象。",
+    errEmptyUrl: "请输入公开的 HTTPS 地址。",
+    errEmptyJson: "请粘贴有效的智能体描述文件（JSON）。",
     errInvalidJson: "JSON 语法无效",
     errWorkerUnavailable:
-      "在线实测需要 Cloudflare Worker API；可在「高级选项」中切换至「离线 JSON」进行本地校验。",
-    errBenchmarkGeneric: "无法完成该目标的实时评测。",
+      "在线测试需要连接 Worker API。也可在高级选项中离线检查 JSON。",
+    errBenchmarkGeneric: "本次测试未完成，请核对地址后重试。",
   },
   de: {
     title: "Live A2A Agent-Benchmark",
@@ -796,7 +797,7 @@ const LAB_I18N: Record<LocaleCode, LabI18n> = {
   ar: {
     title: "القياس المباشر لوكلاء A2A",
     subtitle: "أدخل رابط أي وكيل A2A عام للتحقق من توافق البروتوكول وزمن الاستجابة والتنفيذ الفعلي.",
-    urlPlaceholder: "https://a2abench.com أو رابط Agent Card",
+    urlPlaceholder: "https://a2abench.com أو رابط بطاقة الوكيل",
     runBenchmarkBtn: "بدء القياس",
     runCardBtn: "فحص البطاقة",
     runJsonBtn: "تحقق من JSON",
@@ -1268,7 +1269,8 @@ export default function LiveInspectorTool({
   messages,
   sampleAgents,
 }: LiveInspectorToolProps) {
-  const t = LAB_I18N[locale] ?? LAB_I18N.en;
+  const t = LAB_I18N[locale];
+  const labels = evidenceMessages[locale];
 
   // Core inputs & mode (default: benchmark)
   const [mode, setMode] = useState<LabMode>("benchmark");
@@ -1422,6 +1424,8 @@ export default function LiveInspectorTool({
       }
 
       setLoading(true);
+      setBenchmarkResult(null);
+      setCardResult(null);
       setErrorMsg(null);
       setErrorHint(null);
       setFallbackSample(null);
@@ -1471,13 +1475,8 @@ export default function LiveInspectorTool({
           return;
         }
 
-        const errText =
-          typeof data.error === "string" && data.error.trim()
-            ? data.error
-            : t.errBenchmarkGeneric;
-        const hintText = typeof data.hint === "string" && data.hint.trim() ? data.hint : null;
-        setErrorMsg(errText);
-        setErrorHint(hintText);
+        setErrorMsg(t.errBenchmarkGeneric);
+        setErrorHint([data.error, data.hint].filter((value) => typeof value === "string").join(" ") || null);
         if (matched) setFallbackSample(matched);
         setLoading(false);
       } catch {
@@ -1513,6 +1512,8 @@ export default function LiveInspectorTool({
       }
 
       setLoading(true);
+      setBenchmarkResult(null);
+      setCardResult(null);
       setErrorMsg(null);
       setErrorHint(null);
       setFallbackSample(null);
@@ -1548,8 +1549,8 @@ export default function LiveInspectorTool({
         }
 
         const failure = data as InspectApiFailure;
-        setErrorMsg(failure.error || messages.inspector.errorGeneric);
-        setErrorHint(failure.hint || null);
+        setErrorMsg(messages.inspector.errorGeneric);
+        setErrorHint([failure.error, failure.hint].filter(Boolean).join(" ") || null);
         if (matched) setFallbackSample(matched);
         setLoading(false);
       } catch {
@@ -1591,55 +1592,34 @@ export default function LiveInspectorTool({
       try {
         parsed = JSON.parse(trimmed);
       } catch (err) {
-        setErrorMsg(`${t.errInvalidJson}: ${err instanceof Error ? err.message : ""}`.trim());
-        setErrorHint(null);
+        setErrorMsg(t.errInvalidJson);
+        setErrorHint(err instanceof Error ? err.message : null);
         return;
       }
 
       setLoading(true);
+      setBenchmarkResult(null);
+      setCardResult(null);
       setErrorMsg(null);
       setErrorHint(null);
       setFallbackSample(null);
 
-      try {
-        const res = await fetch("/api/v1/inspect", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            rawCard: parsed,
-            url: sourceUrl || undefined,
-          }),
-        });
-        const contentType = res.headers.get("content-type") ?? "";
-        if (res.ok && contentType.includes("application/json")) {
-          const data = (await res.json()) as InspectApiSuccess;
-          if (data.ok && data.inspection) {
-            setCardResult(data.inspection);
-            setCheckFilter("all");
-            setRawCardOpen(false);
-            setProvenance("local_schema");
-            setLoading(false);
-            return;
-          }
-        }
-        throw new Error("FALLBACK_LOCAL");
-      } catch {
-        const resolved = sourceUrl || "inline://agent-card.json";
-        const localAudit = inspectAgentCardObject({
-          inputUrl: resolved,
-          resolvedCardUrl: resolved,
-          card: parsed,
-          fetchedLive: false,
-          httpStatus: 200,
-          ttfbMs: 0,
-          tlsValid: resolved.startsWith("https://") || resolved.startsWith("inline://"),
-        });
-        setCardResult(localAudit);
-        setCheckFilter("all");
-        setRawCardOpen(false);
-        setProvenance("local_schema");
-        setLoading(false);
-      }
+      // Offline JSON stays in the browser. No HTTP response or TLS result is implied.
+      const resolved = sourceUrl || "inline://agent-card.json";
+      const localAudit = inspectAgentCardObject({
+        inputUrl: resolved,
+        resolvedCardUrl: resolved,
+        card: parsed,
+        fetchedLive: false,
+        httpStatus: 0,
+        ttfbMs: 0,
+        tlsValid: false,
+      });
+      setCardResult(localAudit);
+      setCheckFilter("all");
+      setRawCardOpen(false);
+      setProvenance("local_schema");
+      setLoading(false);
     },
     [t.errEmptyJson, t.errInvalidJson]
   );
@@ -1735,7 +1715,7 @@ export default function LiveInspectorTool({
       return;
     }
 
-    if (paramUrl) {
+    if (paramUrl && initialMode !== "mcp") {
       setUrlInput(paramUrl);
       if (initialMode === "card") {
         const isKnownSample = Boolean(findMatchingSample(paramUrl));
@@ -1751,6 +1731,21 @@ export default function LiveInspectorTool({
     runLiveBenchmark,
     runUrlInspection,
   ]);
+
+  const changeMode = (next: LabMode) => {
+    if (next === mode) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("mode", next);
+    url.searchParams.delete("runId");
+    url.searchParams.delete("url");
+    window.history.replaceState(window.history.state, "", url);
+    setMode(next);
+    setMcpInitialUrl("");
+    setErrorMsg(null);
+    setErrorHint(null);
+    setCardResult(null);
+    setBenchmarkResult(null);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1808,7 +1803,7 @@ export default function LiveInspectorTool({
   }, [benchmarkResult]);
 
   const checkCounts = useMemo(() => {
-    const checks = cardResult?.checks ?? [];
+    const checks = cardResult?.checks.filter((check) => cardResult.fetchedLive || check.id !== "tls-transport") ?? [];
     return {
       all: checks.length,
       issues: checks.filter((c) => c.status !== "pass").length,
@@ -1817,7 +1812,7 @@ export default function LiveInspectorTool({
   }, [cardResult]);
 
   const filteredChecks = useMemo((): InspectionCheck[] => {
-    const checks = cardResult?.checks ?? [];
+    const checks = cardResult?.checks.filter((check) => cardResult.fetchedLive || check.id !== "tls-transport") ?? [];
     return checkFilter === "issues" ? checks.filter((c) => c.status !== "pass") : checks;
   }, [cardResult, checkFilter]);
 
@@ -1862,32 +1857,25 @@ export default function LiveInspectorTool({
         {/* Clean Concise Heading + 1-Line Subtitle (ZERO eyebrow pill) */}
         <header className="text-center space-y-2.5">
           <h1 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.028em] leading-[1.18] text-[var(--text-primary)]">
-            {mode === "mcp"
-              ? locale === "zh"
-                ? "MCP 实测探针"
-                : "MCP Live Probe"
-              : t.title}
+            {mode === "mcp" ? labels.mcpTitle : t.title}
           </h1>
-          <p className="text-[15px] font-light leading-[1.68] text-[var(--text-secondary)]">
-            {mode === "mcp"
-              ? locale === "zh"
-                ? "输入公网 HTTPS MCP Streamable HTTP 端点，实时检测握手、工具 Token 膨胀、描述投毒与可复算证据卡。"
-                : "Probe any public HTTPS MCP Streamable HTTP endpoint for handshake, tool token bloat, prompt-injection poisoning, and auditable Evidence Cards."
-              : t.subtitle}
+          <p className="text-[15px] leading-[1.68] text-[var(--text-secondary)]">
+            {mode === "mcp" ? labels.mcpIntro : t.subtitle}
           </p>
           {/* Calm Top-Level Protocol Switcher: A2A 1.0 vs MCP Streamable HTTP */}
           <div className="pt-2 flex justify-center">
             <div
               role="tablist"
-              aria-label={locale === "zh" ? "协议实测切换" : "Protocol probe switcher"}
+              aria-label={labels.protocol}
               className="apple-segmented inline-flex items-center gap-0.5"
             >
               <button
                 type="button"
                 role="tab"
+                disabled={loading}
                 aria-selected={mode !== "mcp"}
                 onClick={() => {
-                  if (mode === "mcp") setMode("benchmark");
+                  if (mode === "mcp") changeMode("benchmark");
                 }}
                 className={`px-4 py-1.5 rounded-[7px] text-[13px] transition-all cursor-pointer ${
                   mode !== "mcp"
@@ -1895,20 +1883,21 @@ export default function LiveInspectorTool({
                     : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
                 }`}
               >
-                {locale === "zh" ? "A2A 1.0 实测" : "A2A 1.0 Live Test"}
+                A2A
               </button>
               <button
                 type="button"
                 role="tab"
+                disabled={loading}
                 aria-selected={mode === "mcp"}
-                onClick={() => setMode("mcp")}
+                onClick={() => changeMode("mcp")}
                 className={`px-4 py-1.5 rounded-[7px] text-[13px] transition-all cursor-pointer ${
                   mode === "mcp"
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                     : "text-[var(--text-secondary)] font-normal hover:text-[var(--text-primary)]"
                 }`}
               >
-                {locale === "zh" ? "MCP 实测探针" : "MCP Live Probe"}
+                MCP
               </button>
             </div>
           </div>
@@ -1980,7 +1969,7 @@ export default function LiveInspectorTool({
           )}
 
           {/* 1 Quiet Single Text Line of Clickable Examples (ZERO Pill Boxes!) */}
-          {quickTargets.length > 0 && (
+          {quickTargets.length > 0 && !(mode === "benchmark" && (authHeader || paymentHeader || mandateHeader)) && (
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] text-[var(--text-tertiary)]">
               <span>{t.tryPrefix}</span>
               {quickTargets.map((sample, idx) => (
@@ -1988,6 +1977,7 @@ export default function LiveInspectorTool({
                   {idx > 0 && <span aria-hidden="true">·</span>}
                   <button
                     type="button"
+                    disabled={loading}
                     onClick={() => handleSampleClick(sample)}
                     className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline underline-offset-4 transition-colors cursor-pointer"
                   >
@@ -2048,12 +2038,9 @@ export default function LiveInspectorTool({
                         key={item.id}
                         type="button"
                         role="tab"
+                        disabled={loading}
                         aria-selected={active}
-                        onClick={() => {
-                          setMode(item.id);
-                          setErrorMsg(null);
-                          setErrorHint(null);
-                        }}
+                        onClick={() => changeMode(item.id)}
                         className={`px-3 py-1.5 rounded-[7px] text-[12.5px] transition-all cursor-pointer ${
                           active
                             ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
@@ -2271,7 +2258,10 @@ export default function LiveInspectorTool({
               <span>{errorMsg}</span>
             </div>
             {errorHint && (
-              <p className="ps-6.5 text-[13px] text-[var(--text-secondary)]">{errorHint}</p>
+              <details className="ps-6.5 text-[13px] text-[var(--text-secondary)]">
+                <summary className="cursor-pointer">{labels.original}</summary>
+                <p dir="auto" className="break-words">{errorHint}</p>
+              </details>
             )}
             {(fallbackSample || (mode === "benchmark" && urlInput.trim())) && (
               <div className="ps-6.5 pt-1 flex flex-wrap items-center gap-2">
@@ -2279,7 +2269,7 @@ export default function LiveInspectorTool({
                   <button
                     type="button"
                     onClick={() => {
-                      setMode("card");
+                      changeMode("card");
                       setUrlInput(fallbackSample.cardUrl);
                       void runUrlInspection(fallbackSample.cardUrl, true);
                     }}
@@ -2291,7 +2281,7 @@ export default function LiveInspectorTool({
                   <button
                     type="button"
                     onClick={() => {
-                      setMode("card");
+                      changeMode("card");
                       void runUrlInspection(urlInput, false);
                     }}
                     className="btn-subtle px-3 py-1 rounded-lg text-[12.5px] cursor-pointer"
@@ -2512,6 +2502,11 @@ export default function LiveInspectorTool({
                   {/* Expanded Details & Matching Wire Transcripts */}
                   {isOpen && (
                     <div className="pb-4 ps-7 pe-2 space-y-3">
+                      <p className="text-[13px]">
+                        {testStatus(labels, stage.status)} · {labels.latency} <bdi>{formatValue(locale, stage.latencyMs, " ms")}</bdi>
+                      </p>
+                      <details className="text-[13px] space-y-2">
+                        <summary className="cursor-pointer">{labels.original}</summary>
                       {stage.summary && (
                         <p
                           className={`text-[13px] leading-[1.6] ${
@@ -2582,6 +2577,7 @@ export default function LiveInspectorTool({
                           ))}
                         </div>
                       )}
+                      </details>
                     </div>
                   )}
                 </div>
@@ -2644,7 +2640,7 @@ export default function LiveInspectorTool({
                       </code>
                     </div>
                     <span className="text-[12px] text-[var(--text-tertiary)] truncate">
-                      {item.detail}
+                      {item.passed ? labels.pass : labels.failed}
                     </span>
                   </div>
                 ))}
@@ -2657,7 +2653,7 @@ export default function LiveInspectorTool({
       {/* =====================================================================
        * 3. CARD / OFFLINE JSON AUDIT RESULTS
        * ===================================================================== */}
-      {mode !== "benchmark" && cardResult && (
+      {(mode === "card" || mode === "json") && cardResult && (
         <section className="max-w-4xl mx-auto space-y-8">
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
@@ -2715,7 +2711,7 @@ export default function LiveInspectorTool({
             {/* Unified Hairline Verdict Strip */}
             <div className="border-y border-[var(--border-hairline)] py-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                <div dir="ltr" className="flex items-baseline gap-2.5 ltr-isolate">
+                {cardResult.fetchedLive && <div dir="ltr" className="flex items-baseline gap-2.5 ltr-isolate">
                   <span className="text-[38px] sm:text-[42px] leading-none font-light tracking-[-0.03em] text-[var(--text-primary)] num-tabular">
                     {cardResult.overallScore.toFixed(1)}
                   </span>
@@ -2726,22 +2722,19 @@ export default function LiveInspectorTool({
                   >
                     {cardResult.grade}
                   </span>
-                </div>
+                </div>}
 
                 <div
                   dir="ltr"
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-mono text-[var(--text-secondary)] num-tabular ltr-isolate"
                 >
-                  <span>HTTP {cardResult.httpStatus || "—"}</span>
                   {cardResult.fetchedLive && (
                     <>
-                      <span className="text-[var(--text-tertiary)]">·</span>
+                      <span>HTTP {cardResult.httpStatus || "—"}</span>
                       <span>TTFB {cardResult.ttfbMs}ms</span>
+                      <span>{cardResult.tlsValid ? t.httpsVerified : t.httpsUnverified}</span>
                     </>
                   )}
-                  <span className="text-[var(--text-tertiary)]">·</span>
-                  <span>{cardResult.tlsValid ? t.httpsVerified : t.httpsUnverified}</span>
-                  <span className="text-[var(--text-tertiary)]">·</span>
                   <span>
                     {checkCounts.passed}/{checkCounts.all}
                   </span>
@@ -2751,7 +2744,7 @@ export default function LiveInspectorTool({
               <div className="flex items-center gap-7 sm:gap-9 shrink-0">
                 {[
                   { label: messages.table.protocol, score: cardResult.protocolScore },
-                  { label: messages.table.security, score: cardResult.securityScore },
+                  ...(cardResult.fetchedLive ? [{ label: messages.table.security, score: cardResult.securityScore }] : []),
                   { label: messages.table.payments, score: cardResult.paymentScore },
                 ].map((item) => (
                   <div key={item.label} className="space-y-1">
@@ -2815,7 +2808,7 @@ export default function LiveInspectorTool({
                       </span>
                       <div className="min-w-0 space-y-0.5">
                         <div className="text-[14px] font-normal text-[var(--text-primary)]">
-                          {check.label}
+                          {evidenceLabel(labels, check.id)}
                         </div>
                         <p
                           className={`text-[12.5px] leading-[1.55] break-words ${
@@ -2826,8 +2819,12 @@ export default function LiveInspectorTool({
                                 : "text-[var(--fail-fg)]"
                           }`}
                         >
-                          {check.detail}
+                          {testStatus(labels, check.status)}
                         </p>
+                        <details className="text-xs text-[var(--text-tertiary)]">
+                          <summary className="cursor-pointer">{labels.original}</summary>
+                          <p className="break-words" dir="auto">{check.detail}</p>
+                        </details>
                       </div>
                     </div>
                   </div>
@@ -2869,7 +2866,7 @@ export default function LiveInspectorTool({
       {/* =====================================================================
        * 4. RECENT D1 RUNS (Collapsed by Default Behind a Quiet Toggle)
        * ===================================================================== */}
-      <section className="max-w-4xl mx-auto pt-2">
+      {mode !== "mcp" && <section className="max-w-4xl mx-auto pt-2">
         <div className="flex items-center justify-center">
           <button
             type="button"
@@ -2981,7 +2978,7 @@ export default function LiveInspectorTool({
             )}
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

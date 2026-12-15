@@ -174,6 +174,7 @@ export interface EvidenceCard {
   dataClassification:
     | "synthetic_reference_prototype"
     | "live_historical_v1_1"
+    | "catalog_snapshot"
     | "live_scenario_verified";
   target: {
     agentSlug: string;
@@ -206,7 +207,7 @@ export interface EvidenceCard {
     failureCount: number;
     timeoutCount: number;
     /** HTTP / protocol endpoint reachability rate (0-100), strictly separate from task success rate. */
-    endpointAvailabilityPct: number;
+    endpointAvailabilityPct: number | null;
     /** End-to-end state-verified task success rate (0-100), null when tasks were not e2e verified. */
     taskSuccessRatePct: number | null;
   };
@@ -468,7 +469,7 @@ export function evaluateScenarioProcurementDecision(params: {
   sampleSufficient: boolean;
   hardGates: HardGateResult[];
   taskSuccessRatePct: number | null;
-  endpointAvailabilityPct: number;
+  endpointAvailabilityPct: number | null;
   p95Ms: number;
   computedScore: number | null;
 }): { decision: ProcurementDecision; reasons: string[] } {
@@ -495,7 +496,7 @@ export function evaluateScenarioProcurementDecision(params: {
   const taskPct = params.taskSuccessRatePct ?? 0;
   if (
     taskPct >= 100 &&
-    params.endpointAvailabilityPct >= 99 &&
+    params.endpointAvailabilityPct !== null && params.endpointAvailabilityPct >= 99 &&
     params.p95Ms <= 1500 &&
     (params.computedScore ?? 0) >= 85
   ) {
@@ -508,7 +509,7 @@ export function evaluateScenarioProcurementDecision(params: {
     return { decision: "allow_autonomous", reasons };
   }
 
-  if (taskPct >= 85 && params.endpointAvailabilityPct >= 95) {
+  if (taskPct >= 85 && params.endpointAvailabilityPct !== null && params.endpointAvailabilityPct >= 95) {
     reasons.push(
       "All critical constraints passed, but task success or latency/availability requires human approval before autonomous execution."
     );
@@ -609,7 +610,7 @@ export async function recomputeEvidenceScore(
     recomputedScore = computeCompositeScore(scores);
     recomputedGrade = scoreToGrade(recomputedScore, {
       p95Ms: card.latencySpec.p95Ms > 0 ? card.latencySpec.p95Ms : undefined,
-      uptime30d: card.sampling.endpointAvailabilityPct,
+      uptime30d: card.sampling.endpointAvailabilityPct ?? undefined,
     });
     // Legacy v1.1 records have insufficient e2e domain evidence for autonomous procurement execution
     recomputedDecision = card.procurementDecision;
@@ -652,7 +653,7 @@ export async function recomputeEvidenceScore(
       recomputedGrade = criticalGatesAllPassed
         ? scoreToGrade(recomputedScore, {
             p95Ms: card.latencySpec.p95Ms > 0 ? card.latencySpec.p95Ms : undefined,
-            uptime30d: card.sampling.endpointAvailabilityPct,
+            uptime30d: card.sampling.endpointAvailabilityPct ?? undefined,
           })
         : "F";
     }
@@ -744,12 +745,10 @@ export async function deriveLegacyV11EvidenceCard(agent: A2AAgentRecord): Promis
         ? agent.protocolVersion
         : "unknown";
   const binding = agent.connectivity?.protocolBinding ?? "UNKNOWN";
-  const roundsTotal = Math.max(1, agent.reliability?.roundsTotal ?? 2);
-  const roundsPassed = Math.min(roundsTotal, agent.reliability?.roundsPassed ?? roundsTotal);
+  const roundsTotal = Math.max(0, agent.reliability?.roundsTotal ?? 0);
+  const roundsPassed = Math.min(roundsTotal, agent.reliability?.roundsPassed ?? 0);
   const failureCount = Math.max(0, roundsTotal - roundsPassed);
-  const endpointAvailabilityPct = round1(
-    agent.reliability?.uptime30dPct ?? agent.reliability?.successRatePct ?? agent.uptime30d
-  );
+  const endpointAvailabilityPct = roundsTotal ? round1(agent.reliability?.successRatePct ?? 100 * roundsPassed / roundsTotal) : null;
   const isExecutable = agent.connectivity?.status === "online_executable";
   const hasX402Challenge = Boolean(agent.connectivity?.paymentRequired);
   const hasPaymentDeclaration = Boolean(agent.payment.supportsX402 || agent.payment.supportsAP2);
