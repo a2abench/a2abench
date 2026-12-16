@@ -109,7 +109,6 @@ export function createMcpRoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
           comparableKey: s.comparableKey,
           license: s.license,
           isOpenSource: s.isOpenSource,
-          operatorAffiliated: s.operatorAffiliated,
           score: s.scores.compositeScore,
           grade: s.scores.grade,
           p95Ms: s.liveProbe?.p95Ms ?? null,
@@ -123,7 +122,7 @@ export function createMcpRoutes(getSelfDispatch?: () => SelfDispatchFn | undefin
         ok: true,
         rubricVersions: ["mcp-v1.0", "mcp-oss-v1.0"],
         protocolIsolationNotice:
-          "MCP servers are strictly isolated from A2A Rubric v1.1 rankings via comparableKey. All servers are scored identically by the public deterministic formula with explicit COI disclosure for operator-affiliated OSS entries.",
+          "MCP servers are strictly isolated from A2A Rubric v1.1 rankings via comparableKey. All servers are scored identically by the public deterministic formula with zero manual overrides.",
         totalCount: MCP_SERVERS.length,
         matchedCount: filtered.length,
         servers,

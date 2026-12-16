@@ -231,7 +231,6 @@ export default function Catalog({ projects, protocol, locale, vote, account }: P
                 {"reviewUrl" in p && <a className="bench-link text-xs" href={p.reviewUrl}>
                   <bdi>{p.reviewSource} · {p.rating.toLocaleString(locale)}/5 ({p.reviewCountApproximate ? "≈" : ""}{p.reviewCount.toLocaleString(locale)}) ↗</bdi>
                 </a>}
-                {"operatorAffiliated" in p && p.operatorAffiliated && <span className="text-xs text-[var(--warn-fg)]">{b.affiliated}</span>}
               </div>
             </div>
             <div className="bench-status">

@@ -46,7 +46,6 @@ const probe = server?.liveProbe;
           <summary class="cursor-pointer">{b.original}</summary><p dir="auto">{server.description}</p>
         </details>
       </header>
-      {server.operatorAffiliated && <aside class="bench-panel text-[var(--warn-fg)] text-sm">{b.affiliated} · {b.conflict}</aside>}
       <WeeklyHistory client:load locale={locale} protocol="mcp" slug={server.slug}/>
       <div class="space-y-3">
         <h2 class="font-semibold">{b.snapshot} · <time>{server.lastAuditedAt.slice(0,10)}</time></h2>

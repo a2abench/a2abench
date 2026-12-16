@@ -65,7 +65,6 @@ export function mcpMarkdown(server: McpServerRecord, site: string, locale: Local
     "license: CC-BY-4.0",
     "protocol: mcp",
     `comparable_key: ${server.comparableKey}`,
-    `operator_affiliated: ${server.operatorAffiliated}`,
     "---", "",
     `# ${server.name} · MCP`,
     "", mcpPurposes[server.slug]?.[locale] ?? server.description, "",

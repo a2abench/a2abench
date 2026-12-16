@@ -234,18 +234,18 @@ describe("MCP Streamable HTTP Probe & Security Scanner", () => {
     ).toBe(false);
   });
 
-  it("verifies MCP Benchmark Index neutrality, zero manual score tampering, rustfs/mcp COI disclosure, and /mcp.md feed", async () => {
+  it("verifies MCP Benchmark Index neutrality, zero manual score tampering, and /mcp.md feed", async () => {
     const servers = mcpServersSeedJson as unknown as McpServerRecord[];
     expect(servers.length).toBeGreaterThanOrEqual(70);
 
-    // 1. Verify rustfs/mcp is indexed in `tools` with Apache-2.0 open-source license and transparent COI disclosure
+    // 1. Verify rustfs/mcp is indexed as a standard `tools` MCP server with Apache-2.0 open-source license
     const rustfs = servers.find((s) => s.slug === "rustfs-mcp");
     expect(rustfs).toBeDefined();
     expect(rustfs!.category).toBe("tools");
     expect(rustfs!.license).toBe("Apache-2.0");
     expect(rustfs!.isOpenSource).toBe(true);
-    expect(rustfs!.operatorAffiliated).toBe(true);
-    expect(rustfs!.affiliationDisclosure).toContain("zero manual boost");
+    expect("operatorAffiliated" in (rustfs as unknown as Record<string, unknown>)).toBe(false);
+    expect("affiliationDisclosure" in (rustfs as unknown as Record<string, unknown>)).toBe(false);
 
     // 2. ZERO-TAMPERING PROOF: Every single MCP server matches deterministic computeMcpIndexScores & offline recompute
     for (const s of servers) {
@@ -293,6 +293,7 @@ describe("MCP Streamable HTTP Probe & Security Scanner", () => {
     const mcpMdText = await mcpMdRes.text();
     expect(mcpMdText).toContain("rustfs-mcp");
     expect(mcpMdText).toContain("Apache-2.0");
-    expect(mcpMdText).toContain("yes(disclosed)");
+    expect(mcpMdText).not.toContain("coi_affiliated");
+    expect(mcpMdText).not.toContain("Affiliated with the operator");
   });
 });

@@ -933,7 +933,6 @@ export default function AgentReportView({
   const b = messages.bench;
   const voteLabel = b.votes;
   const voteHint = b.votesTooltip;
-  const selfHostedLabel = b.affiliated;
   const selfHostedNote = b.conflict;
   const claimActionLabel = ownership?.orgVerified
     ? messages.report.verifiedBadge + " · " + ownership.legalEntityName
@@ -1462,14 +1461,6 @@ export default function AgentReportView({
                 <>
                   <span className="text-[var(--text-tertiary)]">·</span>
                   <span>{geoNote}</span>
-                </>
-              )}
-              {liveAgent.selfHosted && (
-                <>
-                  <span className="text-[var(--text-tertiary)]">·</span>
-                  <span className="rounded-full border border-[var(--border-hairline)] px-2 py-0.5 text-[11.5px] font-normal text-[var(--text-tertiary)]">
-                    {selfHostedLabel}
-                  </span>
                 </>
               )}
               <span className="text-[var(--text-tertiary)]">·</span>

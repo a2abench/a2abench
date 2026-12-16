@@ -32,8 +32,6 @@ interface SeedSpec {
   descriptionFallback?: string;
   tags: string[];
   declaredToolCount?: number;
-  operatorAffiliated?: boolean;
-  affiliationDisclosure?: string;
 }
 
 const SEEDS: SeedSpec[] = [
@@ -47,9 +45,6 @@ const SEEDS: SeedSpec[] = [
     repo: "rustfs/mcp",
     tags: ["s3", "object-storage", "rust", "apache-2.0", "docker", "crates-io", "self-hosted"],
     declaredToolCount: 394,
-    operatorAffiliated: true,
-    affiliationDisclosure:
-      "Operator-affiliated open-source project (Apache-2.0). Scored strictly by the identical open-source deterministic rubric (mcp-oss-v1.0) with zero manual boost; every metric is verifiable from public GitHub API and offline recompute.",
   },
   {
     slug: "playwright-mcp",
@@ -1062,8 +1057,6 @@ async function main() {
       version,
       license,
       isOpenSource,
-      operatorAffiliated: Boolean(spec.operatorAffiliated),
-      affiliationDisclosure: spec.affiliationDisclosure ?? null,
       tags: [...new Set(spec.tags)],
       supportedLanguages: repoInfo?.supportedLanguages ?? ["en"],
       liveProbe,

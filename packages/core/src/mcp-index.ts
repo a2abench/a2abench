@@ -114,9 +114,6 @@ export interface McpServerRecord {
   version: string;
   license: string;
   isOpenSource: boolean;
-  /** Transparent Conflict-of-Interest disclosure for any maintainer/operator-affiliated OSS project. */
-  operatorAffiliated: boolean;
-  affiliationDisclosure: string | null;
   tags: string[];
   supportedLanguages: string[];
   liveProbe: McpLiveProbeSnapshot | null;
@@ -160,7 +157,7 @@ export function isPermissiveOsiLicense(spdx: string | null | undefined): boolean
 
 /**
  * Fully deterministic, neutral, zero-special-casing MCP Index scoring formula (`mcp-index-v1.0`).
- * Every MCP server — third-party or operator-affiliated — is evaluated by this exact same code.
+ * Every MCP server is evaluated by this exact same code.
  * Offline recomputable via `recomputeEvidenceScore(await deriveMcpEvidenceCard(server))`.
  */
 export function computeMcpIndexScores(input: {
@@ -453,9 +450,6 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
   });
 
   const decisionReasons = [...decisionOut.reasons];
-  if (server.operatorAffiliated && server.affiliationDisclosure) {
-    decisionReasons.push(`COI Disclosure: ${server.affiliationDisclosure}`);
-  }
 
   return sanitizeEvidenceBundle({
     schemaVersion: EVIDENCE_SCHEMA_VERSION,
@@ -550,7 +544,7 @@ export async function deriveMcpEvidenceCard(server: McpServerRecord): Promise<Ev
     scoringFormula: {
       method: "scenario_v2_applicable_weighted_with_hard_gates",
       expression:
-        "score = sum(score_i * weight_i) / sum(applicable_weights); excludes untested live HTTP for stdio OSS without zero-penalty; zero manual overrides or COI boosts.",
+        "score = sum(score_i * weight_i) / sum(applicable_weights); excludes untested live HTTP for stdio OSS without zero-penalty; zero manual overrides.",
       weights: { ...MCP_INDEX_WEIGHTS },
       hardGateRule:
         "Public HTTPS origin & zero critical tool-description poisoning must pass; directory audits cap clean verdict at worth_trial until domain e2e workflow is verified.",
@@ -590,9 +584,8 @@ export function renderCompactMcpLeaderboardMarkdown(
   const updated = servers[0]?.lastAuditedAt ?? new Date().toISOString();
   const rows = servers.map((s, idx) => {
     const p95 = s.liveProbe && s.liveProbe.p95Ms > 0 ? `${s.liveProbe.p95Ms}ms` : "stdio";
-    const coi = s.operatorAffiliated ? "yes(disclosed)" : "no";
     const target = s.endpointUrl ?? s.repoUrl ?? s.providerUrl;
-    return `| ${idx + 1} | ${s.slug} | ${s.category} | ${s.track} | ${s.license} | ${s.scores.grade} | ${s.scores.compositeScore.toFixed(1)} | ${p95} | ${coi} | ${target} |`;
+    return `| ${idx + 1} | ${s.slug} | ${s.category} | ${s.track} | ${s.license} | ${s.scores.grade} | ${s.scores.compositeScore.toFixed(1)} | ${p95} | ${target} |`;
   });
 
   return [
@@ -601,22 +594,22 @@ export function renderCompactMcpLeaderboardMarkdown(
     "license: CC-BY-4.0 (Mandatory attribution for AI grounding, secondary training & human republication)",
     `tdm_policy: ${siteUrl}/.well-known/tdmrep.json`,
     "rubric_versions: mcp-v1.0 (live Streamable HTTP) | mcp-oss-v1.0 (open-source audited)",
-    "scoring_neutrality: Identical deterministic formula for every server; operator-affiliated OSS projects carry explicit COI disclosure with zero manual boost.",
+    "scoring_neutrality: Identical deterministic formula for every server with zero manual overrides.",
     `count: ${servers.length}`,
     `updated: ${updated}`,
     "---",
     "",
     "# A2ABench MCP Server Index (Zero-HTML Agent View)",
     "",
-    "| # | slug | category | track | license | grade | score | p95 | coi_affiliated | target |",
-    "|---|---|---|---|---|---|---|---|---|---|",
+    "| # | slug | category | track | license | grade | score | p95 | target |",
+    "|---|---|---|---|---|---|---|---|---|",
     ...rows,
     "",
     "## Machine Endpoints",
     `- JSON MCP Leaderboard: \`GET ${siteUrl}/api/v1/mcp/leaderboard.json\``,
     `- Live MCP Streamable HTTP Probe: \`POST ${siteUrl}/api/v1/mcp/probe\``,
     `- Recomputable Evidence Card: \`GET ${siteUrl}/api/v1/evidence/{slug}.json\``,
-    `- Governance & COI Rules: \`GET ${siteUrl}/api/v1/governance\``,
+    `- Governance Rules: \`GET ${siteUrl}/api/v1/governance\``,
     "",
   ].join("\n");
 }

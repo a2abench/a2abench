@@ -15,8 +15,6 @@
     "version": "@upstash/context7-mcp@4.9.9",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "documentation",
       "libraries",
@@ -105,8 +103,6 @@
     "version": "v2.8.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "filesystem",
       "memory",
@@ -165,8 +161,6 @@
     "version": "v0.0.87",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "browser",
       "automation",
@@ -225,8 +219,6 @@
     "version": "v2.7.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "observability",
       "prometheus",
@@ -286,8 +278,6 @@
     "version": "2026.12.20261209191324",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "aws",
       "cloud",
@@ -370,8 +360,6 @@
     "version": "v0.79.1",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "containers",
       "isolation",
@@ -430,8 +418,6 @@
     "version": "v0.2.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "kubernetes",
       "k8s",
@@ -490,8 +476,6 @@
     "version": "v2.1.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "lsp",
       "code-navigation",
@@ -549,8 +533,6 @@
     "version": "v3.36.1",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "crawl",
       "markdown",
@@ -608,8 +590,6 @@
     "version": "v3.5.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "mongodb",
       "atlas",
@@ -667,8 +647,6 @@
     "version": "v0.8.1",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "vector-db",
       "semantic-search",
@@ -726,8 +704,6 @@
     "version": "v0.24.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "scraping",
       "automation",
@@ -808,8 +784,6 @@
     "version": "4.8.8",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "mcp-security",
       "tool-poisoning",
@@ -867,8 +841,6 @@
     "version": "v0.9.6",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": true,
-    "affiliationDisclosure": "Operator-affiliated open-source project (Apache-2.0). Scored strictly by the identical open-source deterministic rubric (mcp-oss-v1.0) with zero manual boost; every metric is verifiable from public GitHub API and offline recompute.",
     "tags": [
       "s3",
       "object-storage",
@@ -937,8 +909,6 @@
     "version": "v0.10.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "olap",
       "sql",
@@ -996,8 +966,6 @@
     "version": "0.5.1",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "redis",
       "cache",
@@ -1055,8 +1023,6 @@
     "version": "v2.3.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "git",
       "prs",
@@ -1139,8 +1105,6 @@
     "version": "v3.1.2",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "proxmox",
       "virtualization",
@@ -1198,8 +1162,6 @@
     "version": "chrome-devtools-mcp-v1.16.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "chrome",
       "devtools",
@@ -1258,8 +1220,6 @@
     "version": "v1.4.1",
     "license": "MPL-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "iac",
       "terraform",
@@ -1318,8 +1278,6 @@
     "version": "mcp-server-supabase-v0.21.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "postgres",
       "supabase",
@@ -1401,8 +1359,6 @@
     "version": "mcp-2025-06-18",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "neural-search",
       "research",
@@ -1483,8 +1439,6 @@
     "version": "mcp-neo4j-cypher-v0.6.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "graph-db",
       "cypher",
@@ -1542,8 +1496,6 @@
     "version": "v0.4.7",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "elasticsearch",
       "full-text",
@@ -1601,8 +1553,6 @@
     "version": "v2.1.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "workspace",
       "wiki",
@@ -1684,8 +1634,6 @@
     "version": "v0.3.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "postgres",
       "index-tuning",
@@ -1743,8 +1691,6 @@
     "version": "docs-ai-search@0.5.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "cloudflare",
       "workers",
@@ -1827,8 +1773,6 @@
     "version": "v0.11.1",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "filesystem",
       "go",
@@ -1886,8 +1830,6 @@
     "version": "v1.1.1",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "duckdb",
       "parquet",
@@ -1945,8 +1887,6 @@
     "version": "unknown",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "onchain",
       "usdc",
@@ -2005,8 +1945,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "postgres",
       "branching",
@@ -2064,8 +2002,6 @@
     "version": "v0.4.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "sast",
       "appsec",
@@ -2123,8 +2059,6 @@
     "version": "v0.2.6",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "vector-db",
       "embeddings",
@@ -2182,8 +2116,6 @@
     "version": "v3.0.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "browser",
       "headless",
@@ -2241,8 +2173,6 @@
     "version": "v1.0.2",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "ui-atoms",
       "design-system",
@@ -2323,8 +2253,6 @@
     "version": "unknown",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "github-docs",
       "zero-hallucination",
@@ -2382,8 +2310,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "search-engine",
       "indexing",
@@ -2440,8 +2366,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "payments",
       "billing",
@@ -2523,8 +2447,6 @@
     "version": "wizard@10.0.0",
     "license": "Custom-OSS",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "errors",
       "traces",
@@ -2606,8 +2528,6 @@
     "version": "v0.2.16",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "aliyun",
       "china-cloud",
@@ -2666,8 +2586,6 @@
     "version": "v0.7.2",
     "license": "Custom-OSS",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "docs",
       "sdk",
@@ -2748,8 +2666,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -2828,8 +2744,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "web-search",
       "extract",
@@ -2911,8 +2825,6 @@
     "version": "mcp-2025-06-18",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -2991,8 +2903,6 @@
     "version": "@e2b/python-mcp-server@0.1.1",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "sandbox",
       "code-execution",
@@ -3050,8 +2960,6 @@
     "version": "mcp-2025-06-18",
     "license": "Custom-OSS",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -3130,8 +3038,6 @@
     "version": "v1.8.0",
     "license": "Apache-2.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "payments",
       "orders",
@@ -3213,8 +3119,6 @@
     "version": "mcp-2025-06-18",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -3273,8 +3177,6 @@
     "version": "mcp-2025-06-18",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "repo-wiki",
       "architecture",
@@ -3334,8 +3236,6 @@
     "version": "mcp-2024-11-05",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -3394,8 +3294,6 @@
     "version": "mcp-2025-06-18",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "docs",
       "guidelines",
@@ -3456,8 +3354,6 @@
     "version": "mcp-2025-06-18",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "models",
       "datasets",
@@ -3518,8 +3414,6 @@
     "version": "mcp-2025-06-18",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "microsoft",
       "azure",
@@ -3580,8 +3474,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -3660,8 +3552,6 @@
     "version": "v0.3.0",
     "license": "GPL-3.0",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "docker",
       "containers",
@@ -3719,8 +3609,6 @@
     "version": "mcp-2025-06-18",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -3799,8 +3687,6 @@
     "version": "v1.0.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -3879,8 +3765,6 @@
     "version": "mcp-2025-06-18",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -3939,8 +3823,6 @@
     "version": "mcp-2025-06-18",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4019,8 +3901,6 @@
     "version": "v1.1.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4099,8 +3979,6 @@
     "version": "v1.15.0",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4179,8 +4057,6 @@
     "version": "mcp-2025-06-18",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4259,8 +4135,6 @@
     "version": "unknown",
     "license": "Custom-OSS",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4339,8 +4213,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4419,8 +4291,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4499,8 +4369,6 @@
     "version": "unknown",
     "license": "MIT",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4579,8 +4447,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "support",
       "crm",
@@ -4641,8 +4507,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "issues",
       "roadmap",
@@ -4703,8 +4567,6 @@
     "version": "unknown",
     "license": "Custom-OSS",
     "isOpenSource": true,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4783,8 +4645,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -4843,8 +4703,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "design",
       "figma",
@@ -4906,8 +4764,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "trading",
       "backtesting",
@@ -4968,8 +4824,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -5028,8 +4882,6 @@
     "version": "mcp-2025-06-18",
     "license": "Unknown",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -5108,8 +4960,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "jira",
       "confluence",
@@ -5171,8 +5021,6 @@
     "version": "unknown",
     "license": "Proprietary",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -5231,8 +5079,6 @@
     "version": "unknown",
     "license": "Unknown",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -5311,8 +5157,6 @@
     "version": "unknown",
     "license": "Unknown",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
@@ -5391,8 +5235,6 @@
     "version": "unknown",
     "license": "Unknown",
     "isOpenSource": false,
-    "operatorAffiliated": false,
-    "affiliationDisclosure": null,
     "tags": [
       "official-registry",
       "streamable-http"
